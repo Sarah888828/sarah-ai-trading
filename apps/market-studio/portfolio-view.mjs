@@ -39,7 +39,7 @@ async function load() {
   } catch (error) {
     data = null;
     $('pfStatus').textContent = error.message || '잔고를 조회할 수 없습니다.';
-    for (const id of ['pfCards', 'pfTable', 'pfHeat', 'pfCash']) $(id).replaceChildren();
+    for (const id of ['pfCards', 'pfTable', 'pfProducts', 'pfHeat', 'pfCash']) $(id).replaceChildren();
     $('pfBody').hidden = true;
   } finally {
     loading = false;
@@ -52,9 +52,10 @@ function render() {
   $('pfBody').hidden = false;
   $('pfStatus').textContent = `계좌 ${data.accounts.join(', ')} · 수신 ${new Date(data.receivedAt).toLocaleString('ko-KR')} · 조회 전용${data.notes.length ? ' · ' + data.notes.join(' ') : ''}`;
   $('pfCards').replaceChildren(
-    card('총평가액', won(t.totalKRW), '보유 주식 + 예수금(원화 환산)'),
+    card('총평가액', won(t.totalKRW), '주식 + 금융상품 + 예수금(원화 환산)'),
     card('보유 주식', won(t.stocksKRW), `${data.holdings.length}종목`),
-    card('평가손익', won(t.profitKRW), pct(t.profitRate), tone(t.profitKRW)),
+    card('금융상품', won(t.productsKRW), `${data.products.length}건 · 발행어음 등 비주식 상품`),
+    card('주식 평가손익', won(t.profitKRW), pct(t.profitRate), tone(t.profitKRW)),
     card('예수금', won(t.cashKRW), data.cash.map(c => `${c.currency} ${num(c.amount)}`).join(' · ') || '없음'),
   );
   const table = document.createElement('table');
@@ -78,6 +79,17 @@ function render() {
   table.appendChild(body);
   $('pfTable').replaceChildren(table);
   if (!data.holdings.length) $('pfTable').textContent = '보유 종목이 없습니다.';
+  const products = document.createElement('table');
+  products.className = 'data-table';
+  products.innerHTML = '<thead><tr><th>계좌</th><th>분류</th><th>상품명</th><th>평가금액(원)</th><th>평가손익(원)</th><th>통화</th><th>만기</th></tr></thead>';
+  const productBody = products.createTBody();
+  for (const p of [...data.products].sort((a, b) => b.valueKRW - a.valueKRW)) {
+    const row = productBody.insertRow();
+    cell(row, p.account); cell(row, p.category); cell(row, p.name); cell(row, won(p.valueKRW)); cell(row, won(p.profitKRW), tone(p.profitKRW)); cell(row, p.currency);
+    cell(row, p.maturity ? `${p.maturity.slice(0, 4)}-${p.maturity.slice(4, 6)}-${p.maturity.slice(6, 8)}` : 'N/A');
+  }
+  $('pfProducts').replaceChildren(products);
+  if (!data.products.length) $('pfProducts').textContent = '주식 외 금융상품이 없습니다.';
   drawHeat();
   $('goalTarget').placeholder = String(Math.round((t.stocksKRW || 0) * 1.5));
   $('cgStart').value ||= String(Math.round(t.totalKRW || 0));

@@ -45,6 +45,16 @@ export function mockCall(path, input = {}, headers = {}) {
   // Like the live fc_avg_phs_pr = 0 case; every country request gets all rows, so the caller must filter by country.
   // Japan returns no blocks at all, as the spec allows.
   if (path === '/gbstock/inquiry/v1/balance') return input.fc_sec_trd_nat_cd === '070' ? ok({}) : ok({Output_0: {krw_dca: '0', eal_amt_sum: '1150000'}, Output_1: overseasHoldings});
+  // assetStatus lists stocks again next to non-stock products; only the 발행어음 rows are new money.
+  if (path === '/krstock/inquiry/v1/assetStatus') return ok({Output_0: {dca: '500000'}, Output_1: [
+    {iem_mlf_nm: '주식', iem_cd: '005930', iem_nm: '[모의] 삼성전자', eal_amt: '600000', eal_pls_amt: '100000', cur_cd: ''},
+    {iem_mlf_nm: 'ETF', iem_cd: '069500', iem_nm: '[모의] KODEX 200', eal_amt: '600000', eal_pls_amt: '0', cur_cd: 'KRW'},
+    {iem_mlf_nm: '외화주식', iem_cd: 'US0378331005', tck_iem_cd: 'AAPL', iem_nm: '[모의] 애플', eal_amt: '308000', eal_pls_amt: '28000', cur_cd: 'USD'},
+    {iem_mlf_nm: '외화ETP', iem_cd: 'US0000000000', tck_iem_cd: 'MSFT', iem_nm: '[모의] 마이크로소프트', eal_amt: '266000', eal_pls_amt: '-14000', cur_cd: 'USD'},
+    {iem_mlf_nm: '발행어음', iem_cd: 'MOCKNOTE01', iem_nm: '[모의] 원화 발행어음', eal_amt: '10000000', eal_pls_amt: '50000', cur_cd: 'KRW', xrn_dt: '20270101'},
+    {iem_mlf_nm: '외화발행어음', iem_cd: 'MOCKNOTE02', iem_nm: '[모의] 달러 발행어음', eal_amt: '14000000', eal_pls_amt: '70000', cur_cd: 'USD', xrn_dt: '20270101'},
+    {iem_mlf_nm: '발행어음', iem_cd: 'MOCKNOTE03', iem_nm: '[모의] 만기 상환 완료', eal_amt: '0', eal_pls_amt: '0', cur_cd: 'KRW'},
+  ]});
   if (path === '/gbstock/inquiry/v1/margin') return ok({Output_0: [{cur_cd: 'USD', fc_dca: '100.000', dca: '140000', sby_bse_xcg_rt: '1400.000000'}, {cur_cd: 'HKD', fc_dca: '50.000', dca: '9000', sby_bse_xcg_rt: '180.000000'}, {cur_cd: 'KRW', fc_dca: '0', dca: '500000', sby_bse_xcg_rt: '1.000000'}]});
   if (path === '/krstock/quote/v1/currentDaily') return ok({Output_0: mockBars(input.iem_cd)});
   if (path === '/krstock/quote/v1/currentPrice' || path === '/krstock/quote/v1/etfCurrent') {
