@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unzipSingle, pickAccounts, buildRows, addValuationScores, applyFilters, PRESETS, toCsv, sectorOverview, sortSectors, sectorCandidates, candidateReason, parseRoute, sectorHash } from './screener.mjs';
+import { unzipSingle, pickAccounts, buildRows, addValuationScores, applyFilters, PRESETS, toCsv, sectorOverview, sortSectors, sectorCandidates, candidateReason, oneOffWarning, parseRoute, sectorHash } from './screener.mjs';
 import { sectorRanking } from './market-stats.mjs';
 
 const dart = (fs_div, account_nm, thstrm_amount, frmtrm_amount = '') => ({fs_div, account_nm, thstrm_amount, frmtrm_amount});
@@ -135,4 +135,14 @@ test('screener hash routes carry the sector and survive encoding', () => {
   assert.deepEqual(parseRoute('#screener/' + encodeURIComponent('a/b c')), {tab: 'screener', sector: 'a/b c'});
   assert.deepEqual(parseRoute('#screener/%E0%A4%A'), {tab: 'screener', sector: '%E0%A4%A'}); // broken escape stays raw
   assert.deepEqual(parseRoute(''), {tab: '', sector: null});
+});
+
+test('very low PER or very high ROE gets a one-off warning without changing the order', () => {
+  assert.equal(oneOffWarning({per: 2.9, roe: 10}), true);
+  assert.equal(oneOffWarning({per: 3, roe: 30}), false); // the limits themselves are not flagged
+  assert.equal(oneOffWarning({per: 8, roe: 30.1}), true);
+  assert.equal(oneOffWarning({per: null, roe: null}), false);
+  const top = sectorCandidates(sRows(), S).top;
+  assert.deepEqual(top.map(r => r.code), ['P2', 'P1', 'P4', 'P3']); // P2 stays first
+  assert.deepEqual(top.filter(oneOffWarning).map(r => r.code), ['P2']); // flagged for ROE 40%, not moved
 });

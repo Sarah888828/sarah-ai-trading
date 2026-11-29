@@ -1,7 +1,7 @@
 // "스크리너" tab: sector overview → one sector's candidates (#screener/<sector>) → manual filters over today's snapshot
 // + OpenDART fundamentals. Reads only; no API calls of its own.
 import { COLUMNS, PRESETS, SECTOR_SORTS, buildRows, addValuationScores, applyFilters, quoteExcluded, naReason, cellText, toCsv,
-  sectorOverview, sortSectors, sectorCandidates, candidateReason, parseRoute, sectorHash } from './screener.mjs';
+  sectorOverview, sortSectors, sectorCandidates, candidateReason, oneOffWarning, parseRoute, sectorHash } from './screener.mjs';
 import { pct } from './treemap.mjs';
 import { capLabel, tradeBasis, splitSector } from './format.mjs';
 import { tradeDates } from './market-stats.mjs';
@@ -102,6 +102,7 @@ async function load() {
       ['시가총액', `종목마스터 전일 값(${meta.generatedAt || '생성일 미기록'} 생성)`],
       ['업종', Object.keys(sectors.sectors || {}).length ? '나무 현재가 응답의 업종명' : '없음'],
     ];
+    $('scCapDate').textContent = meta.generatedAt || '생성일 미기록';
     $('scBasis').replaceChildren(...basis.map(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }).flat());
     const sector = $('scSector'), current = sector.value;
     sector.replaceChildren(new Option('전체 업종', ''), ...[...new Set(rows.map(r => r.sector))].sort().map(s => new Option(s, s)));
@@ -179,7 +180,13 @@ function renderPicks(sector) {
     b.type = 'button'; b.className = 'sc-row sc-pick'; b.setAttribute('role', 'listitem');
     name.append(Object.assign(document.createElement('b'), {textContent: r.name}), small(`${r.code} ${r.market}, 시총 ${capLabel(r.cap)}`));
     score.prepend(span('점수', 'lab'));
-    b.append(span(String(i + 1), 'rank'), name, span(candidateReason(r), 'why'), score, span(valuation(r), 'met val'), signed(r.return20, '1개월', naReason(r, 'return20')));
+    const why = span(candidateReason(r), 'why');
+    if (oneOffWarning(r)) {
+      const warn = span('일회성 이익 가능, 공시 확인', 'sc-warn');
+      warn.title = `PER ${num(r.per, 1)}, ROE ${num(r.roe, 1, '%')}: PER 3 미만이나 ROE 30% 초과는 일회성 이익이나 비지배지분을 포함한 연결 순이익 때문일 수 있습니다. 순위는 그대로 두었으니 사업보고서를 확인하세요.`;
+      why.append(warn);
+    }
+    b.append(span(String(i + 1), 'rank'), name, why, score, span(valuation(r), 'met val'), signed(r.return20, '1개월', naReason(r, 'return20')));
     b.title = `${r.name} 차트 보기`;
     b.onclick = () => { window.select?.({name: r.name, code: r.code, short: r.name.slice(0, 2)}); location.hash = 'chart'; };
     return b;

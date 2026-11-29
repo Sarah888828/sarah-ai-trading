@@ -144,6 +144,10 @@ export function candidateReason(row) {
   return parts.length ? `업종 내 ${parts.join(', ')}` : '세 지표 모두 업종 중간보다 불리';
 }
 
+// Very low PER or very high ROE usually means a one-off gain or consolidated profit that includes minority interests.
+// Only a warning to check the filing; the ranking itself is not adjusted.
+export const oneOffWarning = row => (row.per !== null && row.per < 3) || (row.roe !== null && row.roe > 30);
+
 // "#screener/코스피%20전기·전자" → {tab: 'screener', sector: '코스피 전기·전자'}; other tabs and "#screener" give sector null.
 export function parseRoute(hash) {
   const [tab = '', ...rest] = String(hash).replace(/^#/, '').split('/');

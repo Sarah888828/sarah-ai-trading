@@ -65,6 +65,7 @@ button.sc-row:hover{background:#f7f9fc}.sc-row>:first-child{text-align:left;min-
 .sc-pick{grid-template-columns:28px minmax(140px,1.2fr) minmax(200px,1.6fr) 60px minmax(170px,1.1fr) 70px}
 .sc-pick>:nth-child(2){text-align:left;min-width:0}.sc-pick .rank{text-align:left;color:var(--ink-3);font-weight:700}.sc-pick .why{text-align:left;color:var(--ink-2);font-size:12px}
 .sc-pick.sc-cols>:nth-child(2),.sc-pick.sc-cols>:nth-child(3){text-align:left}
+.sc-warn{display:inline-block;margin-left:8px;font-size:11px;font-weight:650;color:#8a5300;background:#fff4dc;border-radius:4px;padding:1px 6px;cursor:help}
 .sc-formula{border-top:1px solid var(--rule);padding-top:12px;margin-bottom:0!important}
 .sc-manual>summary{display:flex;align-items:baseline;gap:12px;cursor:pointer;list-style-position:outside}.sc-manual>summary h2{display:inline}.sc-manual[open]>summary{margin-bottom:8px}
 .sc-sub{margin-top:18px}.sc-sub h3{font-size:14px;margin:0 0 8px}
@@ -98,7 +99,7 @@ button.sc-row:hover{background:#f7f9fc}.sc-row>:first-child{text-align:left;min-
 <div class="sc-sectors" id="scSectors" role="list"></div></section>
 <section class="card heat" id="scPicks" hidden><button class="small-btn" type="button" id="scBack">섹터 현황으로</button><div class="sc-pick-head"><h2 id="scPickTitle"></h2><p class="basis-line" id="scPickSummary"></p></div>
 <div class="sc-pick-list" id="scPickList" role="list"></div><p class="sc-note" id="scExcluded"></p>
-<p class="sc-formula">순위는 저평가 점수 순입니다. 점수는 같은 업종 안에서 (100 − PER 백분위), (100 − PBR 백분위), ROE 백분위 세 값의 평균. PER·PBR·ROE가 모두 있고 그런 종목이 업종에 3개 이상일 때만 계산하며, 동점이면 1개월 등락률이 높은 순입니다. 재무 없음·적자·자본잠식 종목은 순위에서 뺍니다. 직전 사업보고서와 수집한 시세로 만든 후보 목록이며 투자 권유가 아닙니다.</p></section>
+<p class="sc-formula">순위는 저평가 점수 순입니다. 점수는 같은 업종 안에서 (100 − PER 백분위), (100 − PBR 백분위), ROE 백분위 세 값의 평균. PER·PBR·ROE가 모두 있고 그런 종목이 업종에 3개 이상일 때만 계산하며, 동점이면 1개월 등락률이 높은 순입니다. 재무 없음·적자·자본잠식 종목은 순위에서 뺍니다. 순이익·자본은 연결 기준 전체 값(비지배지분 포함)이고, 시가총액은 종목마스터 전일 값(<span id="scCapDate"></span> 생성)입니다. PER 3 미만이나 ROE 30% 초과 후보에는 일회성 이익일 수 있다는 표시를 붙이며 순위는 바꾸지 않습니다. 직전 사업보고서와 수집한 시세로 만든 후보 목록이며 투자 권유가 아닙니다.</p></section>
 <details class="card heat sc-manual" id="scManual"><summary><h2>조건 직접 설정</h2><span class="muted">프리셋, 숫자 조건, 전 종목 표, CSV</span></summary>
 <section class="sc-sub"><h3>조건</h3><div class="preset-row" id="scPresets"></div>
 <form id="scForm"><div class="form-row"><label>시장 <select id="scMarket"><option value="">전체</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option></select></label><label>업종 <select id="scSector"><option value="">전체 업종</option></select></label><label class="check"><input type="checkbox" id="scHigh"> 100일 고점 돌파</label></div>
