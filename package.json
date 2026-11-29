@@ -1,24 +1,14 @@
 {
   "name": "sarah-ai-trading",
-  "version": "1.0.0",
-  "description": "Python 기반 키움증권 OpenAPI+를 활용한 주식 자동매매 시스템입니다.",
-  "main": "index.js",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test apps/market-studio/kiwoom.test.mjs"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sarah888828/sarah-ai-trading.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/Sarah888828/sarah-ai-trading/issues"
-  },
-  "homepage": "https://github.com/Sarah888828/sarah-ai-trading#readme",
-  "devDependencies": {
-    "wrangler": "4.166.0"
   }
 }

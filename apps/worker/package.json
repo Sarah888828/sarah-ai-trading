@@ -1,0 +1,13 @@
+{
+  "name": "@sarah-ai-trading/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:local": "wrangler d1 migrations apply sarah-ai-local --local --config wrangler.local.toml && wrangler d1 execute sarah-ai-local --local --config wrangler.local.toml --file local/seed.sql",
+    "dev": "wrangler dev --local --config wrangler.local.toml",
+    "check": "wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "4.166.0"
+  }
+}
