@@ -4,6 +4,7 @@
 import { readFile, writeFile, rename, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { retryRateLimited } from './ratelimit.mjs';
 
 const key = process.env.NHPLUG_APP_KEY, secret = process.env.NHPLUG_APP_SECRET;
 if (!key || !secret) {
@@ -23,7 +24,7 @@ let failed = 0;
 for (const [i, stock] of stocks.entries()) {
   await new Promise(resolve => setTimeout(resolve, 350)); // official limit is 5 requests/second
   try {
-    const res = await fetch(base + '/krstock/quote/v1/currentPrice', {method: 'POST', headers: {'content-type': 'application/json', authorization: `Bearer ${token}`}, body: JSON.stringify({Input_0: {market_cd: 'KRX', iem_cd: stock.code}}), signal: AbortSignal.timeout(15000)});
+    const res = await retryRateLimited(() => fetch(base + '/krstock/quote/v1/currentPrice', {method: 'POST', headers: {'content-type': 'application/json', authorization: `Bearer ${token}`}, body: JSON.stringify({Input_0: {market_cd: 'KRX', iem_cd: stock.code}}), signal: AbortSignal.timeout(15000)}));
     const name = res.ok ? String((await res.json()).Output_0?.bstp_kor_isnm || '').trim() : '';
     if (name) sectors[stock.code] = name; else failed++;
   } catch { failed++; }

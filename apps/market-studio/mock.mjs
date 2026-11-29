@@ -29,8 +29,9 @@ const domesticHoldings = [
   {iem_cd: '069500', iem_nm: '[모의] KODEX 200', itg_bnc_qty: '20.000000', phs_pr: '30000', now_pr: '30000', eal_amt: '600000', eal_pls_amt: '0', pft_rt: '0.000000000'},
 ];
 const overseasHoldings = [
-  {fc_sec_trd_nat_cd: '200', iem_cd: 'AAPL', iem_nm: '[모의] 애플', cns_bse_bnc_qty: '2', fc_avg_phs_pr: '100.000000', fc_sec_end_pr: '110.000000', krw_eal_amt: '308000', krw_eal_pls_amt: '28000', eal_pft_rt: '10.000000000', cur_cd: 'USD'},
-  {fc_sec_trd_nat_cd: '200', iem_cd: 'MSFT', iem_nm: '[모의] 마이크로소프트', cns_bse_bnc_qty: '1', fc_avg_phs_pr: '200.000000', fc_sec_end_pr: '190.000000', krw_eal_amt: '266000', krw_eal_pls_amt: '-14000', eal_pft_rt: '-5.000000000', cur_cd: 'USD'},
+  {fc_sec_trd_nat_cd: '200', iem_cd: 'AAPL', iem_nm: '[모의] 애플', cns_bse_bnc_qty: '2', fc_phs_uit_pr: '100.000000', fc_avg_phs_pr: '0.000000', fc_sec_end_pr: '110.000000', krw_eal_amt: '308000', krw_eal_pls_amt: '28000', eal_pft_rt: '10.000000000', cur_cd: 'USD'},
+  {fc_sec_trd_nat_cd: '200', iem_cd: 'MSFT', iem_nm: '[모의] 마이크로소프트', cns_bse_bnc_qty: '1', fc_phs_uit_pr: '', fc_avg_phs_pr: '200.000000', fc_sec_end_pr: '190.000000', krw_eal_amt: '266000', krw_eal_pls_amt: '-14000', eal_pft_rt: '-5.000000000', cur_cd: 'USD'},
+  {fc_sec_trd_nat_cd: '120', iem_cd: '00700', iem_nm: '[모의] 텐센트', cns_bse_bnc_qty: '10', fc_phs_uit_pr: '300.000000', fc_avg_phs_pr: '0.000000', fc_sec_end_pr: '320.000000', krw_eal_amt: '576000', krw_eal_pls_amt: '36000', eal_pft_rt: '6.666666667', cur_cd: 'HKD'},
 ];
 const indexNames = {'.DJI': '다우존스 산업지수', SPX: 'S&P500', KOSPI: '한국코스피지수'};
 
@@ -41,8 +42,10 @@ export function mockCall(path, input = {}, headers = {}) {
     if (headers.cts !== 'MOCKPAGE2') return ok({Output_1: domesticHoldings.slice(0, 2)}, {cts: 'MOCKPAGE2', cts_flag: 'Y'});
     return ok({Output_0: {dca: '500000', tot_eal_amt: '1800000', tot_eal_pls: '100000'}, Output_1: domesticHoldings.slice(2)}, {cts: 'MOCKPAGE2', cts_flag: 'N'});
   }
-  if (path === '/gbstock/inquiry/v1/balance') return ok({Output_0: {krw_dca: '0', eal_amt_sum: '574000'}, Output_1: overseasHoldings});
-  if (path === '/gbstock/inquiry/v1/margin') return ok({Output_0: [{cur_cd: 'USD', fc_dca: '100.000', dca: '140000', sby_bse_xcg_rt: '1400.000000'}, {cur_cd: 'KRW', fc_dca: '0', dca: '500000', sby_bse_xcg_rt: '1.000000'}]});
+  // Like the live fc_avg_phs_pr = 0 case; every country request gets all rows, so the caller must filter by country.
+  // Japan returns no blocks at all, as the spec allows.
+  if (path === '/gbstock/inquiry/v1/balance') return input.fc_sec_trd_nat_cd === '070' ? ok({}) : ok({Output_0: {krw_dca: '0', eal_amt_sum: '1150000'}, Output_1: overseasHoldings});
+  if (path === '/gbstock/inquiry/v1/margin') return ok({Output_0: [{cur_cd: 'USD', fc_dca: '100.000', dca: '140000', sby_bse_xcg_rt: '1400.000000'}, {cur_cd: 'HKD', fc_dca: '50.000', dca: '9000', sby_bse_xcg_rt: '180.000000'}, {cur_cd: 'KRW', fc_dca: '0', dca: '500000', sby_bse_xcg_rt: '1.000000'}]});
   if (path === '/krstock/quote/v1/currentDaily') return ok({Output_0: mockBars(input.iem_cd)});
   if (path === '/krstock/quote/v1/currentPrice' || path === '/krstock/quote/v1/etfCurrent') {
     const [last, previous] = mockBars(input.iem_cd);

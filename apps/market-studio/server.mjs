@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { getCompanyFilings } from './openproxy.mjs';
 import { createKiwoomClient } from './kiwoom.mjs';
 import { loadPortfolio } from './portfolio.mjs';
+import { retryRateLimited } from './ratelimit.mjs';
 import { mockCall, mockSectors, mockFundamentals } from './mock.mjs';
 import { stockMetrics } from './metrics.mjs';
 import { createSnapshotStore, kstDate } from './snapshot.mjs';
@@ -47,7 +48,7 @@ async function getToken() {
 async function call(path, input, headers = {}, retry = true) {
   if (mock) return mockCall(path, input, headers);
   const accessToken = await getToken();
-  const res = await pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`, ...headers}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)}));
+  const res = await retryRateLimited(()=>pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`, ...headers}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)})));
   if (res.status === 401 && retry) { token = null; return call(path, input, headers, false); }
   const body = await res.json().catch(()=>({}));
   return {ok:res.ok, status:res.status, body, headers:{cts:res.headers.get('cts'), cts_flag:res.headers.get('cts_flag')}};
@@ -61,6 +62,7 @@ async function query(path, input) {
 const configured = () => mock || Boolean(appKey && appSecret);
 async function holdingChange(h) {
   if (h.market === 'KR') return (await instruments).has(h.code) ? (await quoteOnly(h.code)).change : null;
+  if (h.market !== 'US') return null; // only US quotes are verified via /gbstock/quote/v1/current; other markets show N/A
   return number((await query('/gbstock/quote/v1/current', {iem_cd:h.code})).pctchng);
 }
 const number = value => { if (value === null || value === undefined || String(value).trim() === '') return null; const n=Number(String(value).replaceAll(',','')); return Number.isFinite(n) ? n : null; };

@@ -22,12 +22,12 @@ test('balance responses become one KRW portfolio without leaking the account num
   const kr = calls.filter(c => c.path === '/krstock/inquiry/v1/balance');
   assert.equal(kr.length, 2);
   assert.deepEqual(kr[1].headers, {cts: 'MOCKPAGE2', cts_flag: 'Y'});
-  assert.equal(p.holdings.length, 6);
-  assert.equal(p.totals.stocksKRW, 1800000 + 308000 + 266000);
-  // KRW cash comes from the domestic dca; the margin KRW row is not counted twice. USD 100 × 1400.
-  assert.equal(p.totals.cashKRW, 500000 + 140000);
+  assert.equal(p.holdings.length, 7);
+  assert.equal(p.totals.stocksKRW, 1800000 + 308000 + 266000 + 576000);
+  // KRW cash comes from the domestic dca; the margin KRW row is not counted twice. USD 100 × 1400 + HKD 50 × 180.
+  assert.equal(p.totals.cashKRW, 500000 + 140000 + 9000);
   assert.equal(p.totals.totalKRW, p.totals.stocksKRW + p.totals.cashKRW);
-  assert.equal(p.totals.profitKRW, 100000 - 30000 + 30000 + 0 + 28000 - 14000);
+  assert.equal(p.totals.profitKRW, 100000 - 30000 + 30000 + 0 + 28000 - 14000 + 36000);
   const aapl = p.holdings.find(h => h.code === 'AAPL');
   assert.equal(aapl.priceKRW, 154000);
   assert.equal(aapl.currency, 'USD');
@@ -68,4 +68,43 @@ test('treemap tiles fill the area in proportion to value', () => {
   assert.ok(Math.abs(tiles.reduce((s, t) => s + t.w * t.h, 0) - 20000) < 1e-6);
   for (const t of tiles) assert.ok(Math.abs(t.w * t.h - t.item.value * 2000) < 1e-6);
   assert.deepEqual(squarify([], 0, 0, 10, 10), []);
+});
+
+test('overseas average price uses fc_phs_uit_pr, falls back to fc_avg_phs_pr, else null', async () => {
+  const {toHolding, OVERSEAS} = await import('./portfolio.mjs');
+  const us = OVERSEAS[0];
+  assert.equal(toHolding({fc_phs_uit_pr: '123.45', fc_avg_phs_pr: '0.000000'}, '', us).avgPrice, 123.45); // live case: avg field is 0
+  assert.equal(toHolding({fc_phs_uit_pr: '0', fc_avg_phs_pr: '200'}, '', us).avgPrice, 200);
+  assert.equal(toHolding({fc_phs_uit_pr: '', fc_avg_phs_pr: '0'}, '', us).avgPrice, null);
+  assert.equal(toHolding({phs_pr: '50000'}, '').avgPrice, 50000); // domestic unchanged
+});
+
+test('every overseas market is queried once and a holding is counted once', async () => {
+  const calls = [];
+  const call = async (path, input, headers) => { calls.push({path, input}); return mockCall(path, input, headers); };
+  const p = await loadPortfolio(call, async () => null);
+  const asked = calls.filter(c => c.path === '/gbstock/inquiry/v1/balance').map(c => `${c.input.fc_sec_trd_nat_cd}:${c.input.cur_cd}`);
+  assert.deepEqual(asked, ['200:USD', '070:JPY', '120:HKD', '160:CNY', '170:CNY']);
+  // The mock answers every country with all rows; each code must still appear once, under its own market.
+  const overseas = p.holdings.filter(h => h.market !== 'KR').map(h => `${h.market}:${h.code}:${h.currency}`).sort();
+  assert.deepEqual(overseas, ['HK:00700:HKD', 'US:AAPL:USD', 'US:MSFT:USD']);
+  assert.equal(p.holdings.find(h => h.code === '00700').avgPrice, 300);
+  assert.equal(p.holdings.find(h => h.code === 'AAPL').avgPrice, 100);
+  assert.equal(p.holdings.find(h => h.code === 'MSFT').avgPrice, 200);
+});
+
+test('rate-limited requests (429 / IGW42902) are retried after 1, 2, 4 seconds and then succeed', async () => {
+  const {retryRateLimited} = await import('./ratelimit.mjs');
+  const waits = [], replies = [new Response('{"rsp_cd":"IGW42902"}', {status: 429}), new Response('{"rsp_cd":"IGW42902","rsp_msg":"호출 거래건수 초과"}', {status: 500}), new Response('{"Output_0":{}}', {status: 200})];
+  let sent = 0;
+  const res = await retryRateLimited(async () => replies[sent++], async ms => { waits.push(ms); });
+  assert.equal(res.status, 200);
+  assert.deepEqual(waits, [1000, 2000]);
+  // Other errors are returned at once; after three retries the last 429 is returned to the caller.
+  sent = 0; waits.length = 0;
+  assert.equal((await retryRateLimited(async () => { sent++; return new Response('{}', {status: 500}); }, async ms => { waits.push(ms); })).status, 500);
+  assert.equal(sent, 1);
+  sent = 0;
+  assert.equal((await retryRateLimited(async () => { sent++; return new Response('', {status: 429}); }, async ms => { waits.push(ms); })).status, 429);
+  assert.deepEqual([sent, waits], [4, [1000, 2000, 4000]]);
 });
