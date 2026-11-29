@@ -116,8 +116,10 @@ async function collect(fresh) {
   state.failures = {};
   $('mkSectorNote').textContent = state.sectorsAt ? `업종: sectors.json (${state.sectorsAt.slice(0, 10)} 생성, 나무 현재가 응답의 업종명)` : Object.keys(state.sectors).length ? '업종: 모의 업종명(MOCK)' : '업종 파일(sectors.json)이 없어 주식은 "업종 미분류"로 묶습니다. README의 update-sectors.mjs 안내를 보세요.';
   const resumed = Object.keys(state.entries).length, todo = state.list.filter(s => !state.entries[s.code]);
-  let done = 0, failed = 0, last = 0;
-  const progress = () => { label.textContent = `${state.snapshotDate} 스냅샷 · 이어받음 ${resumed} · 이번 수집 ${done}/${todo.length} · 실패 ${failed}${done === todo.length ? ' · 완료' : ' · 종목당 약 0.7초'}`; };
+  let done = 0, failed = 0, last = Date.now();
+  const recent = [Date.now()]; // finish times of the last 20 stocks, for the measured pace
+  const pace = () => recent.length > 1 ? ` · 종목당 ${((recent.at(-1) - recent[0]) / (recent.length - 1) / 1000).toFixed(1)}초(최근 ${recent.length - 1}개)` : '';
+  const progress = () => { label.textContent = `${state.snapshotDate} 스냅샷 · 이어받음 ${resumed} · 이번 수집 ${done}/${todo.length} · 실패 ${failed}${done === todo.length ? ' · 완료' : pace()}`; };
   progress(); render();
   for (const stock of todo) {
     if (generation !== state.generation) return;
@@ -132,8 +134,11 @@ async function collect(fresh) {
       failed++;
     }
     done++;
+    recent.push(Date.now());
+    if (recent.length > 21) recent.shift();
     progress();
-    if (Date.now() - last > 3000) { last = Date.now(); render(); }
+    // A full render rebuilds ~4,300 tiles; in Ego Lite that blocked the page for seconds, so redraw rarely and only when seen.
+    if (Date.now() - last > 30000 && location.hash === '#market' && !document.hidden) { last = Date.now(); render(); }
   }
   render();
 }
@@ -147,6 +152,7 @@ async function start() {
 $('mkRestart').onclick = () => collect(true);
 addEventListener('resize', () => { if (location.hash === '#market') render(); });
 addEventListener('hashchange', () => { if (location.hash === '#market' && state.list.length) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash === '#market' && state.list.length) render(); });
 addEventListener('ms-configured', start);
 fetch('/api/status').then(r => r.json()).then(s => {
   if (s.configured) start();

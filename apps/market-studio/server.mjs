@@ -11,7 +11,8 @@ import { mockCall, mockSectors, mockFundamentals } from './mock.mjs';
 import { stockMetrics } from './metrics.mjs';
 import { createSnapshotStore, kstDate } from './snapshot.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
-const mock=process.env.MOCK==='1', port=Number(process.env.PORT||8766);
+// MOCK_DELAY_MS delays each fake 나무 request, like the real network (a /api/snap makes two requests).
+const mock=process.env.MOCK==='1', mockDelay=Number(process.env.MOCK_DELAY_MS)||0, port=Number(process.env.PORT||8766);
 const kiwoomQuote=createKiwoomClient({key:process.env.KIWOOM_APP_KEY,secret:process.env.KIWOOM_APP_SECRET});
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -46,7 +47,7 @@ async function getToken() {
 }
 
 async function call(path, input, headers = {}, retry = true) {
-  if (mock) return mockCall(path, input, headers);
+  if (mock) { if (mockDelay) await new Promise(resolve=>setTimeout(resolve,mockDelay)); return mockCall(path, input, headers); }
   const accessToken = await getToken();
   const res = await retryRateLimited(()=>pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`, ...headers}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)})));
   if (res.status === 401 && retry) { token = null; return call(path, input, headers, false); }
