@@ -15,10 +15,10 @@
 <script>
 (function() {
   'use strict';
-  var API_BASE = 'https://sarah-ai-v2.horizontal486.workers.dev';
+  var API_BASE = '';
   var currentPage = 'summary';
   function showPage(page) {
-    var pages = ['summary','portfolio','strategies','backtest','settings'];
+    var pages = ['summary','portfolio','strategies','backtest','sectors','settings'];
     if (pages.indexOf(page) === -1) page = 'summary';
     currentPage = page;
     document.querySelectorAll('.page').forEach(function(el) { el.style.display = 'none'; el.classList.remove('active'); });
