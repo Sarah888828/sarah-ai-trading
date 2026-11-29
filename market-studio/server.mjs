@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { getCompanyFilings } from './openproxy.mjs';
+import { createKiwoomClient } from './kiwoom.mjs';
+const kiwoomQuote=createKiwoomClient({key:process.env.KIWOOM_APP_KEY,secret:process.env.KIWOOM_APP_SECRET});
 
 const root = dirname(fileURLToPath(import.meta.url));
 const instruments = readFile(join(root,'master.json'),'utf8').then(text=>new Map(JSON.parse(text).map(item=>[item.code,item.kind])));
@@ -37,9 +40,9 @@ async function query(path, input, retry = true) {
   const accessToken = await getToken();
   const res = await pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)}));
   if (res.status === 401 && retry) { token = null; return query(path, input, false); }
-  if (!res.ok) throw new Error(`나무 시세 서버 오류 (${res.status})`);
   const result = await res.json();
-  if (!result.Output_0) throw new Error('시세 응답이 없거나 조회가 거부되었습니다.');
+  const code=String(result.rsp_cd||'').replace(/[^A-Za-z0-9_.-]/g,'').slice(0,40);
+  if (!res.ok || !result.Output_0) throw new Error(`나무 시세 조회 실패 (HTTP ${res.status}${code ? `, 응답코드 ${code}` : ''}).`);
   return result.Output_0;
 }
 const number = value => { if (value === null || value === undefined || String(value).trim() === '') return null; const n=Number(String(value).replaceAll(',','')); return Number.isFinite(n) ? n : null; };
@@ -61,10 +64,11 @@ async function dollarRate() {
 }
 async function marketIndex(symbol) {
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).replaceAll('-','');
-  const q=await query('/gbstock/quote/v1/symbolIndexFxPeriod',{iem_cd:symbol,end_dt:today,array_cnt:'2',maxavg:'',gubun:'1',xtick:'',today_cls:'0',scale_change:''});
+  const q=await query('/gbstock/quote/v1/symbolIndexFxPeriod',{iem_cd:symbol,end_dt:today,array_cnt:'2',maxavg:'',gubun:'1',xtick:'001',today_cls:'0',scale_change:''});
   const price=number(q.ovrs_prpr),previous=number(q.prdy_clpr);
-  if(String(q.iem_cd||'').trim()!==symbol||price===null||price<=0||previous===null||previous<=0)throw new Error('유효한 지수 데이터가 없습니다.');
-  return {symbol,name:String(q.iem_nm||symbol),price,change:(price-previous)/previous*100,receivedAt:new Date().toISOString()};
+  const names={'.DJI':'다우존스 산업지수',SPX:'S&P500',KOSPI:'한국코스피지수'};
+  if(String(q.iem_cd||'').trim()!==symbol||String(q.iem_nm||'').trim()!==names[symbol]||price===null||price<=0||previous===null||previous<=0)throw new Error('유효한 지수 데이터가 없습니다.');
+  return {symbol,name:String(q.iem_nm),price,change:(price-previous)/previous*100,queryDate:String(q.qry_date||''),queryTime:String(q.qry_time||''),receivedAt:new Date().toISOString()};
 }
 async function market(code) {
   const kind=(await instruments).get(code),isFund=kind==='ETF'||kind==='ETN';
@@ -96,14 +100,25 @@ const server = http.createServer(async (req,res) => {
   }
   if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
   if (url.pathname === '/api/status') { res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({configured:Boolean(appKey && appSecret)})); return; }
+  if (url.pathname === '/api/disclosures') {
+    const code=url.searchParams.get('code')||'';
+    if(!/^[0-9A-Z]{6}$/.test(code) || !(await instruments).has(code)){res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'종목마스터의 유효한 코드를 입력하세요.'}));return;}
+    if(!process.env.OPENDART_API_KEY){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'OpenDART 키 설정이 필요합니다.'}));return;}
+    try{const data=await getCompanyFilings(code,process.env.OPENDART_API_KEY);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}
+    catch{res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'OpenProxy 공시 조회에 실패했습니다. 키와 서비스 상태를 확인하세요.'}));}return;
+  }
+  if (url.pathname === '/api/kosdaq') {
+    try { const data=await kiwoomQuote();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
+    catch(err) {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:err.message}));}return;
+  }
   if (url.pathname === '/api/fx') {
     try { const data=await dollarRate();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
     catch {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'환율을 조회할 수 없습니다.'}));}return;
   }
   if (url.pathname === '/api/index') {
-    const symbol=url.searchParams.get('symbol')||'.DJI';if(!['.DJI','.SPX','.KS11','.KQ11'].includes(symbol)){res.writeHead(400);res.end();return;}
+    const symbol=url.searchParams.get('symbol')||'.DJI';if(!['.DJI','SPX','KOSPI'].includes(symbol)){res.writeHead(400);res.end();return;}
     try { const data=await marketIndex(symbol);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
-    catch {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'지수를 조회할 수 없습니다.'}));}return;
+    catch (err) {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:err.message.startsWith('나무 시세 조회 실패') ? err.message : '지수를 조회할 수 없습니다.'}));}return;
   }
   if (url.pathname === '/api/stock' || url.pathname === '/api/quote') {
     if (!/^[0-9A-Z]{6}$/.test(url.searchParams.get('code') || '')) { res.writeHead(400); res.end(); return; }
