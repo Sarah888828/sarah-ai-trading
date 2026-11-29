@@ -1,7 +1,7 @@
 // "시장" tab: index cards, all-stock collection (resumes from today's snapshot), sector heatmap and rankings.
 import { renderGroupedTreemap, pct } from './treemap.mjs';
 import { heatmapGroups, sectorRanking, topMovers, volumeSurge, tradeDates } from './market-stats.mjs';
-import { tradeBasis, receivedLabel, monthDay, portfolioFxNote } from './format.mjs';
+import { tradeBasis, receivedLabel, monthDay, portfolioFxNote, splitSector } from './format.mjs';
 
 const $ = id => document.getElementById(id);
 const tone = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
@@ -101,8 +101,9 @@ const nameCol = ['종목', r => `${r.name} (${r.code})`];
 const changeCol = ['당일', r => pct(r.change), r => tone(r.change)];
 // "코스피 전기·전자" → a small 코스피 badge and the industry name.
 function sectorName(r) {
-  const m = r.sector.match(/^(코스피|코스닥)\s+(.+)$/), box = document.createElement('span');
-  if (m) { const b = document.createElement('i'); b.className = 'mk-badge'; b.textContent = m[1]; box.append(b, m[2]); } else box.textContent = r.sector;
+  const {market, industry} = splitSector(r.sector), box = document.createElement('span');
+  if (market) { const b = document.createElement('i'); b.className = 'mk-badge'; b.textContent = market; box.append(b); }
+  box.append(industry);
   return box;
 }
 let sectorsOpen = false;

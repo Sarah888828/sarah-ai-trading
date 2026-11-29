@@ -13,15 +13,15 @@ export function heatmapGroups(list, entries, sectors) {
   return [...groups].map(([label, items]) => ({label, items}));
 }
 
-// Market-cap weighted change per sector, using only collected stocks.
-export function sectorRanking(list, entries, sectors) {
+// Market-cap weighted change per sector, using only collected stocks. key picks the entry field (return5, return20 for 1주·1개월).
+export function sectorRanking(list, entries, sectors, key = 'change') {
   const rows = new Map();
   for (const item of list) {
     const label = sectorOf(item, sectors);
     const row = rows.get(label) || {sector: label, total: 0, collected: 0, up: 0, down: 0, weighted: 0, cap: 0};
     rows.set(label, row);
     row.total++;
-    const change = entries[item.code]?.change;
+    const change = entries[item.code]?.[key];
     if (!Number.isFinite(change)) continue;
     row.collected++;
     if (change > 0) row.up++; else if (change < 0) row.down++;

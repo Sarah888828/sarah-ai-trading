@@ -50,6 +50,31 @@
 .sc-basis{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0;font-size:12px}.sc-basis dt{color:var(--ink-3);font-weight:650}.sc-basis dd{margin:0;color:var(--ink-2)}
 .sc-note{font-size:13px!important;color:var(--ink-2)!important;margin:0 0 10px!important}.sc-note.warn{color:#8a5300!important;font-weight:650}
 .table-wrap.scroll{max-height:72vh;overflow:auto}
+.sc-head{align-items:flex-start;flex-wrap:wrap}.sc-sort{display:flex;border:1px solid #dfe4ec;border-radius:8px;overflow:hidden}.sc-sort button{border:0;background:#fff;color:var(--ink-2);font-size:12px;font-weight:650;padding:7px 11px}.sc-sort button+button{border-left:1px solid #dfe4ec}.sc-sort button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sc-sectors,.sc-pick-list{border-top:1px solid var(--rule)}
+.sc-row{display:grid;grid-template-columns:minmax(150px,1.6fr) repeat(3,minmax(64px,.55fr)) minmax(96px,.8fr) minmax(170px,1.3fr);gap:0 14px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--rule);background:none;text-align:right;padding:11px 8px;color:var(--ink);font-variant-numeric:tabular-nums;font-size:13px}
+.sc-row.sc-cols{font-size:11px;color:var(--ink-3);font-weight:650;padding:8px}
+button.sc-row:hover{background:#f7f9fc}.sc-row>:first-child{text-align:left;min-width:0}
+.sc-row b{font-weight:650}.sc-row small{display:block;font-size:11px;color:var(--ink-3);margin-top:2px;font-weight:500}
+.sc-row .lead{font-size:15px;font-weight:750}.sc-row .na{color:var(--ink-3);font-weight:500;font-size:12px}
+.sc-row .lab{display:none}
+.sc-breadth{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px;background:#fff}.sc-breadth i{display:block;min-width:0}.sc-breadth .u{background:var(--rise)}.sc-breadth .f{background:#c9ced6}.sc-breadth .d{background:var(--fall)}
+.sc-row .bre{text-align:left}.sc-row .bre small{margin-top:4px}
+.sc-row .val{font-size:12px;color:var(--ink-2)}
+.sc-pick-head{margin:14px 0 4px}.sc-pick-head h2 .mk-badge{font-size:11px;vertical-align:3px}
+.sc-pick{grid-template-columns:28px minmax(140px,1.2fr) minmax(200px,1.6fr) 60px minmax(170px,1.1fr) 70px}
+.sc-pick>:nth-child(2){text-align:left;min-width:0}.sc-pick .rank{text-align:left;color:var(--ink-3);font-weight:700}.sc-pick .why{text-align:left;color:var(--ink-2);font-size:12px}
+.sc-pick.sc-cols>:nth-child(2),.sc-pick.sc-cols>:nth-child(3){text-align:left}
+.sc-warn{display:inline-block;margin-left:8px;font-size:11px;font-weight:650;color:#8a5300;background:#fff4dc;border-radius:4px;padding:1px 6px;cursor:help}
+.sc-formula{border-top:1px solid var(--rule);padding-top:12px;margin-bottom:0!important}
+.sc-manual>summary{display:flex;align-items:baseline;gap:12px;cursor:pointer;list-style-position:outside}.sc-manual>summary h2{display:inline}.sc-manual[open]>summary{margin-bottom:8px}
+.sc-sub{margin-top:18px}.sc-sub h3{font-size:14px;margin:0 0 8px}
+@media(max-width:760px){.sc-row{grid-template-columns:repeat(3,1fr);gap:6px 10px;padding:12px 2px;text-align:left}.sc-row.sc-cols{display:none}.sc-row>:first-child{grid-column:1/-1}
+.sc-row .lab{display:inline;font-size:11px;color:var(--ink-3);font-weight:600;margin-right:4px}.sc-row .lead{font-size:14px}
+.sc-row .bre,.sc-row .val{grid-column:1/-1}.sc-row .bre{display:flex;align-items:center;gap:8px}.sc-row .bre .sc-breadth{flex:1}.sc-row .bre small{margin:0;white-space:nowrap}
+.sc-pick{grid-template-columns:22px 1fr auto;grid-template-areas:"rank name score" ". why why" ". met r20"}.sc-pick>:first-child{grid-column:auto}
+.sc-pick .rank{grid-area:rank;align-self:start}.sc-pick>:nth-child(2){grid-area:name}.sc-pick .why{grid-area:why}.sc-pick .lead{grid-area:score;text-align:right}.sc-pick .met{grid-area:met}.sc-pick>:last-child{grid-area:r20;text-align:right}
+.sc-manual>summary{flex-wrap:wrap}}
 .screener th{position:sticky;top:0;background:#fff;z-index:1;box-shadow:0 1px 0 var(--rule)}
 .screener th:nth-child(-n+3),.screener td:nth-child(-n+3){text-align:left}.screener td.name{white-space:normal;min-width:150px;max-width:220px}.screener td.name b{display:block;font-weight:650}.screener td.name small{display:block;font-size:11px;color:var(--ink-3);margin-top:2px}
 .screener td.na{color:var(--ink-3);cursor:help}.screener tbody tr:hover{background:#f7f9fc}
@@ -69,12 +94,20 @@
 </div>
 <div data-tab="screener" hidden>
 <div class="heading"><div><h1>스크리너</h1><p class="sub" id="scStatus" role="status">탭을 열면 데이터를 읽습니다.</p></div><button class="small-btn" id="scReload">데이터 다시 읽기</button></div>
-<section class="card heat"><h2>데이터 기준</h2><dl class="sc-basis" id="scBasis"></dl></section>
-<section class="card heat"><h2>조건</h2><div class="preset-row" id="scPresets"></div>
+<section class="card heat" id="scOverview"><div class="heat-head sc-head"><div><h2>섹터 현황</h2><p class="basis-line" id="scSectorBasis" role="status"></p></div><div class="sc-sort" role="group" aria-label="섹터 정렬" id="scSort"></div></div>
+<p>등락률은 시세를 수집한 종목의 시가총액 가중 평균(시장 탭과 같은 계산), PER·PBR·ROE는 세 값이 모두 있는 종목의 중앙값이고 n은 그 종목 수입니다. 업종을 누르면 그 업종의 후보 종목을 봅니다.</p>
+<div class="sc-sectors" id="scSectors" role="list"></div></section>
+<section class="card heat" id="scPicks" hidden><button class="small-btn" type="button" id="scBack">섹터 현황으로</button><div class="sc-pick-head"><h2 id="scPickTitle"></h2><p class="basis-line" id="scPickSummary"></p></div>
+<div class="sc-pick-list" id="scPickList" role="list"></div><p class="sc-note" id="scExcluded"></p>
+<p class="sc-formula">순위는 저평가 점수 순입니다. 점수는 같은 업종 안에서 (100 − PER 백분위), (100 − PBR 백분위), ROE 백분위 세 값의 평균. PER·PBR·ROE가 모두 있고 그런 종목이 업종에 3개 이상일 때만 계산하며, 동점이면 1개월 등락률이 높은 순입니다. 재무 없음·적자·자본잠식 종목은 순위에서 뺍니다. 순이익·자본은 연결 기준 전체 값(비지배지분 포함)이고, 시가총액은 종목마스터 전일 값(<span id="scCapDate"></span> 생성)입니다. PER 3 미만이나 ROE 30% 초과 후보에는 일회성 이익일 수 있다는 표시를 붙이며 순위는 바꾸지 않습니다. 직전 사업보고서와 수집한 시세로 만든 후보 목록이며 투자 권유가 아닙니다.</p></section>
+<details class="card heat sc-manual" id="scManual"><summary><h2>조건 직접 설정</h2><span class="muted">프리셋, 숫자 조건, 전 종목 표, CSV</span></summary>
+<section class="sc-sub"><h3>조건</h3><div class="preset-row" id="scPresets"></div>
 <form id="scForm"><div class="form-row"><label>시장 <select id="scMarket"><option value="">전체</option><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option></select></label><label>업종 <select id="scSector"><option value="">전체 업종</option></select></label><label class="check"><input type="checkbox" id="scHigh"> 100일 고점 돌파</label></div>
 <details open><summary>숫자 조건(빈칸은 조건 없음, N/A인 종목은 그 조건에서 빠짐)</summary><div class="range-grid" id="scRanges"></div></details>
 <div class="form-row"><button class="small-btn" type="submit">적용</button><button class="small-btn" type="button" id="scReset">조건 지우기</button><button class="small-btn" type="button" id="scCsv">CSV 내보내기</button><span class="muted" id="scCount"></span></div></form></section>
-<section class="card heat"><div class="heat-head"><h2>결과</h2><button class="small-btn" type="button" id="scColumns" aria-pressed="false">열 더 보기(9개)</button></div><p class="sc-note" id="scNote" role="status"></p><div class="table-wrap scroll" id="scTable"></div></section>
+<section class="sc-sub"><div class="heat-head"><h3>결과</h3><button class="small-btn" type="button" id="scColumns" aria-pressed="false">열 더 보기(9개)</button></div><p class="sc-note" id="scNote" role="status"></p><div class="table-wrap scroll" id="scTable"></div></section>
+</details>
+<section class="card heat"><h2>데이터 기준</h2><dl class="sc-basis" id="scBasis"></dl></section>
 <section class="card heat"><h2>계산 방법</h2><p>PER = 시가총액 ÷ 당기순이익, PBR = 시가총액 ÷ 자본총계, ROE = 당기순이익 ÷ 자본총계, 영업이익률 = 영업이익 ÷ 매출액, 매출 성장률 = 당기 ÷ 전기 매출 − 1. 재무는 OpenDART 사업보고서(연결 우선, 없으면 별도)이고 시가총액은 종목마스터의 전일 값이라 기준 시점이 다릅니다. 적자(순이익 ≤ 0)이면 PER은 N/A, 자본잠식(자본 ≤ 0)이면 PBR·ROE는 N/A입니다. 우선주는 보통주 재무를 빌려 쓰지 않아 재무 값이 N/A입니다. N/A 칸에 마우스를 올리면 이유가 나옵니다.</p>
 <p>저평가 점수 = 같은 업종 안에서 [(100 − PER 백분위) + (100 − PBR 백분위) + ROE 백분위] ÷ 3. PER·PBR·ROE가 모두 있는 업종 내 종목이 3개 이상일 때만 계산합니다. 1주·1개월은 5·20거래일 전 종가 대비, 상대 거래량은 당일 거래량 ÷ 직전 20거래일 평균, 고점은 일봉 100개(100일) 기준입니다. 52주 지표는 데이터가 없어 쓰지 않습니다.</p>
 <p><strong>투자 권유가 아닙니다.</strong> 데이터 오류나 지연이 있을 수 있으니 원문 공시와 시세를 확인하세요.</p></section>
