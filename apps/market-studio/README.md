@@ -95,7 +95,7 @@ node --env-file=../../.env update-sectors.mjs
 
 ## 구성
 
-- `server.mjs`: 로컬 HTTP 서버, 나무 인증·조회 전용 요청 및 350ms 요청 간격.
+- `server.mjs`: 로컬 HTTP 서버, 나무 인증·조회 전용 요청 및 350ms 요청 간격. 전 종목 수집(`/api/snap`) 요청은 사람이 누른 요청(잔고·지수·현재가 등)보다 뒤에 나갑니다. `/api/status`의 `kiwoom`이 false면 화면은 `/api/kosdaq`을 부르지 않고 "키움 키 없음"을 표시합니다(서버는 키 없음 503, 키움 조회 실패 502).
 - `portfolio.mjs`: 잔고 응답 변환과 계좌번호 가림. `mock.mjs`: MOCK 모드·테스트용 가짜 응답.
 - `portfolio-view.mjs`, `growup.mjs`, `format.mjs`, `treemap.mjs`: 내 자산 탭, 그로스업 계산(총자산 기준), 한국식 금액 입력·표시와 시세 기준일, 히트맵 배치(브라우저 ES 모듈).
 - `market-view.mjs`, `market-stats.mjs`: 시장 탭과 전 종목 수집, 업종 집계·상위 목록. `metrics.mjs`: 종목별 지표(거래량 배수, RSI 등). `snapshot.mjs`: 당일 스냅샷 저장.

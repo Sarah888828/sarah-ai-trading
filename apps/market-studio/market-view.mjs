@@ -36,6 +36,7 @@ function unavailable(el, value, reason) {
   el.querySelector('.market-val').textContent = value;
   el.querySelector('.muted').textContent = reason;
 }
+let kiwoomReady = false; // from /api/status: without Kiwoom keys the card says so instead of calling /api/kosdaq
 async function loadCards() {
   $('mkCards').replaceChildren();
   for (const [symbol, title, market] of [['KOSPI', '코스피', 'KR'], ['SPX', 'S&P 500', 'US'], ['.DJI', '다우존스', 'US']]) {
@@ -54,7 +55,8 @@ async function loadCards() {
     }
   }
   const kosdaq = card('코스닥', '키움');
-  try {
+  if (!kiwoomReady) unavailable(kosdaq, '키움 키 없음', '키움 키를 설정하면 표시, 나무는 코스닥 지수 미제공');
+  else try {
     const res = await fetch('/api/kosdaq', {cache: 'no-store'}), d = await res.json();
     if (!res.ok) throw new Error(d.error);
     kosdaq.querySelector('.market-val').textContent = d.price.toLocaleString('ko-KR', {maximumFractionDigits: 2});
@@ -62,7 +64,7 @@ async function loadCards() {
     kosdaq.querySelector('.muted').className = 'muted ' + tone(d.change);
     kosdaq.querySelector('.basis').textContent = `기준일 미상(키움 응답에 시각 없음), 수신 ${receivedLabel(d.receivedAt)}`;
   } catch (error) {
-    unavailable(kosdaq, '조회 불가', '키움 키가 없거나 조회 실패, 나무는 코스닥 지수 미제공');
+    unavailable(kosdaq, '조회 불가', '키움 조회 실패, 나무는 코스닥 지수 미제공');
     kosdaq.title = error.message || '';
   }
   const fx = card('USD / KRW', 'FX');
@@ -194,6 +196,7 @@ addEventListener('hashchange', () => { if (location.hash === '#market' && state.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash === '#market' && state.list.length) render(); });
 addEventListener('ms-configured', start);
 fetch('/api/status').then(r => r.json()).then(s => {
+  kiwoomReady = s.kiwoom;
   if (s.configured) start();
   else $('mkProgress').textContent = '나무 PLUG 키를 설정하면 전 종목 수집을 시작합니다. 대시보드 탭에서 연결하세요.';
 }).catch(() => { $('mkProgress').textContent = '로컬 서버에 연결할 수 없습니다.'; });

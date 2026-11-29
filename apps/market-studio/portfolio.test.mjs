@@ -165,6 +165,21 @@ test('rate-limited requests (429 / IGW42902) are retried after 1, 2, 4 seconds a
   assert.deepEqual([sent, waits], [4, [1000, 2000, 4000]]);
 });
 
+test('a request a person made goes next even when collection requests are queued, still 350ms apart', async () => {
+  const {createPacer} = await import('./ratelimit.mjs');
+  let clock = 0;
+  const sent = [], gaps = [], paced = createPacer(350, async ms => { gaps.push(ms); clock += ms; }, () => clock);
+  const send = name => async () => { sent.push([name, clock]); };
+  const done = ['snap1', 'snap2', 'snap3'].map(n => paced(send(n), true));
+  done.push(paced(send('portfolio')));
+  await Promise.all(done);
+  assert.deepEqual(sent, [['snap1', 0], ['portfolio', 350], ['snap2', 700], ['snap3', 1050]]);
+  assert.deepEqual(gaps, [350, 350, 350]);
+  // A failing request does not stop the queue.
+  await assert.rejects(paced(async () => { throw new Error('x'); }));
+  assert.equal(await paced(async () => 'ok'), 'ok');
+});
+
 test('assetStatus adds non-stock products to the total without counting stocks twice', async () => {
   const p = await loadPortfolio(mockCall, async () => null);
   assert.deepEqual(p.products.map(x => [x.category, x.currency, x.valueKRW, x.profitKRW]), [['발행어음', 'KRW', 10000000, 50000], ['외화발행어음', 'USD', 14000000, 70000]]);
