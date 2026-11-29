@@ -29,17 +29,27 @@ async function pages(call, label, path, input) {
   throw new Error(`${label} 연속조회가 20페이지를 넘었습니다.`);
 }
 
-export function toHolding(row, account, overseas) {
+// 외화증권거래국가코드 → market label and currency, as listed in the /gbstock/inquiry/v1/balance spec.
+export const OVERSEAS = [
+  {nation: '200', market: 'US', currency: 'USD'}, {nation: '070', market: 'JP', currency: 'JPY'}, {nation: '120', market: 'HK', currency: 'HKD'},
+  {nation: '160', market: 'SH', currency: 'CNY'}, {nation: '170', market: 'SZ', currency: 'CNY'},
+];
+const positive = value => { const n = number(value); return n > 0 ? n : null; };
+
+// market: 'KR' for domestic rows, otherwise one of OVERSEAS.
+export function toHolding(row, account, market = 'KR') {
+  const overseas = market !== 'KR';
   const qty = number(overseas ? row.cns_bse_bnc_qty : row.itg_bnc_qty);
   const valueKRW = number(overseas ? row.krw_eal_amt : row.eal_amt);
   return {
     account,
-    market: overseas ? 'US' : 'KR',
+    market: overseas ? market.market : 'KR',
     code: String(row.iem_cd || '').trim(),
     name: String(row.iem_nm || '').trim(),
     qty,
-    currency: overseas ? String(row.cur_cd || 'USD').trim() : 'KRW',
-    avgPrice: number(overseas ? row.fc_avg_phs_pr : row.phs_pr),
+    currency: overseas ? String(row.cur_cd || market.currency).trim() : 'KRW',
+    // Live responses had fc_avg_phs_pr = 0, so the per-unit purchase price (fc_phs_uit_pr) comes first.
+    avgPrice: overseas ? positive(row.fc_phs_uit_pr) ?? positive(row.fc_avg_phs_pr) : number(row.phs_pr),
     price: number(overseas ? row.fc_sec_end_pr : row.now_pr),
     priceKRW: qty > 0 && valueKRW !== null ? valueKRW / qty : null,
     valueKRW,
@@ -70,10 +80,13 @@ export async function loadPortfolio(call, dailyChange) {
     const account = maskAccount(acct_no);
     const kr = await pages(call, '국내 잔고', '/krstock/inquiry/v1/balance', {act_no: acct_no, bnc_bse_cd: '5', ltg_aot_dit_cd: '9', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
     if (!kr.summary) throw failure('국내 잔고', {status: 200, body: kr.body});
-    holdings.push(...kr.rows.map(r => toHolding(r, account, false)));
+    holdings.push(...kr.rows.map(r => toHolding(r, account)));
     cash.push({account, currency: 'KRW', amount: number(kr.summary.dca), amountKRW: number(kr.summary.dca)});
-    const us = await pages(call, '해외 잔고', '/gbstock/inquiry/v1/balance', {act_no: acct_no, qut_iqr_dit_cd: '9', fc_sec_trd_nat_cd: '200', cur_cd: 'USD', xns_dit_cd: '0'});
-    holdings.push(...us.rows.map(r => toHolding(r, account, true)));
+    for (const market of OVERSEAS) {
+      const res = await pages(call, '해외 잔고', '/gbstock/inquiry/v1/balance', {act_no: acct_no, qut_iqr_dit_cd: '9', fc_sec_trd_nat_cd: market.nation, cur_cd: market.currency, xns_dit_cd: '0'});
+      // Keep only rows of the requested country so a response listing every market cannot be counted five times.
+      holdings.push(...res.rows.filter(r => !r.fc_sec_trd_nat_cd || String(r.fc_sec_trd_nat_cd).trim() === market.nation).map(r => toHolding(r, account, market)));
+    }
     const margin = await call('/gbstock/inquiry/v1/margin', {act_no: acct_no});
     if (!margin.ok) throw failure('해외 예수금', margin);
     for (const row of Array.isArray(margin.body.Output_0) ? margin.body.Output_0 : []) {

@@ -61,6 +61,7 @@ async function query(path, input) {
 const configured = () => mock || Boolean(appKey && appSecret);
 async function holdingChange(h) {
   if (h.market === 'KR') return (await instruments).has(h.code) ? (await quoteOnly(h.code)).change : null;
+  if (h.market !== 'US') return null; // only US quotes are verified via /gbstock/quote/v1/current; other markets show N/A
   return number((await query('/gbstock/quote/v1/current', {iem_cd:h.code})).pctchng);
 }
 const number = value => { if (value === null || value === undefined || String(value).trim() === '') return null; const n=Number(String(value).replaceAll(',','')); return Number.isFinite(n) ? n : null; };

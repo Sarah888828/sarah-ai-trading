@@ -64,7 +64,7 @@ function render() {
   for (const h of [...data.holdings].sort((a, b) => (b.valueKRW || 0) - (a.valueKRW || 0))) {
     const row = document.createElement('tr');
     cell(row, h.account);
-    cell(row, `${h.name} (${h.code})`);
+    cell(row, `${h.name} (${h.market === 'KR' ? '' : h.market + ' '}${h.code})`);
     cell(row, num(h.qty, 6));
     cell(row, `${num(h.avgPrice)} ${h.currency}`);
     cell(row, `${num(h.price)} ${h.currency}`);
