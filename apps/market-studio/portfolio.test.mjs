@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPortfolio, maskAccount } from './portfolio.mjs';
+import { loadPortfolio, maskAccount, accountLabels, toHolding, OVERSEAS, dayProfit, summarize } from './portfolio.mjs';
+import { parseKRW, shortKRW, marketBasis } from './format.mjs';
 import { mockCall } from './mock.mjs';
-import { planToTarget, compound } from './growup.mjs';
+import { planToTarget, compound, chartMaxLabel } from './growup.mjs';
 import { squarify } from './treemap.mjs';
 
 test('account numbers keep only the last 4 digits', () => {
@@ -45,13 +46,67 @@ test('upstream errors are reported without digits that could be an account numbe
   await assert.rejects(loadPortfolio(none, async () => null), /운영 계좌가 없습니다/);
 });
 
-test('grow-up to a target keeps weights and buys whole shares', () => {
-  const plan = planToTarget([{name: 'A', valueKRW: 600, priceKRW: 100}, {name: 'B', valueKRW: 400, priceKRW: 300}], 2000);
-  assert.deepEqual(plan.rows.map(r => r.shares), [6, 1]); // A goal 1200 → +600; B goal 800 → +400 → 1 share
-  assert.equal(plan.budget, 1000);
-  assert.equal(plan.spent, 900);
-  assert.equal(plan.left, 100);
-  assert.match(planToTarget([{valueKRW: 600, priceKRW: 100}], 500).error, /커야/);
+test('grow-up splits the target total assets by today’s stock + product weights; cash funds the buys', () => {
+  const holdings = [{name: 'A', valueKRW: 600, priceKRW: 100}, {name: 'B', valueKRW: 200, priceKRW: 300}];
+  const products = [{name: 'P', category: '발행어음', valueKRW: 200}];
+  const plan = planToTarget(holdings, products, [{amountKRW: 500}], 3000);
+  assert.equal(plan.current, 1500); // 600 + 200 + 200 + cash 500
+  // invested 1000 → 3000 (cash is not a weight): A 1800 → +12 shares; B 600 → +400 → 1 share; P 600 → +400 exact
+  assert.deepEqual(plan.rows.map(r => [r.name, r.shares, r.cost]), [['A', 12, 1200], ['B', 1, 300], ['P', null, 400]]);
+  assert.equal(plan.need, 1900);
+  assert.equal(plan.cash, 500);
+  assert.equal(plan.deposit, 1400);
+  assert.match(planToTarget(holdings, products, [{amountKRW: 500}], 1500).error, /커야/); // target ≤ current total
+  assert.match(planToTarget([], [], [{amountKRW: 500}], 9000).error, /없습니다/);
+  // A stock without a price keeps its value; the rest grows to fill the target.
+  const fixed = planToTarget([...holdings, {name: 'C', valueKRW: 1000, priceKRW: null}], [], [], 2600);
+  assert.deepEqual(fixed.rows.map(r => r.shares), [6, 0]); // (2600 − 1000) / 800 = 2× → A +600 = 6 shares, B +200 < 300
+});
+
+test('parseKRW reads Korean units and commas', () => {
+  assert.equal(parseKRW('5억'), 500000000);
+  assert.equal(parseKRW('4억 5천만'), 450000000);
+  assert.equal(parseKRW('500,000,000'), 500000000);
+  assert.equal(parseKRW('3000만'), 30000000);
+  assert.equal(parseKRW('1.5억'), 150000000);
+  assert.equal(parseKRW('50만원'), 500000);
+  assert.equal(parseKRW('1억 2,300만 4,000원'), 123004000);
+  assert.equal(parseKRW('0'), 0);
+  for (const bad of ['', '억', '5억abc', '-5억', '5억억', '1e8']) assert.equal(parseKRW(bad), null, bad);
+});
+
+test('shortKRW writes 억/만 with an exact tail only for small amounts', () => {
+  assert.equal(shortKRW(428840000), '4억 2,884만 원');
+  assert.equal(shortKRW(500000000), '5억 원');
+  assert.equal(shortKRW(72834120), '7,283만 원');
+  assert.equal(shortKRW(-123400, true), '−12만 원');
+  assert.equal(shortKRW(-98760, true), '−98,760원');
+  assert.equal(shortKRW(99995000), '1억 원');
+  assert.equal(shortKRW(5000, true), '+5,000원');
+  assert.equal(shortKRW(null), 'N/A');
+});
+
+test('day profit comes from value and percent change; null change stays out of the total', () => {
+  assert.equal(dayProfit(110, 10), 10);
+  assert.equal(dayProfit(90, -10), -10);
+  assert.equal(dayProfit(100, null), null);
+  // overseas: valueKRW is already in won, so the same formula gives the won change
+  const holdings = [{valueKRW: 110, change: 10, profitKRW: 0}, {valueKRW: 90, change: -10, profitKRW: 0}, {valueKRW: 308000, change: 2.5, profitKRW: 0}, {valueKRW: 500, change: null, profitKRW: 0}];
+  const t = summarize(holdings, [], [{valueKRW: 1000}]);
+  assert.equal(Math.round(t.dayProfitKRW), Math.round(308000 * 2.5 / 102.5));
+  assert.equal(t.dayMissing, 1);
+  assert.ok(Math.abs(t.dayProfitRate - t.dayProfitKRW / (308000 / 1.025 + 200) * 100) < 1e-9);
+  assert.equal(summarize([{valueKRW: 1, change: null}], [], []).dayProfitKRW, null);
+});
+
+test('quote basis names the last close per market, or the time while a session is open', () => {
+  // Sun 2026-11-29 10:00 KST: both markets closed → Fri 11/27 closes
+  assert.equal(marketBasis('2026-11-29T01:00:00Z', ['KR', 'US']), '국내·미국 11/27 종가 기준(마지막 거래일)');
+  // Mon 2026-11-30 10:00 KST: KR open, US (Sun 20:00 ET) on Fri's close
+  assert.equal(marketBasis('2026-11-30T01:00:00Z', ['KR', 'US']), '국내 장중 10:00, 미국 11/27 종가 기준(마지막 거래일)');
+  // Mon 16:00 KST after the KR close; US holdings absent
+  assert.equal(marketBasis('2026-11-30T07:00:00Z', ['KR']), '국내 11/30 종가 기준');
+  assert.equal(marketBasis('2026-11-30T07:00:00Z', ['HK']), '');
 });
 
 test('compound growth matches the closed form', () => {
@@ -144,4 +199,22 @@ test('a failed assetStatus keeps the stock portfolio and says products are missi
   const p = await loadPortfolio(call, async () => null);
   assert.equal(p.totals.productsKRW, 0);
   assert.match(p.notes.join(' '), /금융상품을 조회하지 못해/);
+});
+
+test('accounts whose last 4 digits collide get numbered labels, never more digits', () => {
+  assert.deepEqual(accountLabels(['11110671', '22220671', '33338212']), ['계좌 1', '계좌 2', '계좌 3']);
+  assert.deepEqual(accountLabels(['11110671', '33338212']), ['••••0671', '••••8212']);
+});
+
+test('a holding without a purchase price has no profit rate (not 0.00%)', () => {
+  const us = OVERSEAS[0];
+  const vtrs = toHolding({iem_cd: 'VTRS', cns_bse_bnc_qty: '5', fc_phs_uit_pr: '0', fc_avg_phs_pr: '0', krw_eal_amt: '70000', krw_eal_pls_amt: '70000', eal_pft_rt: '0'}, 'a', us);
+  assert.equal(vtrs.avgPrice, null);
+  assert.equal(vtrs.profitRate, null);
+  assert.equal(toHolding({iem_cd: '005930', itg_bnc_qty: '1', phs_pr: '0', eal_amt: '60000', pft_rt: '0'}, 'a').profitRate, null);
+  assert.equal(toHolding({iem_cd: '005930', itg_bnc_qty: '1', phs_pr: '50000', eal_amt: '60000', pft_rt: '20'}, 'a').profitRate, 20);
+});
+
+test('the compound chart label uses Korean units', () => {
+  assert.equal(chartMaxLabel(929120000), '최대 9억 2,912만 원');
 });

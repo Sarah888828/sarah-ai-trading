@@ -32,14 +32,16 @@ function placeRow(row, r, out) {
   return {x: r.x, y: r.y + height, w: r.w, h: r.h - height};
 }
 
-// Korean convention: rise = red, fall = blue; saturates at ±3%. null (no data) = gray.
+// Korean convention: rise = red, fall = blue, diverging from a neutral gray at 0% and saturating at ±3%.
+// null (no data) also returns the gray; drawTiles stripes those tiles so they never read as 0%.
+const NEUTRAL = [176, 182, 192];
 export function changeColor(change) {
-  if (change === null || change === undefined || !Number.isFinite(change)) return '#9aa5b3';
-  const t = Math.min(1, Math.abs(change) / 3);
-  const [r, g, b] = change >= 0 ? [216, 77, 80] : [62, 110, 200];
-  const mix = (c, base) => Math.round(base + (c - base) * (0.35 + 0.65 * t));
-  return `rgb(${mix(r, 170)},${mix(g, 176)},${mix(b, 186)})`;
+  if (change === null || change === undefined || !Number.isFinite(change)) return `rgb(${NEUTRAL})`;
+  const t = Math.min(1, Math.abs(change) / 3), pole = change >= 0 ? [216, 77, 80] : [62, 110, 200];
+  return `rgb(${pole.map((c, i) => Math.round(NEUTRAL[i] + (c - NEUTRAL[i]) * t))})`;
 }
+// Near-neutral tiles are too light for white text (WCAG); they get dark ink instead.
+const lightTile = change => !(Math.abs(change) >= 1.2);
 export const pct = n => n === null || n === undefined || !Number.isFinite(n) ? 'N/A' : `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
 
 // items: [{value, label, change, title, onClick}]; draws absolutely positioned buttons inside `el`.
@@ -72,7 +74,9 @@ function drawTiles(el, tiles) {
   for (const t of tiles) {
     const tile = document.createElement('button');
     tile.className = 'tm-tile';
-    tile.style.cssText = `left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${changeColor(t.item.change)}`;
+    tile.style.cssText = `left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background-color:${changeColor(t.item.change)}`;
+    if (!Number.isFinite(t.item.change)) tile.classList.add('tm-none');
+    if (lightTile(t.item.change)) tile.classList.add('tm-light');
     tile.title = t.item.title || t.item.label;
     tile.setAttribute('aria-label', `${t.item.label} ${pct(t.item.change)}`);
     if (t.w > 44 && t.h > 30) {
@@ -81,6 +85,8 @@ function drawTiles(el, tiles) {
       const value = document.createElement('strong');
       value.textContent = pct(t.item.change);
       tile.append(name, value);
+      // Optional second figure (e.g. today's profit in won) when the tile has room for a third line.
+      if (t.item.sub && t.h > 52 && t.w > 70) { const sub = document.createElement('em'); sub.textContent = t.item.sub; tile.append(sub); }
     }
     if (t.item.onClick) tile.onclick = t.item.onClick;
     // Only labelled tiles take keyboard focus; thousands of tiny tiles would trap Tab (search reaches every stock).

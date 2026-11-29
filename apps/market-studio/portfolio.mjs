@@ -3,6 +3,12 @@ export const maskAccount = value => {
   const digits = String(value ?? '').replace(/\D/g, '');
   return digits.length >= 4 ? '••••' + digits.slice(-4) : '••••';
 };
+// Labels shown for each account. When two accounts share the last 4 digits the masks cannot tell them apart,
+// so every account becomes "계좌 1", "계좌 2" … in list order (no more digits are shown).
+export function accountLabels(numbers) {
+  const masks = numbers.map(maskAccount);
+  return new Set(masks).size === masks.length ? masks : masks.map((_, i) => `계좌 ${i + 1}`);
+}
 const number = value => {
   if (value === null || value === undefined || String(value).trim() === '') return null;
   const n = Number(String(value).replaceAll(',', ''));
@@ -41,6 +47,8 @@ export function toHolding(row, account, market = 'KR') {
   const overseas = market !== 'KR';
   const qty = number(overseas ? row.cns_bse_bnc_qty : row.itg_bnc_qty);
   const valueKRW = number(overseas ? row.krw_eal_amt : row.eal_amt);
+  // Live responses had fc_avg_phs_pr = 0, so the per-unit purchase price (fc_phs_uit_pr) comes first.
+  const avgPrice = overseas ? positive(row.fc_phs_uit_pr) ?? positive(row.fc_avg_phs_pr) : number(row.phs_pr);
   return {
     account,
     market: overseas ? market.market : 'KR',
@@ -48,13 +56,13 @@ export function toHolding(row, account, market = 'KR') {
     name: String(row.iem_nm || '').trim(),
     qty,
     currency: overseas ? String(row.cur_cd || market.currency).trim() : 'KRW',
-    // Live responses had fc_avg_phs_pr = 0, so the per-unit purchase price (fc_phs_uit_pr) comes first.
-    avgPrice: overseas ? positive(row.fc_phs_uit_pr) ?? positive(row.fc_avg_phs_pr) : number(row.phs_pr),
+    avgPrice,
     price: number(overseas ? row.fc_sec_end_pr : row.now_pr),
     priceKRW: qty > 0 && valueKRW !== null ? valueKRW / qty : null,
     valueKRW,
     profitKRW: number(overseas ? row.krw_eal_pls_amt : row.eal_pls_amt),
-    profitRate: number(overseas ? row.eal_pft_rt : row.pft_rt),
+    // Without a purchase price (cost 0) the upstream rate is 0, which reads as break-even; show N/A instead.
+    profitRate: avgPrice > 0 ? number(overseas ? row.eal_pft_rt : row.pft_rt) : null,
     change: null,
   };
 }
@@ -83,7 +91,14 @@ export function toProduct(row, account) {
   };
 }
 
+// Today's KRW profit from the value now and the percent change since the previous close: value − value / (1 + change/100).
+export const dayProfit = (valueKRW, change) => Number.isFinite(valueKRW) && Number.isFinite(change) && change > -100 ? valueKRW * change / (100 + change) : null;
+
 export function summarize(holdings, cash, products = []) {
+  for (const h of holdings) h.dayProfitKRW = dayProfit(h.valueKRW, h.change);
+  const priced = holdings.filter(h => h.dayProfitKRW !== null);
+  const dayProfitKRW = priced.length ? priced.reduce((s, h) => s + h.dayProfitKRW, 0) : null;
+  const previousKRW = priced.reduce((s, h) => s + h.valueKRW - h.dayProfitKRW, 0);
   const stocksKRW = holdings.reduce((s, h) => s + (h.valueKRW || 0), 0);
   const cashKRW = cash.reduce((s, c) => s + (c.amountKRW || 0), 0);
   const profitKRW = holdings.reduce((s, h) => s + (h.profitKRW || 0), 0);
@@ -91,7 +106,9 @@ export function summarize(holdings, cash, products = []) {
   for (const h of holdings) h.weight = stocksKRW > 0 && h.valueKRW !== null ? h.valueKRW / stocksKRW * 100 : null;
   const productsKRW = products.reduce((s, p) => s + (p.valueKRW || 0), 0);
   // profit and profitRate stay stock-only; product profit is shown per row in its own table.
-  return {stocksKRW, productsKRW, cashKRW, totalKRW: stocksKRW + productsKRW + cashKRW, profitKRW, profitRate: investedKRW > 0 ? profitKRW / investedKRW * 100 : null};
+  // Day profit is stock-only (products have no daily price); holdings without a change are left out and counted.
+  return {stocksKRW, productsKRW, cashKRW, totalKRW: stocksKRW + productsKRW + cashKRW, profitKRW, profitRate: investedKRW > 0 ? profitKRW / investedKRW * 100 : null,
+    dayProfitKRW, dayProfitRate: dayProfitKRW !== null && previousKRW > 0 ? dayProfitKRW / previousKRW * 100 : null, dayMissing: holdings.length - priced.length};
 }
 
 // call(path, input, headers) -> {ok, status, body, headers}; dailyChange(holding) -> percent or null.
@@ -99,11 +116,14 @@ export async function loadPortfolio(call, dailyChange) {
   const list = await call('/n2/acctinfo', {});
   if (!list.ok) throw failure('계좌 목록', list);
   // acct_type 01·02 = live accounts; 03 is the mock-trading environment and is invalid on the live host.
-  const accounts = (Array.isArray(list.body.Output_0) ? list.body.Output_0 : []).filter(a => ['01', '02'].includes(String(a.acct_type)) && a.acct_no);
+  // The same acct_no listed twice would be counted twice, so keep the first one only.
+  const accounts = (Array.isArray(list.body.Output_0) ? list.body.Output_0 : []).filter(a => ['01', '02'].includes(String(a.acct_type)) && a.acct_no)
+    .filter((a, i, all) => all.findIndex(b => String(b.acct_no) === String(a.acct_no)) === i);
   if (!accounts.length) throw new Error('조회할 수 있는 나무 운영 계좌가 없습니다.');
   const holdings = [], cash = [], products = [], notes = [];
-  for (const {acct_no} of accounts) {
-    const account = maskAccount(acct_no);
+  const labels = accountLabels(accounts.map(a => a.acct_no));
+  for (const [index, {acct_no}] of accounts.entries()) {
+    const account = labels[index];
     const kr = await pages(call, '국내 잔고', '/krstock/inquiry/v1/balance', {act_no: acct_no, bnc_bse_cd: '5', ltg_aot_dit_cd: '9', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
     if (!kr.summary) throw failure('국내 잔고', {status: 200, body: kr.body});
     holdings.push(...kr.rows.map(r => toHolding(r, account)));
@@ -136,5 +156,5 @@ export async function loadPortfolio(call, dailyChange) {
   for (const h of held) {
     try { h.change = await dailyChange(h); } catch { h.change = null; }
   }
-  return {accounts: accounts.map(a => maskAccount(a.acct_no)), holdings: held, products, cash, totals: summarize(held, cash, products), notes, receivedAt: new Date().toISOString()};
+  return {accounts: labels, holdings: held, products, cash, totals: summarize(held, cash, products), notes, receivedAt: new Date().toISOString()};
 }
