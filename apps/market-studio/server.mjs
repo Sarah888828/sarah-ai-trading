@@ -6,12 +6,15 @@ import { dirname, join } from 'node:path';
 import { getCompanyFilings } from './openproxy.mjs';
 import { createKiwoomClient } from './kiwoom.mjs';
 import { loadPortfolio } from './portfolio.mjs';
-import { mockCall } from './mock.mjs';
+import { mockCall, mockSectors } from './mock.mjs';
+import { stockMetrics } from './metrics.mjs';
+import { createSnapshotStore, kstDate } from './snapshot.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
 const mock=process.env.MOCK==='1', port=Number(process.env.PORT||8766);
 const kiwoomQuote=createKiwoomClient({key:process.env.KIWOOM_APP_KEY,secret:process.env.KIWOOM_APP_SECRET});
 
 const root = dirname(fileURLToPath(import.meta.url));
+const snapshots = createSnapshotStore(join(root, 'data'));
 const instruments = readFile(join(root,'master.json'),'utf8').then(text=>new Map(JSON.parse(text).map(item=>[item.code,item.kind])));
 let appKey = process.env.NHPLUG_APP_KEY;
 let appSecret = process.env.NHPLUG_APP_SECRET;
@@ -78,25 +81,35 @@ async function dollarRate() {
 }
 async function marketIndex(symbol) {
   const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).replaceAll('-','');
-  const q=await query('/gbstock/quote/v1/symbolIndexFxPeriod',{iem_cd:symbol,end_dt:today,array_cnt:'2',maxavg:'',gubun:'1',xtick:'001',today_cls:'0',scale_change:''});
+  const r=await call('/gbstock/quote/v1/symbolIndexFxPeriod',{iem_cd:symbol,end_dt:today,array_cnt:'30',maxavg:'',gubun:'1',xtick:'001',today_cls:'0',scale_change:''});
+  if(!r.ok||!r.body.Output_0)throw new Error(`나무 시세 조회 실패 (HTTP ${r.status}).`);
+  const q=r.body.Output_0;
+  const bars=(Array.isArray(r.body.Output_1)?r.body.Output_1:[]).map(b=>({date:date(b.bsop_date),close:number(b.ovrs_prpr)})).filter(b=>b.date&&b.close>0).sort((a,b)=>a.date.localeCompare(b.date));
   const price=number(q.ovrs_prpr),previous=number(q.prdy_clpr);
   const names={'.DJI':'다우존스 산업지수',SPX:'S&P500',KOSPI:'한국코스피지수'};
   if(String(q.iem_cd||'').trim()!==symbol||String(q.iem_nm||'').trim()!==names[symbol]||price===null||price<=0||previous===null||previous<=0)throw new Error('유효한 지수 데이터가 없습니다.');
-  return {symbol,name:String(q.iem_nm),price,change:(price-previous)/previous*100,queryDate:String(q.qry_date||''),queryTime:String(q.qry_time||''),receivedAt:new Date().toISOString()};
+  return {symbol,name:String(q.iem_nm),price,change:(price-previous)/previous*100,queryDate:String(q.qry_date||''),queryTime:String(q.qry_time||''),bars,receivedAt:new Date().toISOString()};
 }
 async function market(code) {
   const kind=(await instruments).get(code),isFund=kind==='ETF'||kind==='ETN';
   const quote = isFund ? await query('/krstock/quote/v1/etfCurrent',{iem_cd:code}) : await query('/krstock/quote/v1/currentPrice', {market_cd:'KRX', iem_cd:code});
   const daily = await query('/krstock/quote/v1/currentDaily', {market_cd:'KRX', iem_cd:code, array_cnt:'100', view_main_yn:'Y'});
   if (!Array.isArray(daily)) throw new Error('일봉 데이터를 확인할 수 없습니다.');
-  const bars = daily.map(x => ({date:date(x.bsop_date), open:number(x.stck_oprc), high:number(x.stck_hgpr), low:number(x.stck_lwpr), close:number(x.stck_clpr)})).filter(x => /^\d{8}$/.test(x.date) && [x.open,x.high,x.low,x.close].every(n => n !== null && n > 0)).sort((a,b)=>a.date.localeCompare(b.date));
+  const bars = daily.map(x => ({date:date(x.bsop_date), open:number(x.stck_oprc), high:number(x.stck_hgpr), low:number(x.stck_lwpr), close:number(x.stck_clpr), volume:number(x.acml_vol)})).filter(x => /^\d{8}$/.test(x.date) && [x.open,x.high,x.low,x.close].every(n => n !== null && n > 0)).sort((a,b)=>a.date.localeCompare(b.date));
   const price = number(quote.stck_prpr), previousClose = number(isFund?quote.prdy_clpr:quote.stck_prdy_clpr);
   const change = price !== null && previousClose !== null && previousClose > 0 ? (price - previousClose) / previousClose * 100 : null;
   if (price === null || price <= 0 || change === null || !bars.length) { const sample=daily.find(x=>x.bsop_date) || {}; const checks=['stck_oprc','stck_hgpr','stck_lwpr','stck_clpr'].map(k=>`${k}:${number(sample[k])!==null && number(sample[k])>0}`); throw new Error(`유효한 현재가 또는 일봉이 없습니다. (현재가:${price !== null && price > 0}, 등락률:${change !== null}, 일봉:${bars.length}/${daily.length}, 날짜형식:${String(sample.bsop_date||'').replace(/[0-9]/g,'9').slice(0,30)}, 수치:${checks.join('|')})`); }
-  return {code, name:String(quote.iem_nm || ''), price, change, bars, receivedAt:new Date().toISOString()};
+  return {code, name:String(quote.iem_nm || ''), price, change, volume:number(quote.acml_vol), bars, receivedAt:new Date().toISOString()};
+}
+// One all-stock collection step: quote + 100 daily bars → metrics, saved to today's snapshot.
+async function snap(code) {
+  const m=await market(code);
+  const entry={...stockMetrics(m.bars,m,kstDate()),receivedAt:m.receivedAt};
+  await snapshots.put(code,entry);
+  return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/treemap.mjs':js,'/master.json':'application/json; charset=utf-8'};
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/master.json':'application/json; charset=utf-8'};
 const server = http.createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
   const host = req.headers.host || '';
@@ -140,13 +153,22 @@ const server = http.createServer(async (req,res) => {
     try { const data=await marketIndex(symbol);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
     catch (err) {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:err.message.startsWith('나무 시세 조회 실패') ? err.message : '지수를 조회할 수 없습니다.'}));}return;
   }
-  if (url.pathname === '/api/stock' || url.pathname === '/api/quote') {
+  if (url.pathname === '/api/snapshot') { res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(await snapshots.get())); return; }
+  if (url.pathname === '/api/sectors') {
+    // sectors.json is made by update-sectors.mjs with the user's key; MOCK serves fake sector names instead.
+    let data={generatedAt:null,sectors:{}};
+    if(mock)data=mockSectors([...(await instruments).keys()]);else{try{data=JSON.parse(await readFile(join(root,'sectors.json'),'utf8'))}catch{}}
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(data)); return;
+  }
+  if (url.pathname === '/api/stock' || url.pathname === '/api/quote' || url.pathname === '/api/snap') {
     if (!/^[0-9A-Z]{6}$/.test(url.searchParams.get('code') || '')) { res.writeHead(400); res.end(); return; }
-    try { const data = await (url.pathname === '/api/quote' ? quoteOnly(url.searchParams.get('code')) : market(url.searchParams.get('code'))); res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(data)); }
+    try { const code=url.searchParams.get('code'), data = await (url.pathname === '/api/quote' ? quoteOnly(code) : url.pathname === '/api/snap' ? snap(code) : market(code)); res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(data)); }
     catch (err) { res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify({error:err.message.startsWith('나무') || err.message.startsWith('API ') || err.message.startsWith('시세 ') || err.message.startsWith('일봉 ') || err.message.startsWith('유효한 ') ? err.message : '시세 서버에 연결할 수 없습니다.'})); }
     return;
   }
   if (!types[url.pathname]) { res.writeHead(404); res.end(); return; }
+  // MOCK screens pair stock names with fake prices, so the names are marked too.
+  if (mock && url.pathname === '/master.json') { const list=JSON.parse(await readFile(join(root,'master.json'),'utf8')).map(x=>({...x,name:'[모의] '+x.name})); res.writeHead(200,{'Content-Type':types[url.pathname]}); res.end(JSON.stringify(list)); return; }
   try { const file = await readFile(join(root,url.pathname === '/' ? 'index.html' : url.pathname.slice(1))); res.writeHead(200,{'Content-Type':types[url.pathname]}); res.end(file); }
   catch { res.writeHead(500); res.end(); }
 });

@@ -12,14 +12,6 @@ document.querySelector('.chart-card').after(disclosures);
 $('loadDisclosures').onclick=async()=>{const selected=current.code,button=$('loadDisclosures');button.disabled=true;$('disclosuresData').textContent='';$('disclosuresStatus').textContent=selected+' 공시 조회 중…';try{const response=await fetch('/api/disclosures?code='+encodeURIComponent(selected),{cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'조회 실패');$('disclosuresData').textContent=data.text;$('disclosuresStatus').textContent=selected+' · '+data.source+' · 수신 '+new Date(data.receivedAt).toLocaleString('ko-KR')}catch(error){$('disclosuresStatus').textContent=error.message||'공시 조회 실패'}finally{button.disabled=false}};
 document.querySelector('.market-grid').innerHTML='<article class="card market"><div class="market-head">코스피 <span class="tag">KOSPI</span></div><div class="market-val" id="ksValue">조회 대기</div><div class="muted" id="ksStatus">나무 PLUG · 지수</div></article><article class="card market"><div class="market-head">코스닥 <span class="tag">--</span></div><div class="market-val" id="kqValue">조회 대기</div><div class="muted" id="kqStatus">나무 PLUG · 지수</div></article><article class="card market"><div class="market-head">S&P 500 <span class="tag">SPX</span></div><div class="market-val" id="spValue">조회 대기</div><div class="muted" id="spStatus">나무 PLUG · 지수</div></article><article class="card market"><div class="market-head">다우존스 <span class="tag">.DJI</span></div><div class="market-val" id="indexValue">조회 대기</div><div class="muted" id="indexStatus">나무 PLUG · 지수</div></article><article class="card market"><div class="market-head">USD / KRW <span class="tag">FX</span></div><div class="market-val" id="fxValue">조회 대기</div><div class="muted" id="fxStatus">나무 해외주식 시세 기준 환율</div></article>';
 document.querySelector('.date').textContent='국내 주식 현재가 · 일봉';
-document.querySelector('.heat p').textContent='나무 국내 종목마스터 스냅샷(2026-11-21)의 코스피·코스닥·ETF·ETN을 순차 조회합니다. 시세 수신 시각은 종목마다 다릅니다.';
-document.querySelector('.heatmap').innerHTML='';
-document.querySelector('.heatmap').style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));height:460px;overflow:auto;gap:5px;align-content:start';
-document.querySelector('.heat-head .muted').textContent='나무 PLUG · 조회 중';
-const restartHeat=document.createElement('button');restartHeat.className='small-btn';restartHeat.textContent='처음부터 다시 수집';restartHeat.disabled=true;document.querySelector('.heat-head').appendChild(restartHeat);
-let heatGeneration=0;
-restartHeat.onclick=()=>loadHeatmap();
-document.querySelector('.legend').style.display='';
 note.textContent='관심종목은 이 브라우저에 저장됩니다. 종목을 선택하면 나무 PLUG에서 현재가와 일봉을 조회합니다.';
 canvas.setAttribute('aria-label','나무 PLUG 국내 주식 일봉 차트');
 document.querySelectorAll('.period').forEach(b=>{if(b.dataset.period==='1D'){b.disabled=true;b.title='분봉은 아직 지원하지 않습니다.'}});
@@ -37,36 +29,24 @@ function draw(){const ctx=canvas.getContext('2d'),r=canvas.getBoundingClientRect
 let drag=null;canvas.addEventListener('pointerdown',e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',e=>{if(drag!==null){offset=Math.max(0,Math.min(bars.length-1,offset+Math.round((e.clientX-drag)/8)));drag=null;draw()}});canvas.addEventListener('wheel',e=>{e.preventDefault();count=Math.max(5,Math.min(100,count+(e.deltaY>0?5:-5)));draw()},{passive:false});window.addEventListener('resize',draw);
 // Tabs are hash based (#dashboard, #portfolio); other hashes such as #chart stay on the dashboard.
 let mockMode=false;
-const tabs=['dashboard','portfolio'];
+const tabs=['dashboard','market','portfolio'];
 function showTab(){const name=location.hash.slice(1),tab=tabs.includes(name)?name:'dashboard';document.querySelectorAll('[data-tab]').forEach(el=>el.hidden=el.dataset.tab!==tab);document.querySelectorAll('[data-tab-link]').forEach(a=>a.classList.toggle('active',a.dataset.tabLink===tab));if(tab==='dashboard')draw()}
 window.addEventListener('hashchange',showTab);showTab();
 async function initialize(){
-  renderIdentity(); draw();
+  renderIdentity(); draw(); loadMaster();
   try {
     const state=await (await fetch('/api/status')).json();
     if(state.mock){mockMode=true;const banner=document.createElement('p');banner.className='mock-banner';banner.textContent='MOCK 모드: 화면의 시세·계좌·잔고는 모두 가짜 값입니다. 실제 나무 PLUG에 연결하지 않았습니다.';document.querySelector('.wrap').prepend(banner);document.querySelector('.sample').textContent='● 모의 데이터'}
-    if(state.configured){select(current);loadFx();loadIndex();loadHeatmap();return}
+    if(state.configured){select(current);loadFx();loadIndex();return}
     status.textContent='● API 연결 필요'; $('quote').textContent='연결 필요'; foot.textContent='나무 PLUG 키를 설정해 주세요.';
     const panel=document.createElement('section'); panel.className='card'; panel.style.cssText='padding:20px;margin-bottom:18px';
     panel.innerHTML='<h2 style="font-size:17px;margin:0 0 8px">나무 PLUG 연결</h2><p class="muted">키는 이 컴퓨터의 서버 메모리에만 보관되며 서버 종료 시 삭제됩니다.</p><form id="setupForm"><label>APP KEY <input type="password" id="setupKey" autocomplete="off" required></label> <label>APP Secret <input type="password" id="setupSecret" autocomplete="off" required></label> <button class="small-btn" type="submit">연결</button><p id="setupMessage" role="status" class="muted"></p></form>';
     document.querySelector('.market-grid').before(panel);
-    $('setupForm').onsubmit=async event=>{event.preventDefault();$('setupMessage').textContent='연결 중…';const button=$('setupForm').querySelector('button');button.disabled=true;try{const res=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('setupKey').value,secret:$('setupSecret').value})});if(!res.ok)throw new Error(`설정 요청이 거부되었습니다 (HTTP ${res.status}).`);$('setupKey').value='';$('setupSecret').value='';panel.remove();await select(current);loadFx();loadIndex();loadHeatmap()}catch(error){$('setupMessage').textContent=error.message||'서버에 연결할 수 없습니다.';button.disabled=false}};
+    $('setupForm').onsubmit=async event=>{event.preventDefault();$('setupMessage').textContent='연결 중…';const button=$('setupForm').querySelector('button');button.disabled=true;try{const res=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:$('setupKey').value,secret:$('setupSecret').value})});if(!res.ok)throw new Error(`설정 요청이 거부되었습니다 (HTTP ${res.status}).`);$('setupKey').value='';$('setupSecret').value='';panel.remove();dispatchEvent(new Event('ms-configured'));await select(current);loadFx();loadIndex()}catch(error){$('setupMessage').textContent=error.message||'서버에 연결할 수 없습니다.';button.disabled=false}};
   } catch { status.textContent='● 서버 연결 실패'; $('quote').textContent='조회 불가'; foot.textContent='로컬 서버를 확인하세요.'; }
 }
 async function loadFx(){try{const res=await fetch('/api/fx',{cache:'no-store'});const data=await res.json();if(!res.ok)throw new Error();$('fxValue').textContent=data.rate.toLocaleString('ko-KR',{maximumFractionDigits:4});$('fxStatus').textContent='AAPL 시세 기준 · 수신 '+new Date(data.receivedAt).toLocaleString('ko-KR')}catch{$('fxValue').textContent='조회 실패';$('fxStatus').textContent='나무 환율 데이터 없음'}}
 async function loadIndex(){try{const r=await fetch('/api/kosdaq',{cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error);$('kqValue').textContent=d.price.toLocaleString('ko-KR',{maximumFractionDigits:2});$('kqStatus').textContent=`키움 · 수신 ${new Date(d.receivedAt).toLocaleString('ko-KR')} · 시세 시각/실시간 미검증`}catch(e){$('kqValue').textContent='조회 불가';$('kqStatus').textContent=e.message||'키움 연결 실패'};for(const [symbol,prefix] of [['.DJI','index'],['SPX','sp'],['KOSPI','ks']]){try{const res=await fetch('/api/index?symbol='+encodeURIComponent(symbol),{cache:'no-store'});const data=await res.json();if(!res.ok)throw new Error();$(prefix+'Value').textContent=data.price.toLocaleString('ko-KR',{maximumFractionDigits:2});$(prefix+'Status').textContent=`${data.change>=0?'+':''}${data.change.toFixed(2)}% · 수신 ${new Date(data.receivedAt).toLocaleString('ko-KR')}`}catch{$(prefix+'Value').textContent='조회 실패';$(prefix+'Status').textContent='나무 지수 데이터 없음'}}}
-async function loadHeatmap(){
-  const generation=++heatGeneration,map=$('heatmap'),label=document.querySelector('.heat-head .muted');map.innerHTML='';label.textContent='종목마스터 불러오는 중';let good=0,done=0,failed=0;restartHeat.disabled=false;
-  let list;try{const response=await fetch('/master.json',{cache:'no-store'});if(!response.ok)throw new Error();list=await response.json();if(!Array.isArray(list)||!list.length)throw new Error()}catch{label.textContent='종목마스터를 불러오지 못했습니다';return}
-  if(generation!==heatGeneration)return;
-  for(const item of list){if(!stocks.some(s=>s.code===item.code))stocks.push({name:item.name,code:item.code,short:item.name.slice(0,2)})}renderWatch();
-  list.sort((a,b)=>b.cap-a.cap);const fragment=document.createDocumentFragment(),buttons=[];
-  for(const stock of list){const button=document.createElement('button');button.className='tile';button.style.cssText='background:#9aa5b3;min-height:70px';button.textContent=stock.name+' · 대기';button.title=stock.market+' '+stock.code;button.onclick=()=>{select({name:stock.name,code:stock.code,short:stock.name.slice(0,2)});location.hash='chart'};buttons.push(button);fragment.appendChild(button)}map.appendChild(fragment);
-  for(let i=0;i<list.length;i++){
-    if(generation!==heatGeneration)return;
-    const stock=list[i],button=buttons[i];
-    try{const res=await fetch('/api/quote?code='+encodeURIComponent(stock.code),{cache:'no-store'});const data=await res.json();if(!res.ok)throw new Error(data.error||'조회 실패');if(generation!==heatGeneration)return;button.replaceChildren();const title=document.createElement('span');title.textContent=stock.name;const value=document.createElement('strong');value.textContent=(data.change>0?'+':'')+data.change.toFixed(2)+'%';button.append(title,value);button.style.background=data.change>0?'#d86b6c':data.change<0?'#537fcb':'#9aa5b3';button.title=`${stock.market} ${stock.code} · 수신 ${new Date(data.receivedAt).toLocaleString('ko-KR')}`;good++}catch(error){if(generation!==heatGeneration)return;button.textContent=stock.name+' · 조회 실패';button.title=`${stock.market} ${stock.code} · 실패: ${error.message}`;failed++}
-    done++;label.textContent=`나무 PLUG · ${done}/${list.length} 처리 · 성공 ${good} · 실패 ${failed}${done===list.length?' · 완료':''}`;
-  }
-}
+// The full master feeds the search box; the all-stock heatmap lives in market-view.mjs (시장 tab).
+async function loadMaster(){try{const response=await fetch('/master.json',{cache:'no-store'});if(!response.ok)return;for(const item of await response.json()){if(!stocks.some(s=>s.code===item.code))stocks.push({name:item.name,code:item.code,short:item.name.slice(0,2)})}renderWatch()}catch{}}
 initialize();

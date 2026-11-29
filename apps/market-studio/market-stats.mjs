@@ -1,0 +1,43 @@
+// Market-tab aggregates over the master list and today's snapshot entries. Pure; shared by browser and tests.
+// list: master.json rows {code, name, market, kind, cap}; entries: {code: metrics}; sectors: {code: name}.
+export const sectorOf = (item, sectors) => sectors[item.code] || (item.kind === 'STOCK' ? '업종 미분류' : item.kind);
+
+export function heatmapGroups(list, entries, sectors) {
+  const groups = new Map();
+  for (const item of list) {
+    if (!(item.cap > 0)) continue;
+    const label = sectorOf(item, sectors);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push({code: item.code, name: item.name, label: item.name, value: item.cap, change: entries[item.code]?.change ?? null});
+  }
+  return [...groups].map(([label, items]) => ({label, items}));
+}
+
+// Market-cap weighted change per sector, using only collected stocks.
+export function sectorRanking(list, entries, sectors) {
+  const rows = new Map();
+  for (const item of list) {
+    const label = sectorOf(item, sectors);
+    const row = rows.get(label) || {sector: label, total: 0, collected: 0, up: 0, down: 0, weighted: 0, cap: 0};
+    rows.set(label, row);
+    row.total++;
+    const change = entries[item.code]?.change;
+    if (!Number.isFinite(change)) continue;
+    row.collected++;
+    if (change > 0) row.up++; else if (change < 0) row.down++;
+    if (item.cap > 0) { row.weighted += change * item.cap; row.cap += item.cap; }
+  }
+  return [...rows.values()].filter(r => r.cap > 0).map(({weighted, cap, ...r}) => ({...r, change: weighted / cap})).sort((a, b) => b.change - a.change);
+}
+
+function collected(list, entries) {
+  return list.filter(item => Number.isFinite(entries[item.code]?.change)).map(item => ({...item, ...entries[item.code]}));
+}
+export function topMovers(list, entries, n = 20) {
+  const rows = collected(list, entries).sort((a, b) => b.change - a.change);
+  return {gainers: rows.filter(r => r.change > 0).slice(0, n), losers: rows.filter(r => r.change < 0).reverse().slice(0, n)};
+}
+// Today's volume ÷ average of the previous 20 daily volumes (metrics.volumeRatio).
+export function volumeSurge(list, entries, n = 20) {
+  return collected(list, entries).filter(r => Number.isFinite(r.volumeRatio) && r.volume > 0).sort((a, b) => b.volumeRatio - a.volumeRatio).slice(0, n);
+}
