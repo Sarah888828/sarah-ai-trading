@@ -46,7 +46,30 @@ export const pct = n => n === null || n === undefined || !Number.isFinite(n) ? '
 export function renderTreemap(el, items) {
   el.replaceChildren();
   el.style.position = 'relative';
-  for (const t of squarify(items, 0, 0, el.clientWidth, el.clientHeight)) {
+  drawTiles(el, squarify(items, 0, 0, el.clientWidth, el.clientHeight));
+}
+
+// groups: [{label, items}]; groups are sized by their total value, each with a name strip on top.
+export function renderGroupedTreemap(el, groups) {
+  el.replaceChildren();
+  el.style.position = 'relative';
+  const boxes = squarify(groups.map(g => ({...g, value: g.items.reduce((s, i) => s + (i.value > 0 ? i.value : 0), 0)})), 0, 0, el.clientWidth, el.clientHeight);
+  for (const box of boxes) {
+    const strip = box.h > 40 && box.w > 50 ? 15 : 0;
+    if (strip) {
+      const head = document.createElement('div');
+      head.className = 'tm-group';
+      head.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.w}px`;
+      head.textContent = box.item.label;
+      el.appendChild(head);
+    }
+    drawTiles(el, squarify(box.item.items, box.x, box.y + strip, box.w, box.h - strip));
+  }
+}
+
+function drawTiles(el, tiles) {
+  const fragment = document.createDocumentFragment();
+  for (const t of tiles) {
     const tile = document.createElement('button');
     tile.className = 'tm-tile';
     tile.style.cssText = `left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${changeColor(t.item.change)}`;
@@ -59,7 +82,10 @@ export function renderTreemap(el, items) {
       value.textContent = pct(t.item.change);
       tile.append(name, value);
     }
-    if (t.item.onClick) tile.onclick = t.item.onClick; else tile.tabIndex = -1;
-    el.appendChild(tile);
+    if (t.item.onClick) tile.onclick = t.item.onClick;
+    // Only labelled tiles take keyboard focus; thousands of tiny tiles would trap Tab (search reaches every stock).
+    if (!t.item.onClick || !tile.childElementCount) tile.tabIndex = -1;
+    fragment.appendChild(tile);
   }
+  el.appendChild(fragment);
 }

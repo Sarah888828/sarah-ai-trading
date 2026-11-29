@@ -55,7 +55,11 @@ export function mockCall(path, input = {}, headers = {}) {
   }
   if (path === '/gbstock/quote/v1/symbolIndexFxPeriod') {
     const next = random(input.iem_cd), price = 1000 + next() * 40000;
-    return ok({Output_0: {iem_cd: input.iem_cd, iem_nm: indexNames[input.iem_cd] || '', ovrs_prpr: price.toFixed(2), prdy_clpr: (price * (1 + (next() - 0.5) * 0.04)).toFixed(2), qry_date: input.end_dt, qry_time: '000000'}});
+    const Output_1 = mockBars(input.iem_cd).slice(0, Number(input.array_cnt) || 30).map(b => ({bsop_date: '20' + b.bsop_date.replaceAll('/', ''), ovrs_prpr: b.stck_clpr}));
+    return ok({Output_0: {iem_cd: input.iem_cd, iem_nm: indexNames[input.iem_cd] || '', ovrs_prpr: price.toFixed(2), prdy_clpr: (price * (1 + (next() - 0.5) * 0.04)).toFixed(2), qry_date: input.end_dt, qry_time: '000000'}, Output_1});
   }
   return {ok: false, status: 404, body: {rsp_cd: 'MOCK404', rsp_msg: '모의 응답이 없는 경로입니다.'}, headers: {}};
 }
+
+// Fake sector names for MOCK=1 (the real sectors.json comes from update-sectors.mjs).
+export const mockSectors = codes => ({generatedAt: null, source: 'MOCK', sectors: Object.fromEntries(codes.map(code => [code, `모의업종 ${hash(code) % 12 + 1}`]))});
