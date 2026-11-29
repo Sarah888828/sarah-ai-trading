@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unzipSingle, pickAccounts, buildRows, addValuationScores, applyFilters, PRESETS, toCsv } from './screener.mjs';
+import { unzipSingle, pickAccounts, buildRows, addValuationScores, applyFilters, PRESETS, toCsv, sectorOverview, sortSectors, sectorCandidates, candidateReason, parseRoute, sectorHash } from './screener.mjs';
+import { sectorRanking } from './market-stats.mjs';
 
 const dart = (fs_div, account_nm, thstrm_amount, frmtrm_amount = '') => ({fs_div, account_nm, thstrm_amount, frmtrm_amount});
 
@@ -88,4 +89,50 @@ test('unzipSingle reads a one-file deflated zip like corpCode.xml', async () => 
   const zip = Buffer.concat([local, name, data, central, name, end]);
   assert.equal(unzipSingle(zip, inflateRawSync).toString(), text.toString());
   assert.throws(() => unzipSingle(Buffer.from('<result><status>010</status></result>'), inflateRawSync), /zip/);
+});
+
+// Sector S: four stocks with PER·PBR·ROE, one loss-maker, one without statements, one preferred share. T: one uncollected stock.
+const S = '코스피 전기·전자';
+const sList = ['P1', 'P2', 'P3', 'P4', 'L0', 'N0', 'Q5', 'T0'].map(code => ({code, name: code === 'Q5' ? '전자우' : code, market: 'KOSPI', kind: 'STOCK', cap: code === 'P2' ? 300 : 100}));
+const sFs = {
+  P1: {netIncome: 1e9, equity: 1e10}, P2: {netIncome: 6e9, equity: 1.5e10}, P3: {netIncome: 5e8, equity: 2e10}, P4: {netIncome: 1e9, equity: 1e10}, // same as P1 but no quote
+  L0: {netIncome: -1e9, equity: 1e10}, T0: {netIncome: 1e9, equity: 1e10},
+};
+const sEntries = {P1: {change: 2, return20: 5}, P2: {change: -0.5, return20: -2}, P3: {change: 1, return20: 1}, L0: {change: 0, return20: 0}};
+const sRows = () => addValuationScores(buildRows(sList, sEntries, Object.fromEntries(sList.map(i => [i.code, i.code === 'T0' ? 'T' : S])), sFs));
+
+test('sector overview: cap-weighted changes as on the market tab, medians over stocks with PER·PBR·ROE', () => {
+  const rows = sRows(), [s] = sectorOverview(rows).filter(o => o.sector === S);
+  assert.equal(s.total, 7);
+  assert.equal(s.collected, 4);
+  assert.deepEqual([s.up, s.down], [2, 1]);
+  assert.equal(s.change, (2 * 100 - 0.5 * 300 + 1 * 100) / 600);
+  assert.equal(s.change, sectorRanking(sList, sEntries, {T0: 'T'}).find(r => r.sector === '업종 미분류').change); // same number as the market tab
+  assert.equal(s.return5, null); // no 1주 values collected
+  assert.equal(s.valued, 4); // the loss-maker, the stock without statements and the preferred share are not in the sample
+  assert.deepEqual([s.per, s.pbr, s.roe], [10, 1, 10]);
+  const t = sectorOverview(rows).find(o => o.sector === 'T');
+  assert.deepEqual([t.change, t.valued, t.per], [null, 1, 10]);
+  assert.deepEqual(sortSectors([t, s], 'change').map(o => o.sector), [S, 'T']); // no quote goes last
+  assert.deepEqual(sortSectors([t, s], 'value').map(o => o.sector), [S, 'T']); // same median PER 10: the larger sector first
+});
+
+test('sector candidates rank by valuation score, break ties by 1개월, and count the excluded', () => {
+  const c = sectorCandidates(sRows(), S);
+  assert.deepEqual(c.top.map(r => r.code), ['P2', 'P1', 'P4', 'P3']); // P1 = P4 on score: higher 1개월 first, missing last
+  assert.equal(c.ranked, 4);
+  assert.deepEqual(c.excluded, {noFs: 2, loss: 1, other: 0});
+  assert.equal(sectorCandidates(sRows(), S, 2).top.length, 2);
+  assert.equal(sectorCandidates(sRows(), 'T').ranked, 0); // one stock has no peers to compare with
+  assert.deepEqual(sectorCandidates(sRows(), 'T').excluded, {noFs: 0, loss: 0, other: 1});
+  assert.equal(candidateReason(c.top[0]), '업종 내 PER 하위 20%, ROE 상위 20%');
+  assert.equal(candidateReason(c.top[3]), '업종 내 PBR 하위 20%');
+});
+
+test('screener hash routes carry the sector and survive encoding', () => {
+  assert.deepEqual(parseRoute('#screener'), {tab: 'screener', sector: null});
+  assert.deepEqual(parseRoute(sectorHash(S)), {tab: 'screener', sector: S});
+  assert.deepEqual(parseRoute('#screener/' + encodeURIComponent('a/b c')), {tab: 'screener', sector: 'a/b c'});
+  assert.deepEqual(parseRoute('#screener/%E0%A4%A'), {tab: 'screener', sector: '%E0%A4%A'}); // broken escape stays raw
+  assert.deepEqual(parseRoute(''), {tab: '', sector: null});
 });

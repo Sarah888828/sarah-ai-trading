@@ -1,5 +1,6 @@
 // Screener rows, valuation score, filters and CSV. Pure; shared by the browser, update-fundamentals.mjs and tests.
 // Missing or loss-making inputs give null (shown as N/A); nothing is estimated.
+import { sectorRanking } from './market-stats.mjs';
 const amount = value => {
   const text = String(value ?? '').replaceAll(',', '').trim();
   return /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : null;
@@ -78,11 +79,11 @@ export function buildRows(list, entries, sectors, fundamentals) {
 }
 
 // Within each sector: mean of (100 − PER percentile), (100 − PBR percentile), ROE percentile.
-// Needs all three values and at least 3 sector peers with all three; otherwise null.
+// Needs all three values and at least 3 sector peers with all three; otherwise null. ranks keeps the three percentiles.
 export function addValuationScores(rows) {
   const bySector = new Map();
   for (const r of rows) {
-    r.score = null;
+    r.score = null; r.ranks = null;
     if (r.per === null || r.pbr === null || r.roe === null) continue;
     if (!bySector.has(r.sector)) bySector.set(r.sector, []);
     bySector.get(r.sector).push(r);
@@ -91,10 +92,66 @@ export function addValuationScores(rows) {
   for (const peers of bySector.values()) {
     if (peers.length < 3) continue;
     const per = peers.map(r => r.per), pbr = peers.map(r => r.pbr), roe = peers.map(r => r.roe);
-    for (const r of peers) r.score = ((100 - percentile(per, r.per)) + (100 - percentile(pbr, r.pbr)) + percentile(roe, r.roe)) / 3;
+    for (const r of peers) {
+      r.ranks = {per: percentile(per, r.per), pbr: percentile(pbr, r.pbr), roe: percentile(roe, r.roe)};
+      r.score = ((100 - r.ranks.per) + (100 - r.ranks.pbr) + r.ranks.roe) / 3;
+    }
   }
   return rows;
 }
+
+const median = values => {
+  const v = [...values].sort((a, b) => a - b), mid = v.length >> 1;
+  return !v.length ? null : v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+};
+// One line per sector for the screener's first screen: cap-weighted 당일·1주·1개월 (sectorRanking), up/down and
+// collected counts, and median PER·PBR·ROE over the stocks that have all three (valued = that sample size).
+export function sectorOverview(rows) {
+  const entries = Object.fromEntries(rows.map(r => [r.code, r])), sectors = Object.fromEntries(rows.map(r => [r.code, r.sector]));
+  const [day, week, month] = ['change', 'return5', 'return20'].map(key => new Map(sectorRanking(rows, entries, sectors, key).map(s => [s.sector, s])));
+  const groups = Map.groupBy(rows, r => r.sector);
+  return [...groups].map(([sector, own]) => {
+    const valued = own.filter(r => r.per !== null && r.pbr !== null && r.roe !== null), d = day.get(sector);
+    return {
+      sector, total: own.length, collected: own.filter(r => r.change !== null).length, up: d?.up ?? 0, down: d?.down ?? 0,
+      change: d?.change ?? null, return5: week.get(sector)?.change ?? null, return20: month.get(sector)?.change ?? null,
+      valued: valued.length, per: median(valued.map(r => r.per)), pbr: median(valued.map(r => r.pbr)), roe: median(valued.map(r => r.roe)),
+    };
+  });
+}
+// by: 'change' | 'return20' (high first) or 'value' (lowest median PER first). Sectors without the value go last.
+export const SECTOR_SORTS = {change: '당일 등락률', return20: '1개월 등락률', value: '저평가(중앙값 PER 낮은 순)'};
+export function sortSectors(list, by) {
+  const key = by === 'value' ? 'per' : by, dir = by === 'value' ? 1 : -1;
+  return [...list].sort((a, b) => a[key] === null ? (b[key] === null ? 0 : 1) : b[key] === null ? -1 : (a[key] - b[key]) * dir || b.total - a.total);
+}
+
+// Candidates of one sector: valuation score high first, ties by 1개월 등락률. Stocks without a score are counted, never ranked.
+export function sectorCandidates(rows, sector, n = 10) {
+  const own = rows.filter(r => r.sector === sector), r20 = r => r.return20 ?? -Infinity;
+  const ranked = own.filter(r => r.score !== null).sort((a, b) => b.score - a.score || (r20(b) > r20(a)) - (r20(b) < r20(a)));
+  const unscored = own.filter(r => r.score === null);
+  const noFs = unscored.filter(r => r.preferred || !r.hasFs).length;
+  const loss = unscored.filter(r => !r.preferred && r.hasFs && !(r.netIncome > 0 && r.equity > 0)).length;
+  return {top: ranked.slice(0, n), ranked: ranked.length, total: own.length, excluded: {noFs, loss, other: unscored.length - noFs - loss}};
+}
+
+// Why a candidate is listed, from its sector percentiles: the metrics in the better half, strongest first.
+export function candidateReason(row) {
+  if (!row.ranks) return '';
+  const parts = [['PER', row.ranks.per, '하위'], ['PBR', row.ranks.pbr, '하위'], ['ROE', 100 - row.ranks.roe, '상위']]
+    .filter(([, p]) => p <= 50).sort((a, b) => a[1] - b[1]).map(([k, p, side]) => `${k} ${side} ${Math.max(10, Math.ceil(p / 10) * 10)}%`);
+  return parts.length ? `업종 내 ${parts.join(', ')}` : '세 지표 모두 업종 중간보다 불리';
+}
+
+// "#screener/코스피%20전기·전자" → {tab: 'screener', sector: '코스피 전기·전자'}; other tabs and "#screener" give sector null.
+export function parseRoute(hash) {
+  const [tab = '', ...rest] = String(hash).replace(/^#/, '').split('/');
+  let sector = rest.join('/');
+  try { sector = decodeURIComponent(sector); } catch { /* keep the raw text */ }
+  return {tab, sector: sector || null};
+}
+export const sectorHash = sector => '#screener/' + encodeURIComponent(sector);
 
 // filters: {market, sector, newHigh100, ranges: {key: {min, max}}}. A null value never passes an active range.
 export function applyFilters(rows, filters) {

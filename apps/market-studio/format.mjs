@@ -82,3 +82,9 @@ export function capLabel(eok) {
 
 // Second line of every USD/KRW card: the rate 내 자산 converted with, so the two sources are never mixed up.
 export const portfolioFxNote = fx => fx ? `내 자산 환산은 ${fx.rate.toLocaleString('ko-KR', {maximumFractionDigits: 1})}원(나무 잔고 기준환율)` : '내 자산 환산은 나무 잔고 기준환율을 씁니다(내 자산 탭을 열면 표시)';
+
+// "코스피 전기·전자" → {market: '코스피', industry: '전기·전자'}; names without the prefix keep market null.
+export function splitSector(name) {
+  const m = String(name).match(/^(코스피|코스닥)\s+(.+)$/);
+  return m ? {market: m[1], industry: m[2]} : {market: null, industry: String(name)};
+}
