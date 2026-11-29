@@ -83,7 +83,14 @@ export function toProduct(row, account) {
   };
 }
 
+// Today's KRW profit from the value now and the percent change since the previous close: value − value / (1 + change/100).
+export const dayProfit = (valueKRW, change) => Number.isFinite(valueKRW) && Number.isFinite(change) && change > -100 ? valueKRW * change / (100 + change) : null;
+
 export function summarize(holdings, cash, products = []) {
+  for (const h of holdings) h.dayProfitKRW = dayProfit(h.valueKRW, h.change);
+  const priced = holdings.filter(h => h.dayProfitKRW !== null);
+  const dayProfitKRW = priced.length ? priced.reduce((s, h) => s + h.dayProfitKRW, 0) : null;
+  const previousKRW = priced.reduce((s, h) => s + h.valueKRW - h.dayProfitKRW, 0);
   const stocksKRW = holdings.reduce((s, h) => s + (h.valueKRW || 0), 0);
   const cashKRW = cash.reduce((s, c) => s + (c.amountKRW || 0), 0);
   const profitKRW = holdings.reduce((s, h) => s + (h.profitKRW || 0), 0);
@@ -91,7 +98,9 @@ export function summarize(holdings, cash, products = []) {
   for (const h of holdings) h.weight = stocksKRW > 0 && h.valueKRW !== null ? h.valueKRW / stocksKRW * 100 : null;
   const productsKRW = products.reduce((s, p) => s + (p.valueKRW || 0), 0);
   // profit and profitRate stay stock-only; product profit is shown per row in its own table.
-  return {stocksKRW, productsKRW, cashKRW, totalKRW: stocksKRW + productsKRW + cashKRW, profitKRW, profitRate: investedKRW > 0 ? profitKRW / investedKRW * 100 : null};
+  // Day profit is stock-only (products have no daily price); holdings without a change are left out and counted.
+  return {stocksKRW, productsKRW, cashKRW, totalKRW: stocksKRW + productsKRW + cashKRW, profitKRW, profitRate: investedKRW > 0 ? profitKRW / investedKRW * 100 : null,
+    dayProfitKRW, dayProfitRate: dayProfitKRW !== null && previousKRW > 0 ? dayProfitKRW / previousKRW * 100 : null, dayMissing: holdings.length - priced.length};
 }
 
 // call(path, input, headers) -> {ok, status, body, headers}; dailyChange(holding) -> percent or null.
