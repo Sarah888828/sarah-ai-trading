@@ -25,7 +25,26 @@
 $env:MOCK='1'; $env:PORT='8792'; node .\server.mjs
 ```
 
-`MOCK=1`이면 나무 PLUG에 연결하지 않고 `mock.mjs`의 가짜 응답(명세 필드 이름, 값은 가짜)을 씁니다. 화면 위에 MOCK 안내가 뜹니다. `PORT`를 주면 8766 대신 그 포트에서 뜹니다(기본 8766). 같은 PowerShell 창에서 실제 서버를 다시 띄우기 전에 `Remove-Item Env:MOCK, Env:PORT`로 지우세요.
+`MOCK=1`이면 나무 PLUG에 연결하지 않고 `mock.mjs`의 가짜 응답(명세 필드 이름, 값은 가짜)을 씁니다. 종목명 앞에 "[모의]"가 붙고, 업종·재무도 가짜이며, 스냅샷은 `data/mock/`에 따로 저장합니다. 화면 위에 MOCK 안내가 뜹니다. `PORT`를 주면 8766 대신 그 포트에서 뜹니다(기본 8766). 같은 PowerShell 창에서 실제 서버를 다시 띄우기 전에 `Remove-Item Env:MOCK, Env:PORT`로 지우세요.
+
+## 스크리너 탭 (2026-11-29 추가)
+
+- 시장 탭이 수집한 당일 스냅샷 지표와 `fundamentals.json`(OpenDART), `sectors.json`을 합쳐 주식(ETF·ETN 제외)을 거릅니다. 스크리너 자체는 나무 API를 호출하지 않습니다.
+- 필터: 시장, 업종, 시가총액, PER, PBR, ROE, 영업이익률, 매출 성장률, 당일·1주·1개월 등락률, 상대 거래량, RSI(14), MA20/60 대비, 100일 고점 대비, 저평가 점수, 100일 고점 돌파. 열 제목을 눌러 정렬하고, 결과 수를 보여 주며, CSV(엑셀용 BOM 포함)로 내보냅니다. 화면에는 위 300개만, CSV에는 전체가 들어갑니다.
+- 프리셋: 저PER(≤10), 저PBR(≤1), 고ROE 저PBR(ROE ≥15%, PBR ≤1.5), 거래량 급증(≥3배), 100일 고점 돌파, 과매도(RSI<30).
+- PER = 시가총액 ÷ 당기순이익, PBR = 시가총액 ÷ 자본총계, ROE = 당기순이익 ÷ 자본총계. 시가총액은 종목마스터의 전일 값(`master.json` 생성일 기준), 재무는 사업보고서 연도 기준이라 시점이 다릅니다. 적자면 PER, 자본잠식이면 PBR·ROE, 재무가 없으면 모든 재무 값이 N/A이고, 그 값에 조건을 걸면 해당 종목은 빠집니다.
+- 저평가 점수 = 같은 업종 안에서 [(100 − PER 백분위) + (100 − PBR 백분위) + ROE 백분위] ÷ 3. 세 값이 모두 있는 업종 내 종목이 3개 이상일 때만 계산합니다. 화면에 계산식과 "투자 권유 아님"을 표시합니다.
+
+### 재무 파일 만들기 (사용자가 직접 실행)
+
+루트 `.env`의 `OPENDART_API_KEY`로 OpenDART에 직접 요청합니다(OpenProxy를 거치지 않음). 고유번호 파일(`corpCode.xml`) 1건과 다중회사 주요계정(100개씩, 약 28건)을 받으며 1분 안팎 걸립니다. 기본 연도는 작년 사업보고서입니다. 이 폴더에서:
+
+```powershell
+node --env-file=../../.env update-fundamentals.mjs
+node --env-file=../../.env update-fundamentals.mjs --year=2024
+```
+
+키가 없으면 바로 종료 코드 1과 안내를 출력합니다. 연결재무제표가 있으면 연결, 없으면 별도 재무제표 값을 씁니다. 결과 `fundamentals.json`에는 기준연도와 생성 시각이 들어가며, 스크리너 탭의 `데이터 다시 읽기`로 반영됩니다.
 
 ## 실행
 
@@ -79,6 +98,7 @@ node --env-file=../../.env update-sectors.mjs
 - `portfolio-view.mjs`, `growup.mjs`, `treemap.mjs`: 내 자산 탭, 그로스업 계산, 히트맵 배치(브라우저 ES 모듈).
 - `market-view.mjs`, `market-stats.mjs`: 시장 탭과 전 종목 수집, 업종 집계·상위 목록. `metrics.mjs`: 종목별 지표(거래량 배수, RSI 등). `snapshot.mjs`: 당일 스냅샷 저장.
 - `update-sectors.mjs`: 업종 파일 생성(사용자 키 필요).
+- `screener-view.mjs`, `screener.mjs`: 스크리너 탭과 재무 지표·저평가 점수·필터·CSV. `update-fundamentals.mjs`: OpenDART 재무 파일 생성(사용자 키 필요).
 - `app.js`, `index.html`: 대시보드(차트·관심종목)와 탭 전환.
 - `master.json`: 공식 마스터의 2026-11-21 기준 스냅샷.
 - `update-master.mjs`: 공식 구조체 검증 및 마스터 갱신 도구(기본은 미리보기).
