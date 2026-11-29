@@ -1,0 +1,17 @@
+# market-studio-store: daily history for Market Studio (API only, Bearer STORE_TOKEN on every path).
+# The only secret is STORE_TOKEN (`wrangler secret put STORE_TOKEN`). No 나무·키움·OpenDART key ever goes here.
+name = "market-studio-store"
+main = "src/index.js"
+compatibility_date = "2026-11-15"
+send_metrics = false
+
+[dev]
+ip = "127.0.0.1"
+port = 8788
+
+[[d1_databases]]
+binding = "DB"
+database_name = "market-studio-db"
+# Placeholder until `wrangler d1 create market-studio-db`; --local runs work with it as is.
+database_id = "00000000-0000-4000-8000-000000000023"
+migrations_dir = "migrations"

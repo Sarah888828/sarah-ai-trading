@@ -6,6 +6,7 @@ import { inflateRawSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pickAccounts, unzipSingle } from './screener.mjs';
+import { sendFromScript } from './store.mjs';
 
 const key = process.env.OPENDART_API_KEY;
 if (!key) {
@@ -56,3 +57,5 @@ try {
   await rename(temp, target);
 } catch (error) { await unlink(temp).catch(() => {}); throw error; }
 console.log(JSON.stringify({year, stocks: stocks.length, withData: Object.keys(fundamentals).length}));
+// Also into the history store when STORE_URL and STORE_TOKEN are set (only the numbers, never the key).
+await sendFromScript('/v1/fundamentals', Object.entries(fundamentals).map(([code, f]) => ({year, code, revenue: f.revenue, revenue_prev: f.revenuePrev, operating_income: f.operatingIncome, net_income: f.netIncome, equity: f.equity, fs: f.fs})));

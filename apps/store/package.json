@@ -1,0 +1,14 @@
+{
+  "name": "@sarah-ai-trading/store",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:local": "wrangler d1 migrations apply market-studio-db --local",
+    "dev": "wrangler dev --local",
+    "check": "wrangler deploy --dry-run",
+    "test": "node --test test/store.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.166.0"
+  }
+}
