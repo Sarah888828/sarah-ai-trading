@@ -26,7 +26,8 @@ test('balance responses become one KRW portfolio without leaking the account num
   assert.equal(p.totals.stocksKRW, 1800000 + 308000 + 266000 + 576000);
   // KRW cash comes from the domestic dca; the margin KRW row is not counted twice. USD 100 × 1400 + HKD 50 × 180.
   assert.equal(p.totals.cashKRW, 500000 + 140000 + 9000);
-  assert.equal(p.totals.totalKRW, p.totals.stocksKRW + p.totals.cashKRW);
+  assert.equal(p.totals.productsKRW, 10000000 + 14000000);
+  assert.equal(p.totals.totalKRW, p.totals.stocksKRW + p.totals.productsKRW + p.totals.cashKRW);
   assert.equal(p.totals.profitKRW, 100000 - 30000 + 30000 + 0 + 28000 - 14000 + 36000);
   const aapl = p.holdings.find(h => h.code === 'AAPL');
   assert.equal(aapl.priceKRW, 154000);
@@ -107,4 +108,40 @@ test('rate-limited requests (429 / IGW42902) are retried after 1, 2, 4 seconds a
   sent = 0;
   assert.equal((await retryRateLimited(async () => { sent++; return new Response('', {status: 429}); }, async ms => { waits.push(ms); })).status, 429);
   assert.deepEqual([sent, waits], [4, [1000, 2000, 4000]]);
+});
+
+test('assetStatus adds non-stock products to the total without counting stocks twice', async () => {
+  const p = await loadPortfolio(mockCall, async () => null);
+  assert.deepEqual(p.products.map(x => [x.category, x.currency, x.valueKRW, x.profitKRW]), [['발행어음', 'KRW', 10000000, 50000], ['외화발행어음', 'USD', 14000000, 70000]]);
+  assert.equal(p.totals.totalKRW, 2950000 + 24000000 + 649000);
+  assert.equal(p.totals.profitKRW, 150000); // stock-only, product profit is not mixed in
+  assert.equal(p.holdings.length, 7); // stock rows of assetStatus did not become extra holdings
+});
+
+test('the stock/product rule skips balance-API categories and held codes only', async () => {
+  const {isStockRow} = await import('./portfolio.mjs');
+  const held = new Set(['069500', 'AAPL']);
+  for (const category of ['주식', '외화주식', '외화ETP', 'ETF', '국내ETN', '외화 주식']) assert.equal(isStockRow({iem_mlf_nm: category}, new Set()), true, category);
+  for (const category of ['발행어음', '외화발행어음', '수익증권', 'RP', '채권', 'ELS']) assert.equal(isStockRow({iem_mlf_nm: category, iem_cd: 'X1'}, held), false, category);
+  assert.equal(isStockRow({iem_mlf_nm: '수익증권', iem_cd: '069500'}, held), true); // unknown category but already held
+  assert.equal(isStockRow({iem_mlf_nm: '기타', iem_cd: 'US0378331005', tck_iem_cd: 'AAPL'}, held), true);
+});
+
+test('cash rows in assetStatus (예수금, 외화예수금) are not products, so cash is counted once', async () => {
+  const {isProductRow, isCashRow} = await import('./portfolio.mjs');
+  for (const category of ['외화예수금', '예수금', '원화예수금', 'CMA예수금']) assert.equal(isCashRow({iem_mlf_nm: category}), true, category);
+  assert.equal(isProductRow({iem_mlf_nm: '외화예수금', cur_cd: 'HKD'}, new Set()), false);
+  assert.equal(isProductRow({iem_mlf_nm: '외화발행어음', iem_cd: 'N1'}, new Set()), true);
+  // The mock assetStatus also lists KRW 500,000 / USD 140,000 / HKD 9,000 cash rows; the total must not grow by them.
+  const p = await loadPortfolio(mockCall, async () => null);
+  assert.equal(p.products.length, 2);
+  assert.equal(p.totals.cashKRW, 649000);
+  assert.equal(p.totals.totalKRW, 2950000 + 24000000 + 649000);
+});
+
+test('a failed assetStatus keeps the stock portfolio and says products are missing', async () => {
+  const call = async (path, input, headers) => path === '/krstock/inquiry/v1/assetStatus' ? {ok: false, status: 500, body: {rsp_cd: 'E9'}, headers: {}} : mockCall(path, input, headers);
+  const p = await loadPortfolio(call, async () => null);
+  assert.equal(p.totals.productsKRW, 0);
+  assert.match(p.notes.join(' '), /금융상품을 조회하지 못해/);
 });

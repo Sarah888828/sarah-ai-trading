@@ -59,13 +59,39 @@ export function toHolding(row, account, market = 'KR') {
   };
 }
 
-export function summarize(holdings, cash) {
+// assetStatus lists every product. Stocks, ETFs/ETNs and foreign stocks/ETPs already come from the
+// domestic/overseas balance APIs, so they are skipped here: by category name, or by a code we already hold.
+const BALANCE_CATEGORIES = new Set(['주식', '외화주식', '외화ETP']);
+export function isStockRow(row, heldCodes) {
+  const category = String(row.iem_mlf_nm || '').replace(/\s/g, '');
+  const codes = [row.iem_cd, row.tck_iem_cd].map(c => String(c || '').trim()).filter(Boolean);
+  return BALANCE_CATEGORIES.has(category) || /^(국내|외화)?(ETF|ETN|ETP|ELW)$/.test(category) || codes.some(c => heldCodes.has(c));
+}
+// Cash rows (예수금, 외화예수금 …) are already counted from the balance dca and the overseas margin API.
+export const isCashRow = row => String(row.iem_mlf_nm || '').includes('예수금');
+// A product is anything in assetStatus that is neither a stock nor cash.
+export const isProductRow = (row, heldCodes) => !isStockRow(row, heldCodes) && !isCashRow(row);
+export function toProduct(row, account) {
+  return {
+    account,
+    category: String(row.iem_mlf_nm || '').trim() || '분류 없음',
+    name: String(row.iem_nm || '').trim(),
+    currency: String(row.cur_cd || '').trim() || 'KRW',
+    valueKRW: number(row.eal_amt), // assetStatus reports eal_amt in KRW, foreign products included
+    profitKRW: number(row.eal_pls_amt),
+    maturity: String(row.xrn_dt || '').trim() || null,
+  };
+}
+
+export function summarize(holdings, cash, products = []) {
   const stocksKRW = holdings.reduce((s, h) => s + (h.valueKRW || 0), 0);
   const cashKRW = cash.reduce((s, c) => s + (c.amountKRW || 0), 0);
   const profitKRW = holdings.reduce((s, h) => s + (h.profitKRW || 0), 0);
   const investedKRW = stocksKRW - profitKRW;
   for (const h of holdings) h.weight = stocksKRW > 0 && h.valueKRW !== null ? h.valueKRW / stocksKRW * 100 : null;
-  return {stocksKRW, cashKRW, totalKRW: stocksKRW + cashKRW, profitKRW, profitRate: investedKRW > 0 ? profitKRW / investedKRW * 100 : null};
+  const productsKRW = products.reduce((s, p) => s + (p.valueKRW || 0), 0);
+  // profit and profitRate stay stock-only; product profit is shown per row in its own table.
+  return {stocksKRW, productsKRW, cashKRW, totalKRW: stocksKRW + productsKRW + cashKRW, profitKRW, profitRate: investedKRW > 0 ? profitKRW / investedKRW * 100 : null};
 }
 
 // call(path, input, headers) -> {ok, status, body, headers}; dailyChange(holding) -> percent or null.
@@ -75,7 +101,7 @@ export async function loadPortfolio(call, dailyChange) {
   // acct_type 01·02 = live accounts; 03 is the mock-trading environment and is invalid on the live host.
   const accounts = (Array.isArray(list.body.Output_0) ? list.body.Output_0 : []).filter(a => ['01', '02'].includes(String(a.acct_type)) && a.acct_no);
   if (!accounts.length) throw new Error('조회할 수 있는 나무 운영 계좌가 없습니다.');
-  const holdings = [], cash = [], notes = [];
+  const holdings = [], cash = [], products = [], notes = [];
   for (const {acct_no} of accounts) {
     const account = maskAccount(acct_no);
     const kr = await pages(call, '국내 잔고', '/krstock/inquiry/v1/balance', {act_no: acct_no, bnc_bse_cd: '5', ltg_aot_dit_cd: '9', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
@@ -86,6 +112,14 @@ export async function loadPortfolio(call, dailyChange) {
       const res = await pages(call, '해외 잔고', '/gbstock/inquiry/v1/balance', {act_no: acct_no, qut_iqr_dit_cd: '9', fc_sec_trd_nat_cd: market.nation, cur_cd: market.currency, xns_dit_cd: '0'});
       // Keep only rows of the requested country so a response listing every market cannot be counted five times.
       holdings.push(...res.rows.filter(r => !r.fc_sec_trd_nat_cd || String(r.fc_sec_trd_nat_cd).trim() === market.nation).map(r => toHolding(r, account, market)));
+    }
+    // Non-stock products (발행어음, 외화발행어음, funds, RP, bonds, ELS …) only appear in assetStatus.
+    try {
+      const status = await pages(call, '자산현황', '/krstock/inquiry/v1/assetStatus', {act_no: acct_no, eal_aly_cd: '2', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
+      const heldCodes = new Set(holdings.filter(h => h.account === account).map(h => h.code));
+      products.push(...status.rows.filter(r => isProductRow(r, heldCodes)).map(r => toProduct(r, account)).filter(p => p.valueKRW > 0));
+    } catch (error) {
+      notes.push(`${account} 금융상품을 조회하지 못해 총액에서 빠졌습니다(${error.message}).`);
     }
     const margin = await call('/gbstock/inquiry/v1/margin', {act_no: acct_no});
     if (!margin.ok) throw failure('해외 예수금', margin);
@@ -102,5 +136,5 @@ export async function loadPortfolio(call, dailyChange) {
   for (const h of held) {
     try { h.change = await dailyChange(h); } catch { h.change = null; }
   }
-  return {accounts: accounts.map(a => maskAccount(a.acct_no)), holdings: held, cash, totals: summarize(held, cash), notes, receivedAt: new Date().toISOString()};
+  return {accounts: accounts.map(a => maskAccount(a.acct_no)), holdings: held, products, cash, totals: summarize(held, cash, products), notes, receivedAt: new Date().toISOString()};
 }
