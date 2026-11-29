@@ -1,0 +1,4 @@
+.env
+.env.*
+.token.dpapi
+.startup-status.json

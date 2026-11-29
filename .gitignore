@@ -5,4 +5,8 @@ logs/
 __pycache__/
 venv/
 .env
+.dev.vars
 *.pyc
+node_modules/
+.wrangler/
+apps/worker/local/*.log

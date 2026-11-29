@@ -1,66 +1,61 @@
-# 키움증권 OpenAPI+ 주식 자동매매 시스템
+# sarah-ai-trading
 
-## 📋 개요
-Python 기반 키움증권 OpenAPI+를 활용한 주식 자동매매 시스템입니다.
+서로 연결되지 않은 세 부분이 한 저장소에 있습니다. 서로 호출하지 않고, 데이터도 공유하지 않습니다.
 
-## ⚙️ 사전 준비
-1. **키움증권 계좌 개설** (https://www.kiwoom.com)
-2. **OpenAPI+ 사용 신청** 
-   - 키움증권 홈페이지 > OpenAPI+ > 사용신청
-   - HTS(영웅문) 설치 필수
-3. **KOA Studio 설치**
-   - 키움증권 OpenAPI+ 페이지에서 KOA Studio 다운로드
-   - 개발에 필요한 API 레퍼런스 제공
+| 폴더 | 무엇인가 | 상태 (2026-11-29) |
+| --- | --- | --- |
+| [`apps/market-studio`](apps/market-studio/README.md) | 나무 PLUG·키움 REST 시세를 **읽기만** 하는 로컬 대시보드 (Node, 127.0.0.1:8766) | 지금 실제로 쓰는 부분 |
+| [`apps/worker`](apps/worker/local/README.md) | Cloudflare Worker + D1 대시보드 (`sarah-ai-v2`) | 화면은 동작. 잔고·현재가·백테스트는 샘플 값 |
+| [`legacy/python-trader`](legacy/python-trader/README.md) | 키움 OpenAPI+ Python 자동매매 (실제 주문 경로 있음) | 실행 불가. 보관만 함 |
 
-## 🚀 설치 및 실행
+결정 근거와 삭제 목록은 [`docs/audit-2026-11-29.md`](docs/audit-2026-11-29.md)에 있습니다.
 
-### 1. Python 가상환경 생성
-```bash
-python -m venv venv
-source venv/bin/activate  # Mac/Linux
-venv\Scripts\activate     # Windows
+## 구조
+
+```
+apps/
+  market-studio/   server.mjs, app.js, index.html, master.json ...
+  worker/          src/, static/, migrations/, local/, wrangler.toml, wrangler.local.toml
+legacy/
+  python-trader/   main.py, kiwoom/, trader/, data/, db/, utils/, backtest/
+docs/              감사 보고서
+.env.example       루트 .env 키 이름 (Market Studio가 읽음)
+package.json       npm workspaces (apps/*)
 ```
 
-### 2. 패키지 설치
-```bash
-pip install -r requirements.txt
+앱마다 자기 폴더와 설정 파일을 가집니다([Cloudflare Workers monorepo 방식](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/)). Cloudflare Workers Builds를 연결한다면 루트 디렉터리를 `apps/worker`로 지정합니다.
+
+## 실행
+
+Node.js 22.13 이상이 필요합니다. 처음 한 번 저장소 루트에서 `npm ci`를 실행합니다.
+
+**Market Studio**
+
+```powershell
+cd apps\market-studio
+node .\start.mjs                         # 키를 터미널에서 가려 입력
+node --env-file=../../.env server.mjs    # 또는 루트 .env 사용 (.env.example 참고)
 ```
 
-### 3. 설정 파일 작성
-`config.py` 파일을 열어 계좌 정보를 설정합니다.
+브라우저에서 http://127.0.0.1:8766/ 을 엽니다. 자세한 내용은 [Market Studio README](apps/market-studio/README.md).
 
-### 4. 실행
-```bash
-python main.py
+**Worker (로컬)**
+
+```powershell
+cd apps\worker
+npm run db:local    # 로컬 D1 마이그레이션 + 가상 데이터 시드
+npm run dev         # http://127.0.0.1:8787/
 ```
 
-> ⚠️ **중요**: 키움 OpenAPI+는 32비트 Python 환경에서만 동작합니다.
-> 반드시 32비트 Python(3.8~3.11)을 설치해주세요.
-> Windows에서만 실행 가능합니다.
+로컬 D1은 `apps/worker/.wrangler/`에 생깁니다. 예전 루트의 `.wrangler/`는 더 이상 쓰지 않으므로 위 명령을 다시 실행해야 합니다.
 
-## 📁 프로젝트 구조
-```
-stock-trading/
-├── main.py                 # 메인 실행 파일
-├── config.py               # 설정 파일
-├── kiwoom/
-│   ├── client.py           # 키움 OpenAPI+ 래퍼  
-│   └── conditions.py       # 조건검색식
-├── trader/
-│   ├── strategy.py         # 매매 전략
-│   └── executor.py         # 주문 실행
-├── data/
-│   ├── collector.py        # 시세 데이터 수집
-│   └── analyzer.py         # 기술적 분석
-├── db/
-│   ├── models.py           # DB 모델
-│   └── manager.py          # DB 관리
-└── utils/
-    └── logger.py           # 로깅
-```
+**쓰기 API 토큰**: `POST/DELETE /api/positions`, `POST /api/trades`는 `Authorization: Bearer <API_TOKEN>` 헤더가 맞을 때만 받습니다. `API_TOKEN`이 없으면 항상 403입니다. 배포 환경은 `apps/worker`에서 `npx wrangler secret put API_TOKEN`, 로컬은 `apps/worker/.dev.vars`에 `API_TOKEN=...`을 사용자가 직접 넣습니다(둘 다 Git에 올리지 않음).
 
-## 🛡️ 주의사항
-- 실제 투자 전 반드시 **모의투자**로 충분히 테스트하세요
-- 자동매매는 원금 손실의 위험이 있습니다
-- API 사용량과 호출 제한을 준수하세요
-- 보안을 위해 `config.py`의 계좌 정보는 `.gitignore`에 추가하세요
+**테스트**: 루트에서 `npm test` (Market Studio 키움 모의 테스트 + Worker 쓰기 인증 테스트).
+
+## 상태와 한계
+
+- Worker의 잔고(10,000,000원 고정), 현재가(매수가와 같음), 수익률(0)은 실제 값이 아닙니다.
+- Worker의 백테스트는 내장 30개 봉 샘플에 모든 전략을 같은 파라미터로 돌린 결과입니다. API는 `sample: true`를, 화면은 "샘플·미구현"을 표시합니다. 랜덤 값을 저장하던 야간 cron은 지웠습니다. 다음 배포 때 cron trigger도 사라집니다.
+- Python 자동매매는 `config.py`가 없고 코드 오류도 있어 실행되지 않습니다. [legacy README](legacy/python-trader/README.md)에 이유가 있습니다.
+- 인증키·토큰·계좌 값은 Git, 로그, 문서에 남기지 않습니다. 시세는 읽기만 하고 주문·계좌 API는 호출하지 않습니다.

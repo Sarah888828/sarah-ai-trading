@@ -8,17 +8,17 @@
   <div class="grid"><article class="card panel"><div class="panel-head"><h2>Portfolio performance</h2><span class="muted" id="chart-caption">실제 보유종목 수익률</span></div><div class="chart" id="portfolio-chart"><div class="chart-empty">포트폴리오 데이터를 불러오는 중…</div></div><div class="labels"><span>보유 종목별 손익</span><span id="chart-count"></span></div></article><article class="card panel"><div class="panel-head"><h2>Asset allocation</h2><span class="muted">By position</span></div><div class="allocation"><div class="donut" id="allocation-donut"><div class="center"><strong id="allocation-count">—</strong>종목</div></div><div class="legend" id="allocation-legend"><div><span>보유 종목 데이터를 불러오는 중…</span></div></div></div></article></div></section>
 <section class="page" id="portfolio"><div class="heading"><div><div class="eyebrow">Holdings and activity</div><h1>Portfolio</h1><p class="sub">Review your open positions and recent trades.</p></div></div><div class="tables"><article class="card table-card"><div class="table-title"><h2>Open positions</h2><p>Your current holdings</p></div><div class="table-wrap"><table><thead><tr><th>Asset</th><th>Buy price</th><th>Quantity</th><th>Invested</th><th>Current price</th><th>Profit rate</th></tr></thead><tbody id="positions-table"><tr><td colspan="6">Loading positions...</td></tr></tbody></table></div></article><article class="card table-card"><div class="table-title"><h2>Recent trades</h2><p>Your latest transactions</p></div><div class="table-wrap"><table><thead><tr><th>Type</th><th>Asset</th><th>Price</th><th>Quantity</th><th>Amount</th><th>Profit rate</th></tr></thead><tbody id="trades-table"><tr><td colspan="6">Loading trades...</td></tr></tbody></table></div></article></div></section>
 <section class="page" id="strategies"><div class="heading"><div><div class="eyebrow">AI-powered investing</div><h1>Strategies</h1><p class="sub">Explore available strategies.</p></div></div><div class="strategies" id="strategy-list"><p>Loading strategies...</p></div></section>
-<section class="page" id="backtest"><div class="heading"><div><div class="eyebrow">Historical performance</div><h1>Backtest</h1><p class="sub">Compare strategy results on historical market data.</p></div></div><article class="card table-card"><div class="table-title"><h2>Strategy results</h2><p>Performance summary across strategies</p></div><div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Total return</th><th>Win rate</th><th>Max drawdown</th><th>Total trades</th></tr></thead><tbody id="backtest-table"><tr><td colspan="5">Loading results...</td></tr></tbody></table></div></article></section>
+<section class="page" id="backtest"><div class="heading"><div><div class="eyebrow">샘플 · 미구현</div><h1>Backtest</h1><p class="sub" id="backtest-note">샘플·미구현: 실제 시장 데이터 백테스트가 아닙니다.</p></div></div><article class="card table-card"><div class="table-title"><h2>Strategy results (샘플)</h2><p>모든 전략이 같은 샘플 데이터·파라미터로 실행되어 결과가 같습니다.</p></div><div class="table-wrap"><table><thead><tr><th>Strategy</th><th>Total return</th><th>Win rate</th><th>Max drawdown</th><th>Total trades</th></tr></thead><tbody id="backtest-table"><tr><td colspan="5">Loading results...</td></tr></tbody></table></div></article></section>
 <section class="page" id="sectors"><div class="heading"><div><div class="eyebrow">Market research</div><h1>한국·미국·중국 섹터 분석</h1><p class="sub">D1 가격 이력 기반 분석입니다. 데이터가 부족하면 추천하지 않습니다.</p></div></div><div class="sector-controls"><button class="sector-market active" data-market="KR">한국</button><button class="sector-market" data-market="US">미국</button><button class="sector-market" data-market="CN">중국</button><span id="sector-asof" class="sub"></span></div><p id="sector-notice" class="sub" role="status">분석 데이터를 불러오는 중…</p><div class="table-wrap"><table><thead><tr><th>섹터</th><th>종목 수</th><th>평균 등락</th><th>상승/하락</th><th>거래량 배율</th><th>분석 제안</th></tr></thead><tbody id="sector-body"><tr><td colspan="6">로딩 중…</td></tr></tbody></table></div><p class="sub">투자 참고 정보일 뿐 매매 지시나 수익 보장이 아닙니다.</p></section>
 <section class="page" id="settings"><div class="heading"><div><div class="eyebrow">System activity</div><h1>Settings</h1><p class="sub">Recent system logs and account activity.</p></div></div><article class="card"><div class="table-title"><h2>Activity logs</h2><p>Latest events from Sarah.ai</p></div><div class="logs" id="logs-list"><p>Loading logs...</p></div></article></section>
 </main><footer class="footer"><span>Sarah.ai Trading Dashboard</span><span>Market insights, made clear.</span></footer></div>
 <script>
 (function() {
   'use strict';
-  var API_BASE = 'https://sarah-ai-v2.horizontal486.workers.dev';
+  var API_BASE = '';
   var currentPage = 'summary';
   function showPage(page) {
-    var pages = ['summary','portfolio','strategies','backtest','settings'];
+    var pages = ['summary','portfolio','strategies','backtest','sectors','settings'];
     if (pages.indexOf(page) === -1) page = 'summary';
     currentPage = page;
     document.querySelectorAll('.page').forEach(function(el) { el.style.display = 'none'; el.classList.remove('active'); });
@@ -78,6 +78,7 @@
   }
   function loadBacktest() {
     getJSON('/api/backtest/run_all').then(function(data) {
+      if (data.note) document.getElementById('backtest-note').textContent = data.note;
       document.getElementById('backtest-table').innerHTML = (data.results || []).map(function(r) {
         var s = r.result && r.result.summary ? r.result.summary : {};
         return '<tr><td>' + esc(r.name) + '</td><td>' + s.total_return + '%</td><td>' + s.win_rate + '%</td><td>' + s.max_drawdown + '%</td><td>' + s.total_trades + '</td></tr>';
