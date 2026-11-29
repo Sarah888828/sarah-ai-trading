@@ -29,7 +29,7 @@ function draw(){const ctx=canvas.getContext('2d'),r=canvas.getBoundingClientRect
 let drag=null;canvas.addEventListener('pointerdown',e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',e=>{if(drag!==null){offset=Math.max(0,Math.min(bars.length-1,offset+Math.round((e.clientX-drag)/8)));drag=null;draw()}});canvas.addEventListener('wheel',e=>{e.preventDefault();count=Math.max(5,Math.min(100,count+(e.deltaY>0?5:-5)));draw()},{passive:false});window.addEventListener('resize',draw);
 // Tabs are hash based (#dashboard, #portfolio); other hashes such as #chart stay on the dashboard.
 let mockMode=false;
-const tabs=['dashboard','market','portfolio'];
+const tabs=['dashboard','market','screener','portfolio'];
 function showTab(){const name=location.hash.slice(1),tab=tabs.includes(name)?name:'dashboard';document.querySelectorAll('[data-tab]').forEach(el=>el.hidden=el.dataset.tab!==tab);document.querySelectorAll('[data-tab-link]').forEach(a=>a.classList.toggle('active',a.dataset.tabLink===tab));if(tab==='dashboard')draw()}
 window.addEventListener('hashchange',showTab);showTab();
 async function initialize(){

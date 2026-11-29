@@ -63,3 +63,17 @@ export function mockCall(path, input = {}, headers = {}) {
 
 // Fake sector names for MOCK=1 (the real sectors.json comes from update-sectors.mjs).
 export const mockSectors = codes => ({generatedAt: null, source: 'MOCK', sectors: Object.fromEntries(codes.map(code => [code, `모의업종 ${hash(code) % 12 + 1}`]))});
+
+// Fake OpenDART accounts for MOCK=1: about 1 in 10 has no data and 1 in 7 is loss-making, to exercise N/A paths.
+// Amounts are scaled to the master market cap (억원) so PER/PBR land in a plausible range.
+export function mockFundamentals(list) {
+  const fundamentals = {};
+  for (const {code, kind, cap} of list) {
+    const next = random('fs' + code);
+    if (kind !== 'STOCK' || !(cap > 0) || next() < 0.1) continue;
+    const revenue = Math.round(cap * 1e8 * (0.2 + next() * 2)), revenuePrev = Math.round(revenue * (0.7 + next() * 0.6));
+    const operatingIncome = Math.round(revenue * (next() * 0.3 - 0.05)), netIncome = next() < 0.15 ? -Math.round(revenue * next() * 0.1) : Math.round(revenue * next() * 0.15);
+    fundamentals[code] = {fs: 'CFS', revenue, revenuePrev, operatingIncome, netIncome, equity: Math.round(cap * 1e8 * (0.3 + next() * 1.5))};
+  }
+  return {year: 'MOCK', generatedAt: null, source: 'MOCK', fundamentals};
+}

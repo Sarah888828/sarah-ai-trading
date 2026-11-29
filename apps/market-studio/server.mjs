@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { getCompanyFilings } from './openproxy.mjs';
 import { createKiwoomClient } from './kiwoom.mjs';
 import { loadPortfolio } from './portfolio.mjs';
-import { mockCall, mockSectors } from './mock.mjs';
+import { mockCall, mockSectors, mockFundamentals } from './mock.mjs';
 import { stockMetrics } from './metrics.mjs';
 import { createSnapshotStore, kstDate } from './snapshot.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
@@ -14,7 +14,8 @@ const mock=process.env.MOCK==='1', port=Number(process.env.PORT||8766);
 const kiwoomQuote=createKiwoomClient({key:process.env.KIWOOM_APP_KEY,secret:process.env.KIWOOM_APP_SECRET});
 
 const root = dirname(fileURLToPath(import.meta.url));
-const snapshots = createSnapshotStore(join(root, 'data'));
+// MOCK keeps its fake snapshot apart so a real server never shows it.
+const snapshots = createSnapshotStore(join(root, mock ? 'data/mock' : 'data'));
 const instruments = readFile(join(root,'master.json'),'utf8').then(text=>new Map(JSON.parse(text).map(item=>[item.code,item.kind])));
 let appKey = process.env.NHPLUG_APP_KEY;
 let appSecret = process.env.NHPLUG_APP_SECRET;
@@ -109,7 +110,7 @@ async function snap(code) {
   return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/master.json':'application/json; charset=utf-8'};
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8'};
 const server = http.createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
   const host = req.headers.host || '';
@@ -154,6 +155,12 @@ const server = http.createServer(async (req,res) => {
     catch (err) {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:err.message.startsWith('나무 시세 조회 실패') ? err.message : '지수를 조회할 수 없습니다.'}));}return;
   }
   if (url.pathname === '/api/snapshot') { res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(await snapshots.get())); return; }
+  if (url.pathname === '/api/fundamentals') {
+    // fundamentals.json is made by update-fundamentals.mjs with the user's OpenDART key.
+    let data={year:null,fundamentals:{}};
+    if(mock)data=mockFundamentals(JSON.parse(await readFile(join(root,'master.json'),'utf8')));else{try{data=JSON.parse(await readFile(join(root,'fundamentals.json'),'utf8'))}catch{}}
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(data)); return;
+  }
   if (url.pathname === '/api/sectors') {
     // sectors.json is made by update-sectors.mjs with the user's key; MOCK serves fake sector names instead.
     let data={generatedAt:null,sectors:{}};
