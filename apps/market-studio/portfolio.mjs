@@ -67,6 +67,10 @@ export function isStockRow(row, heldCodes) {
   const codes = [row.iem_cd, row.tck_iem_cd].map(c => String(c || '').trim()).filter(Boolean);
   return BALANCE_CATEGORIES.has(category) || /^(국내|외화)?(ETF|ETN|ETP|ELW)$/.test(category) || codes.some(c => heldCodes.has(c));
 }
+// Cash rows (예수금, 외화예수금 …) are already counted from the balance dca and the overseas margin API.
+export const isCashRow = row => String(row.iem_mlf_nm || '').includes('예수금');
+// A product is anything in assetStatus that is neither a stock nor cash.
+export const isProductRow = (row, heldCodes) => !isStockRow(row, heldCodes) && !isCashRow(row);
 export function toProduct(row, account) {
   return {
     account,
@@ -113,7 +117,7 @@ export async function loadPortfolio(call, dailyChange) {
     try {
       const status = await pages(call, '자산현황', '/krstock/inquiry/v1/assetStatus', {act_no: acct_no, eal_aly_cd: '2', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
       const heldCodes = new Set(holdings.filter(h => h.account === account).map(h => h.code));
-      products.push(...status.rows.filter(r => !isStockRow(r, heldCodes)).map(r => toProduct(r, account)).filter(p => p.valueKRW > 0));
+      products.push(...status.rows.filter(r => isProductRow(r, heldCodes)).map(r => toProduct(r, account)).filter(p => p.valueKRW > 0));
     } catch (error) {
       notes.push(`${account} 금융상품을 조회하지 못해 총액에서 빠졌습니다(${error.message}).`);
     }

@@ -127,6 +127,18 @@ test('the stock/product rule skips balance-API categories and held codes only', 
   assert.equal(isStockRow({iem_mlf_nm: '기타', iem_cd: 'US0378331005', tck_iem_cd: 'AAPL'}, held), true);
 });
 
+test('cash rows in assetStatus (예수금, 외화예수금) are not products, so cash is counted once', async () => {
+  const {isProductRow, isCashRow} = await import('./portfolio.mjs');
+  for (const category of ['외화예수금', '예수금', '원화예수금', 'CMA예수금']) assert.equal(isCashRow({iem_mlf_nm: category}), true, category);
+  assert.equal(isProductRow({iem_mlf_nm: '외화예수금', cur_cd: 'HKD'}, new Set()), false);
+  assert.equal(isProductRow({iem_mlf_nm: '외화발행어음', iem_cd: 'N1'}, new Set()), true);
+  // The mock assetStatus also lists KRW 500,000 / USD 140,000 / HKD 9,000 cash rows; the total must not grow by them.
+  const p = await loadPortfolio(mockCall, async () => null);
+  assert.equal(p.products.length, 2);
+  assert.equal(p.totals.cashKRW, 649000);
+  assert.equal(p.totals.totalKRW, 2950000 + 24000000 + 649000);
+});
+
 test('a failed assetStatus keeps the stock portfolio and says products are missing', async () => {
   const call = async (path, input, headers) => path === '/krstock/inquiry/v1/assetStatus' ? {ok: false, status: 500, body: {rsp_cd: 'E9'}, headers: {}} : mockCall(path, input, headers);
   const p = await loadPortfolio(call, async () => null);
