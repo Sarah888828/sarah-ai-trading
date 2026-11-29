@@ -27,8 +27,8 @@
 - `.KS11`, `.KQ11`, `.SPX`는 유효하지 않은 후보였다. 나무 공식 테스트베드의 해외 지수 예시는 `.DJI`다.
 - 전체 조회는 종목별 REST 호출을 공유 큐에서 350ms 이상 간격으로 실행한다. 약 25분 이상 걸릴 수 있고 탭이 닫히거나 새로고침되면 진행 상황을 잃는다. 실패·수신 시각이 종목마다 다르다.
 - `master.json`은 2026-11-21 정적 스냅샷으로 자동 갱신되지 않는다. 공식 원본 `m_new_stock.mst`는 CP949, 237바이트 고정 레코드다. ETF·ETN은 `etfCurrent`, 주식은 `currentPrice`를 사용한다.
-- Market Studio는 DB/D1을 사용하지 않는다. 별도 `stock-trading/data/trading.db`와 `stock-trading/wrangler.toml`의 `sarah-ai-db`는 다른 프로젝트이고 자동 동기화되지 않으며, 2026-11-22 확인 시 원격 D1에 0003_kiwoom_market_data.sql이 미적용이었고 stocks와 price_history가 각각 0행이었다. 메인 프로젝트의 `buldang-parking-db`는 주차장용이다.
-- 확인 당시 상위 Git 저장소에서 `market-studio/`와 `stock-trading/` 모두 추적되지 않았다. Git remote가 있다고 해서 집 PC에 이 파일들이 있다고 가정하지 말 것.
+- Market Studio는 DB/D1을 사용하지 않는다. `legacy/python-trader/data/trading.db`와 `apps/worker/wrangler.toml`의 `sarah-ai-db`(당시 경로 `stock-trading/...`)는 Market Studio와 연결되지 않고 서로 자동 동기화되지도 않는다. 2026-11-22 확인 시 원격 D1의 stocks와 price_history가 각각 0행이었다. 당시 기록한 0003_kiwoom_market_data.sql은 이 저장소에 없다(2026-11-29 확인, `0001`·`0002`뿐). 메인 프로젝트의 `buldang-parking-db`는 주차장용이다.
+- 확인 당시 상위 Git 저장소에서 `market-studio/`와 `stock-trading/` 모두 추적되지 않았다. Git remote가 있다고 해서 집 PC에 이 파일들이 있다고 가정하지 말 것. (2026-11-29: 지금은 같은 저장소의 `apps/market-studio`, `apps/worker`, `legacy/python-trader`로 정리됐다.)
 
 ## 이어서 할 일
 
@@ -69,7 +69,7 @@
 ## 2026-11-28 키움 공식 코드 추가 확인
 
 - [키움 공식 ka20001 예제](https://github.com/Kiwoom-Securities/Kiwoom-REST-API/blob/main/examples/%EA%B5%AD%EB%82%B4%EC%A3%BC%EC%8B%9D/%EC%97%85%EC%A2%85/get_domestic_sector_price.py)는 `POST /api/dostk/sect`, `mrkt_tp=1`, `inds_cd=101`을 코스닥 종합으로 명시한다. 공식 API 목록에는 웹소켓 실시간 업종지수 `0J`가 있으나 그 채널의 `101` 구독 형식과 실제 수신값은 아직 검증하지 않았다. REST 현재가의 지연 및 체결시각도 실제 응답으로 확인하기 전에는 실시간으로 단정하지 않는다.
-- 루트 `.env`, `market-studio/.env`, `stock-trading/.env`, 현재 프로세스 환경에서 키움 이름의 비어 있지 않은 자격증명을 찾지 못했다(다른 위치·이름의 존재 여부는 판단하지 않음). 사용자에게 키움 REST API 앱키·시크릿을 채팅이 아닌 안전한 로컬 환경변수로 직접 설정하도록 안내한 뒤 시세 조회만 검증한다.
+- 루트 `.env`, `market-studio/.env`, `stock-trading/.env`(모두 당시 경로), 현재 프로세스 환경에서 키움 이름의 비어 있지 않은 자격증명을 찾지 못했다(다른 위치·이름의 존재 여부는 판단하지 않음). 사용자에게 키움 REST API 앱키·시크릿을 채팅이 아닌 안전한 로컬 환경변수로 직접 설정하도록 안내한 뒤 시세 조회만 검증한다.
 - [키움 이용안내](https://openapi.kiwoom.com/intro/serviceInfo)는 계좌 및 신청을 요구한다. 국내 실시간 지수의 비용과 개인 화면 표시 조건은 확인되지 않았으며, [모의투자 무료 안내](https://openapi.kiwoom.com/intro/mockInvestInfo)는 해당 운영 시세가 무료라는 증명이 아니다. 실제 응답·시각 검증 전 연결하지 않았으며 기존 서버를 종료하거나 재시작하지 않았다.
 
 ## 2026-11-28 키움 연결 준비

@@ -39,7 +39,7 @@ node .\start.mjs
 
 공식 공개 종목마스터의 변경을 확인하려면 이 폴더에서 `node update-master.mjs`를 실행합니다. 공식 구조체와 레코드 형식을 검사하고 기존 목록과 추가·삭제 건수만 보여주며 인증정보는 필요하지 않습니다. 적용하려면 `node update-master.mjs --apply`를 실행하고 서버와 브라우저를 다시 시작하세요. 시가총액은 마스터의 전일 값이며 생성일 표시는 갱신 시 함께 확인해야 합니다. 구조체가 변경됐거나 입력이 잘못됐을 때는 기존 파일을 보존합니다.
 
-별도 `stock-trading` 프로젝트에는 SQLite 파일 `data/trading.db`와 Cloudflare D1 `sarah-ai-db` 설정이 있으나, Market Studio와 연결되어 있지 않습니다. 2026-11-22 읽기 전용 확인 결과 원격 D1에는 0003_kiwoom_market_data.sql 마이그레이션이 미적용이며 stocks와 price_history는 각각 0행입니다. 별도 주차장 D1과 혼동하지 마세요.
+같은 저장소의 `legacy/python-trader`(SQLite `data/trading.db`)와 `apps/worker`(Cloudflare D1 `sarah-ai-db`)는 Market Studio와 연결되어 있지 않습니다. 2026-11-22 읽기 전용 확인 결과 원격 D1의 stocks와 price_history는 각각 0행이었습니다. 당시 기록한 `0003_kiwoom_market_data.sql` 마이그레이션은 이 저장소에 없습니다(마이그레이션은 `0001`, `0002`뿐). 별도 주차장 D1과 혼동하지 마세요.
 
 ## 구성
 
