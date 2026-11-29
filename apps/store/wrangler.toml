@@ -13,5 +13,5 @@ port = 8788
 binding = "DB"
 database_name = "market-studio-db"
 # Placeholder until `wrangler d1 create market-studio-db`; --local runs work with it as is.
-database_id = "00000000-0000-4000-8000-000000000023"
+database_id = "b87836b5-f98d-4f9d-b1de-a4ca2d53ad3c"
 migrations_dir = "migrations"
