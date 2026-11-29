@@ -92,3 +92,19 @@ test('every overseas market is queried once and a holding is counted once', asyn
   assert.equal(p.holdings.find(h => h.code === 'AAPL').avgPrice, 100);
   assert.equal(p.holdings.find(h => h.code === 'MSFT').avgPrice, 200);
 });
+
+test('rate-limited requests (429 / IGW42902) are retried after 1, 2, 4 seconds and then succeed', async () => {
+  const {retryRateLimited} = await import('./ratelimit.mjs');
+  const waits = [], replies = [new Response('{"rsp_cd":"IGW42902"}', {status: 429}), new Response('{"rsp_cd":"IGW42902","rsp_msg":"호출 거래건수 초과"}', {status: 500}), new Response('{"Output_0":{}}', {status: 200})];
+  let sent = 0;
+  const res = await retryRateLimited(async () => replies[sent++], async ms => { waits.push(ms); });
+  assert.equal(res.status, 200);
+  assert.deepEqual(waits, [1000, 2000]);
+  // Other errors are returned at once; after three retries the last 429 is returned to the caller.
+  sent = 0; waits.length = 0;
+  assert.equal((await retryRateLimited(async () => { sent++; return new Response('{}', {status: 500}); }, async ms => { waits.push(ms); })).status, 500);
+  assert.equal(sent, 1);
+  sent = 0;
+  assert.equal((await retryRateLimited(async () => { sent++; return new Response('', {status: 429}); }, async ms => { waits.push(ms); })).status, 429);
+  assert.deepEqual([sent, waits], [4, [1000, 2000, 4000]]);
+});
