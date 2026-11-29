@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadPortfolio, maskAccount, dayProfit, summarize } from './portfolio.mjs';
+import { loadPortfolio, maskAccount, accountLabels, toHolding, OVERSEAS, dayProfit, summarize } from './portfolio.mjs';
 import { parseKRW, shortKRW, marketBasis } from './format.mjs';
 import { mockCall } from './mock.mjs';
-import { planToTarget, compound } from './growup.mjs';
+import { planToTarget, compound, chartMaxLabel } from './growup.mjs';
 import { squarify } from './treemap.mjs';
 
 test('account numbers keep only the last 4 digits', () => {
@@ -199,4 +199,22 @@ test('a failed assetStatus keeps the stock portfolio and says products are missi
   const p = await loadPortfolio(call, async () => null);
   assert.equal(p.totals.productsKRW, 0);
   assert.match(p.notes.join(' '), /금융상품을 조회하지 못해/);
+});
+
+test('accounts whose last 4 digits collide get numbered labels, never more digits', () => {
+  assert.deepEqual(accountLabels(['11110671', '22220671', '33338212']), ['계좌 1', '계좌 2', '계좌 3']);
+  assert.deepEqual(accountLabels(['11110671', '33338212']), ['••••0671', '••••8212']);
+});
+
+test('a holding without a purchase price has no profit rate (not 0.00%)', () => {
+  const us = OVERSEAS[0];
+  const vtrs = toHolding({iem_cd: 'VTRS', cns_bse_bnc_qty: '5', fc_phs_uit_pr: '0', fc_avg_phs_pr: '0', krw_eal_amt: '70000', krw_eal_pls_amt: '70000', eal_pft_rt: '0'}, 'a', us);
+  assert.equal(vtrs.avgPrice, null);
+  assert.equal(vtrs.profitRate, null);
+  assert.equal(toHolding({iem_cd: '005930', itg_bnc_qty: '1', phs_pr: '0', eal_amt: '60000', pft_rt: '0'}, 'a').profitRate, null);
+  assert.equal(toHolding({iem_cd: '005930', itg_bnc_qty: '1', phs_pr: '50000', eal_amt: '60000', pft_rt: '20'}, 'a').profitRate, 20);
+});
+
+test('the compound chart label uses Korean units', () => {
+  assert.equal(chartMaxLabel(929120000), '최대 9억 2,912만 원');
 });

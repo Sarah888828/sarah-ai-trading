@@ -1,4 +1,5 @@
 // Grow-up calculators. Pure functions; the SVG chart is the only DOM code.
+import { shortKRW } from './format.mjs';
 
 // Grow the total assets to `target` at today's weights. Weights are over stocks + products; cash is not a
 // weight but the money available to invest. Stocks buy whole shares (rounded down), products take the exact amount.
@@ -37,6 +38,8 @@ export function compound({start, annualRate, monthly, years}) {
   return rows;
 }
 
+export const chartMaxLabel = max => `최대 ${shortKRW(max)}`;
+
 export function lineChart(rows) {
   const w = 640, h = 220, pad = 36, max = Math.max(...rows.map(r => r.value), 1);
   const x = i => pad + i * (w - pad * 2) / Math.max(1, rows.length - 1), y = v => h - pad + (pad * 2 - h) * v / max;
@@ -49,7 +52,7 @@ export function lineChart(rows) {
   add('line', {x1: pad, y1: h - pad, x2: w - pad, y2: h - pad, stroke: '#dfe4ea'});
   add('path', {d: path('paid'), fill: 'none', stroke: '#9aa5b3', 'stroke-width': 2, 'stroke-dasharray': '5 4'});
   add('path', {d: path('value'), fill: 'none', stroke: '#2563eb', 'stroke-width': 2.5});
-  add('text', {x: pad, y: 18, 'font-size': 11, fill: '#6e7787'}, `최대 ${Math.round(max / 1e4).toLocaleString('ko-KR')}만원`);
+  add('text', {x: pad, y: 18, 'font-size': 11, fill: '#6e7787'}, chartMaxLabel(max));
   add('text', {x: pad, y: h - 12, 'font-size': 11, fill: '#6e7787'}, '0년');
   add('text', {x: w - pad, y: h - 12, 'font-size': 11, fill: '#6e7787', 'text-anchor': 'end'}, `${rows.at(-1).year}년`);
   return svg;

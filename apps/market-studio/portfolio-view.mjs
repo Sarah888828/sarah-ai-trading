@@ -96,7 +96,9 @@ async function load() {
 function render() {
   const t = data.totals;
   $('pfBody').hidden = false;
-  $('pfStatus').textContent = `계좌 ${data.accounts.join(', ')}, ${new Date(data.receivedAt).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})} 조회. 조회 전용입니다.${data.notes.length ? ' ' + data.notes.join(' ') : ''}`;
+  // Numbered labels mean the masks collided, so only the count is shown up top.
+  const accountText = data.accounts.some(a => a.startsWith('계좌')) ? `계좌 ${data.accounts.length}개` : `계좌 ${data.accounts.join(', ')}`;
+  $('pfStatus').textContent = `${accountText}, ${new Date(data.receivedAt).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'})} 조회. 조회 전용입니다.${data.notes.length ? ' ' + data.notes.join(' ') : ''}`;
   const basis = marketBasis(data.receivedAt, [...new Set(data.holdings.filter(h => h.change !== null).map(h => h.market))]);
   const share = n => t.totalKRW > 0 ? n / t.totalKRW * 100 : null;
   $('pfCards').replaceChildren(
@@ -120,7 +122,7 @@ function render() {
     nameCell(row, h.name, h.market === 'KR' ? h.code : `${h.market} ${h.code}`);
     cell(row, shortKRW(h.valueKRW), '', won(h.valueKRW));
     cell2(row, shortKRW(h.dayProfitKRW, true), signedPct(h.change), tone(h.change), won(h.dayProfitKRW));
-    cell2(row, shortKRW(h.profitKRW, true), signedPct(h.profitRate), tone(h.profitKRW), won(h.profitKRW));
+    cell2(row, shortKRW(h.profitKRW, true), signedPct(h.profitRate), tone(h.profitKRW), h.avgPrice > 0 ? won(h.profitKRW) : '매입가 없음');
     cell(row, h.weight === null ? 'N/A' : `${h.weight.toFixed(1)}%`, 'wcol');
     cell(row, num(h.qty, 6), 'detail');
     cell(row, `${num(h.avgPrice)} ${h.currency}`, 'detail');
