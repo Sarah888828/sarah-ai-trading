@@ -92,7 +92,8 @@ async function marketIndex(symbol) {
   const price=number(q.ovrs_prpr),previous=number(q.prdy_clpr);
   const names={'.DJI':'다우존스 산업지수',SPX:'S&P500',KOSPI:'한국코스피지수'};
   if(String(q.iem_cd||'').trim()!==symbol||String(q.iem_nm||'').trim()!==names[symbol]||price===null||price<=0||previous===null||previous<=0)throw new Error('유효한 지수 데이터가 없습니다.');
-  return {symbol,name:String(q.iem_nm),price,change:(price-previous)/previous*100,queryDate:String(q.qry_date||''),queryTime:String(q.qry_time||''),bars,receivedAt:new Date().toISOString()};
+  // tradeDate: the last period bar's date (the day the price belongs to); qry_date only when bars are missing.
+  return {symbol,name:String(q.iem_nm),price,change:(price-previous)/previous*100,tradeDate:bars.at(-1)?.date||date(q.qry_date)||null,queryDate:String(q.qry_date||''),queryTime:String(q.qry_time||''),bars,receivedAt:new Date().toISOString()};
 }
 async function market(code) {
   const kind=(await instruments).get(code),isFund=kind==='ETF'||kind==='ETN';
@@ -103,7 +104,7 @@ async function market(code) {
   const price = number(quote.stck_prpr), previousClose = number(isFund?quote.prdy_clpr:quote.stck_prdy_clpr);
   const change = price !== null && previousClose !== null && previousClose > 0 ? (price - previousClose) / previousClose * 100 : null;
   if (price === null || price <= 0 || change === null || !bars.length) { const sample=daily.find(x=>x.bsop_date) || {}; const checks=['stck_oprc','stck_hgpr','stck_lwpr','stck_clpr'].map(k=>`${k}:${number(sample[k])!==null && number(sample[k])>0}`); throw new Error(`유효한 현재가 또는 일봉이 없습니다. (현재가:${price !== null && price > 0}, 등락률:${change !== null}, 일봉:${bars.length}/${daily.length}, 날짜형식:${String(sample.bsop_date||'').replace(/[0-9]/g,'9').slice(0,30)}, 수치:${checks.join('|')})`); }
-  return {code, name:String(quote.iem_nm || ''), price, change, volume:number(quote.acml_vol), bars, receivedAt:new Date().toISOString()};
+  return {code, name:String(quote.iem_nm || ''), price, change, volume:number(quote.acml_vol), bars, tradeDate:bars.at(-1).date, receivedAt:new Date().toISOString()};
 }
 // One all-stock collection step: quote + 100 daily bars → metrics, saved to today's snapshot.
 async function snap(code) {
@@ -113,7 +114,7 @@ async function snap(code) {
   return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8'};
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
 const server = http.createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
   const host = req.headers.host || '';

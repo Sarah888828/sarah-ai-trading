@@ -53,3 +53,32 @@ export function marketBasis(receivedAt, markets) {
     : parts.map(p => p.live ? `${p.label} 장중 ${p.time}` : `${p.label} ${p.date} 종가`).join(', ') + ' 기준';
   return parts.some(p => !p.live && p.closedToday) ? `${text}(마지막 거래일)` : text;
 }
+
+// "20261127" → "11/27"; anything else → null.
+export const monthDay = ymd => /^\d{8}$/.test(String(ymd)) ? `${+ymd.slice(4, 6)}/${+ymd.slice(6)}` : null;
+// Basis of a quote from the response's own trade date (일봉 마지막 bsop_date, 지수 일자), not the receive time:
+// "11/27 종가", or "11/30 장중" when that date is the market's today and the session was open at receivedAt.
+export function tradeBasis(tradeDate, receivedAt, market = 'KR') {
+  const day = monthDay(tradeDate);
+  if (!day) return '기준일 미상';
+  const [, tz, open, close] = MARKETS[market];
+  const c = clock(new Date(receivedAt), tz), local = `${c.y}${String(c.m).padStart(2, '0')}${String(c.d).padStart(2, '0')}`;
+  const live = tradeDate === local && c.day >= 1 && c.day <= 5 && c.minutes >= open && c.minutes < close;
+  return `${day} ${live ? '장중' : '종가'}`;
+}
+// Receive time as a secondary note: "11/29 15:51".
+export function receivedLabel(iso) {
+  const c = clock(new Date(iso), 'Asia/Seoul');
+  return `${c.m}/${c.d} ${String(Math.floor(c.minutes / 60)).padStart(2, '0')}:${String(c.minutes % 60).padStart(2, '0')}`;
+}
+
+// Market cap in 억원 → "1,154조", "4.5조", "5,480억".
+export function capLabel(eok) {
+  if (eok === null || eok === undefined || !Number.isFinite(eok)) return 'N/A';
+  if (eok < 1e4) return `${Math.round(eok).toLocaleString('ko-KR')}억`;
+  const jo = eok / 1e4;
+  return `${jo < 10 ? (Math.round(jo * 10) / 10).toLocaleString('ko-KR') : Math.round(jo).toLocaleString('ko-KR')}조`;
+}
+
+// Second line of every USD/KRW card: the rate 내 자산 converted with, so the two sources are never mixed up.
+export const portfolioFxNote = fx => fx ? `내 자산 환산은 ${fx.rate.toLocaleString('ko-KR', {maximumFractionDigits: 1})}원(나무 잔고 기준환율)` : '내 자산 환산은 나무 잔고 기준환율을 씁니다(내 자산 탭을 열면 표시)';

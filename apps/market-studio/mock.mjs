@@ -77,8 +77,8 @@ export function mockCall(path, input = {}, headers = {}) {
   return {ok: false, status: 404, body: {rsp_cd: 'MOCK404', rsp_msg: '모의 응답이 없는 경로입니다.'}, headers: {}};
 }
 
-// Fake sector names for MOCK=1 (the real sectors.json comes from update-sectors.mjs).
-export const mockSectors = codes => ({generatedAt: null, source: 'MOCK', sectors: Object.fromEntries(codes.map(code => [code, `모의업종 ${hash(code) % 12 + 1}`]))});
+// Fake sector names for MOCK=1, with the market prefix real names carry (the real sectors.json comes from update-sectors.mjs).
+export const mockSectors = codes => ({generatedAt: null, source: 'MOCK', sectors: Object.fromEntries(codes.map(code => [code, `${Math.floor(hash(code) / 12) % 2 ? '코스피' : '코스닥'} 모의업종 ${hash(code) % 12 + 1}`]))});
 
 // Fake OpenDART accounts for MOCK=1: about 1 in 10 has no data and 1 in 7 is loss-making, to exercise N/A paths.
 // Amounts are scaled to the master market cap (억원) so PER/PBR land in a plausible range.
