@@ -135,12 +135,12 @@ test('overseas average price uses fc_phs_uit_pr, falls back to fc_avg_phs_pr, el
   assert.equal(toHolding({phs_pr: '50000'}, '').avgPrice, 50000); // domestic unchanged
 });
 
-test('every overseas market is queried once and a holding is counted once', async () => {
+test('only the overseas markets in assetStatus are queried, once each, and a holding is counted once', async () => {
   const calls = [];
   const call = async (path, input, headers) => { calls.push({path, input}); return mockCall(path, input, headers); };
   const p = await loadPortfolio(call, async () => null);
   const asked = calls.filter(c => c.path === '/gbstock/inquiry/v1/balance').map(c => `${c.input.fc_sec_trd_nat_cd}:${c.input.cur_cd}`);
-  assert.deepEqual(asked, ['200:USD', '070:JPY', '120:HKD', '160:CNY', '170:CNY']);
+  assert.deepEqual(asked, ['200:USD', '120:HKD']); // the mock assetStatus has USD and HKD rows only
   // The mock answers every country with all rows; each code must still appear once, under its own market.
   const overseas = p.holdings.filter(h => h.market !== 'KR').map(h => `${h.market}:${h.code}:${h.currency}`).sort();
   assert.deepEqual(overseas, ['HK:00700:HKD', 'US:AAPL:USD', 'US:MSFT:USD']);
@@ -209,9 +209,12 @@ test('cash rows in assetStatus (예수금, 외화예수금) are not products, so
   assert.equal(p.totals.totalKRW, 2950000 + 24000000 + 649000);
 });
 
-test('a failed assetStatus keeps the stock portfolio and says products are missing', async () => {
-  const call = async (path, input, headers) => path === '/krstock/inquiry/v1/assetStatus' ? {ok: false, status: 500, body: {rsp_cd: 'E9'}, headers: {}} : mockCall(path, input, headers);
+test('a failed assetStatus keeps the stock portfolio, says products are missing, and asks every market', async () => {
+  const calls = [];
+  const call = async (path, input, headers) => { calls.push(path); return path === '/krstock/inquiry/v1/assetStatus' ? {ok: false, status: 500, body: {rsp_cd: 'E9'}, headers: {}} : mockCall(path, input, headers); };
   const p = await loadPortfolio(call, async () => null);
+  assert.equal(calls.filter(c => c === '/gbstock/inquiry/v1/balance').length, 5);
+  assert.equal(calls.filter(c => c === '/gbstock/inquiry/v1/margin').length, 1);
   assert.equal(p.totals.productsKRW, 0);
   assert.match(p.notes.join(' '), /금융상품을 조회하지 못해/);
 });
@@ -232,4 +235,46 @@ test('a holding without a purchase price has no profit rate (not 0.00%)', () => 
 
 test('the compound chart label uses Korean units', () => {
   assert.equal(chartMaxLabel(929120000), '최대 9억 2,912만 원');
+});
+
+test('an account with an empty assetStatus gets no other call', async () => {
+  const calls = [];
+  const call = async (path, input, headers) => {
+    calls.push(`${path}:${input.act_no || ''}`);
+    if (path === '/n2/acctinfo') return {ok: true, status: 200, body: {Output_0: [{acct_no: '99999990001', acct_type: '01'}, {acct_no: '99999990002', acct_type: '01'}]}, headers: {}};
+    if (input.act_no === '99999990002') return {ok: true, status: 200, body: path.endsWith('assetStatus') ? {Output_0: {}, Output_1: []} : {}, headers: {}};
+    return mockCall(path, input, headers);
+  };
+  const p = await loadPortfolio(call, async () => null);
+  assert.deepEqual(calls.filter(c => c.endsWith(':99999990002')), ['/krstock/inquiry/v1/assetStatus:99999990002']);
+  assert.deepEqual(p.accounts, ['••••0001', '••••0002']);
+  assert.equal(p.totals.totalKRW, 2950000 + 24000000 + 649000); // the same as the one-account mock
+});
+
+test('overseas markets come from foreign assetStatus rows; no basis means every market', async () => {
+  const {overseasMarkets} = await import('./portfolio.mjs');
+  const nations = rows => overseasMarkets(rows)?.map(m => m.nation) ?? 'all';
+  assert.deepEqual(nations([{iem_mlf_nm: '주식', cur_cd: ''}, {iem_mlf_nm: '예수금', cur_cd: 'KRW'}]), []);
+  assert.deepEqual(nations([{iem_mlf_nm: '외화예수금', cur_cd: 'USD'}]), ['200']);
+  assert.deepEqual(nations([{iem_mlf_nm: '외화주식', cur_cd: 'CNY'}]), ['160', '170']);
+  assert.equal(nations([{iem_mlf_nm: '외화주식', cur_cd: 'EUR'}]), 'all'); // a currency we cannot map
+  assert.equal(nations([{iem_mlf_nm: '외화주식', cur_cd: ''}]), 'all'); // foreign without a currency
+  // Domestic only: no overseas balance and no margin call.
+  const calls = [];
+  const call = async (path, input, headers) => { calls.push(path); return path.endsWith('assetStatus') ? {ok: true, status: 200, body: {Output_0: {dca: '1'}, Output_1: [{iem_mlf_nm: '예수금', cur_cd: 'KRW', eal_amt: '1'}]}, headers: {}} : mockCall(path, input, headers); };
+  await loadPortfolio(call, async () => null);
+  assert.ok(!calls.some(c => c.startsWith('/gbstock/inquiry')));
+});
+
+test('the portfolio result is kept 30 seconds, and 다시 조회 (fresh) asks again', async () => {
+  const {cacheFor} = await import('./portfolio.mjs');
+  let clock = 0, loads = 0, fail = false;
+  const cached = cacheFor(30000, async () => { if (fail) throw new Error('x'); return ++loads; }, () => clock);
+  assert.equal(await cached(), 1);
+  clock = 29999; assert.equal(await cached(), 1);
+  assert.equal(await cached(true), 2);
+  clock = 60000; assert.equal(await cached(), 3);
+  fail = true; await assert.rejects(cached(true)); fail = false;
+  assert.equal(await cached(), 3); // a failure does not replace the kept result
+  cached.clear(); assert.equal(await cached(), 4);
 });

@@ -71,13 +71,13 @@ function part(label, n, share, note) {
   return el;
 }
 
-async function load() {
+async function load(fresh = false) {
   if (loading) return;
   loading = true;
   $('pfStatus').textContent = '나무 PLUG에서 잔고를 조회하는 중…';
   $('pfRefresh').disabled = true;
   try {
-    const res = await fetch('/api/portfolio', {cache: 'no-store'});
+    const res = await fetch('/api/portfolio' + (fresh ? '?fresh=1' : ''), {cache: 'no-store'});
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || `잔고 조회 실패 (HTTP ${res.status})`);
     data = body;
@@ -240,7 +240,7 @@ function planCompound(event) {
 function onTab() {
   if (location.hash === '#portfolio') { if (!data) load(); else drawHeat(); }
 }
-$('pfRefresh').onclick = load;
+$('pfRefresh').onclick = () => load(true);
 $('goalForm').onsubmit = planGoal;
 $('goalTarget').oninput = goalHint;
 $('goalPresets').onclick = event => {

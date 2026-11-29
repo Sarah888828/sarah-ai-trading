@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { getCompanyFilings } from './openproxy.mjs';
 import { createKiwoomClient } from './kiwoom.mjs';
-import { loadPortfolio } from './portfolio.mjs';
+import { loadPortfolio, cacheFor } from './portfolio.mjs';
 import { retryRateLimited, createPacer } from './ratelimit.mjs';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { mockCall, mockSectors, mockFundamentals } from './mock.mjs';
@@ -61,6 +61,7 @@ async function query(path, input) {
   return result.Output_0;
 }
 const configured = () => mock || Boolean(appKey && appSecret);
+const portfolio = cacheFor(30000, () => loadPortfolio(call, holdingChange));
 async function holdingChange(h) {
   if (h.market === 'KR') return (await instruments).has(h.code) ? (await quoteOnly(h.code)).change : null;
   if (h.market !== 'US') return null; // only US quotes are verified via /gbstock/quote/v1/current; other markets show N/A
@@ -126,7 +127,7 @@ const server = http.createServer(async (req,res) => {
     try {
       const data=JSON.parse(body);
       if (typeof data.key !== 'string' || typeof data.secret !== 'string' || !data.key.trim() || !data.secret.trim()) throw new Error('invalid');
-      appKey=data.key.trim(); appSecret=data.secret.trim(); token=null; expiresAt=0;
+      appKey=data.key.trim(); appSecret=data.secret.trim(); token=null; expiresAt=0; portfolio.clear();
       res.writeHead(204); res.end();
     } catch { res.writeHead(400); res.end(); }
     return;
@@ -135,7 +136,7 @@ const server = http.createServer(async (req,res) => {
   if (url.pathname === '/api/status') { res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({configured:configured(), mock, kiwoom:kiwoomReady})); return; }
   if (url.pathname === '/api/portfolio') {
     if(!configured()){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'나무 PLUG 키 설정이 필요합니다. 대시보드 탭에서 연결하거나 .env로 서버를 시작하세요.'}));return;}
-    try{const data=await loadPortfolio(call,holdingChange);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({...data,mock}));}
+    try{const data=await portfolio(url.searchParams.has('fresh'));res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({...data,mock}));}
     catch(err){res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:/조회|계좌|API 키|인증/.test(err.message)?err.message:'잔고를 조회할 수 없습니다.'}));}return;
   }
   if (url.pathname === '/api/disclosures') {
