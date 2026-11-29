@@ -14,3 +14,23 @@ export async function retryRateLimited(send, wait = sleep) {
   }
   return send();
 }
+// One request at a time, at least `gap` ms apart (350ms keeps under 나무's 5 per second). Requests a person made go
+// before background ones (the market tab's all-stock collection), so a balance lookup does not wait behind it.
+export function createPacer(gap = 350, wait = sleep, now = () => Date.now()) {
+  const queues = [[], []]; // [person, background]
+  let running = false, nextAt = 0;
+  async function drain() {
+    running = true;
+    for (let job; (job = queues[0].shift() || queues[1].shift());) {
+      const ms = nextAt - now();
+      if (ms > 0) await wait(ms);
+      nextAt = now() + gap;
+      await Promise.resolve().then(job.fn).then(job.resolve, job.reject);
+    }
+    running = false;
+  }
+  return (fn, background = false) => new Promise((resolve, reject) => {
+    queues[background ? 1 : 0].push({fn, resolve, reject});
+    if (!running) drain();
+  });
+}

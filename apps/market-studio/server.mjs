@@ -5,14 +5,16 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { getCompanyFilings } from './openproxy.mjs';
 import { createKiwoomClient } from './kiwoom.mjs';
-import { loadPortfolio } from './portfolio.mjs';
-import { retryRateLimited } from './ratelimit.mjs';
+import { loadPortfolio, cacheFor } from './portfolio.mjs';
+import { retryRateLimited, createPacer } from './ratelimit.mjs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { mockCall, mockSectors, mockFundamentals } from './mock.mjs';
 import { stockMetrics } from './metrics.mjs';
 import { createSnapshotStore, kstDate } from './snapshot.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
 // MOCK_DELAY_MS delays each fake 나무 request, like the real network (a /api/snap makes two requests).
 const mock=process.env.MOCK==='1', mockDelay=Number(process.env.MOCK_DELAY_MS)||0, port=Number(process.env.PORT||8766);
+const kiwoomReady=Boolean(process.env.KIWOOM_APP_KEY&&process.env.KIWOOM_APP_SECRET);
 const kiwoomQuote=createKiwoomClient({key:process.env.KIWOOM_APP_KEY,secret:process.env.KIWOOM_APP_SECRET});
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -23,11 +25,9 @@ let appKey = process.env.NHPLUG_APP_KEY;
 let appSecret = process.env.NHPLUG_APP_SECRET;
 const base = 'https://api.nhplug.com:8443';
 let token, expiresAt = 0, pending;
-let requestQueue=Promise.resolve(), nextRequestAt=0;
-function pacedRequest(fn) {
-  const run=requestQueue.then(async()=>{const wait=Math.max(0,nextRequestAt-Date.now());if(wait)await new Promise(resolve=>setTimeout(resolve,wait));nextRequestAt=Date.now()+350;return fn()});
-  requestQueue=run.catch(()=>{});return run;
-}
+const pacedRequest=createPacer();
+// true inside a /api/snap (all-stock collection) request, so its 나무 calls wait behind the ones a person made.
+const collecting=new AsyncLocalStorage();
 
 async function getToken() {
   if (token && Date.now() < expiresAt - 60000) return token;
@@ -49,7 +49,7 @@ async function getToken() {
 async function call(path, input, headers = {}, retry = true) {
   if (mock) { if (mockDelay) await new Promise(resolve=>setTimeout(resolve,mockDelay)); return mockCall(path, input, headers); }
   const accessToken = await getToken();
-  const res = await retryRateLimited(()=>pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`, ...headers}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)})));
+  const res = await retryRateLimited(()=>pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`, ...headers}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)}), collecting.getStore()===true));
   if (res.status === 401 && retry) { token = null; return call(path, input, headers, false); }
   const body = await res.json().catch(()=>({}));
   return {ok:res.ok, status:res.status, body, headers:{cts:res.headers.get('cts'), cts_flag:res.headers.get('cts_flag')}};
@@ -61,6 +61,7 @@ async function query(path, input) {
   return result.Output_0;
 }
 const configured = () => mock || Boolean(appKey && appSecret);
+const portfolio = cacheFor(30000, () => loadPortfolio(call, holdingChange));
 async function holdingChange(h) {
   if (h.market === 'KR') return (await instruments).has(h.code) ? (await quoteOnly(h.code)).change : null;
   if (h.market !== 'US') return null; // only US quotes are verified via /gbstock/quote/v1/current; other markets show N/A
@@ -108,7 +109,7 @@ async function market(code) {
 }
 // One all-stock collection step: quote + 100 daily bars → metrics, saved to today's snapshot.
 async function snap(code) {
-  const m=await market(code);
+  const m=await collecting.run(true,()=>market(code));
   const entry={...stockMetrics(m.bars,m,kstDate()),receivedAt:m.receivedAt};
   await snapshots.put(code,entry);
   return entry;
@@ -126,16 +127,16 @@ const server = http.createServer(async (req,res) => {
     try {
       const data=JSON.parse(body);
       if (typeof data.key !== 'string' || typeof data.secret !== 'string' || !data.key.trim() || !data.secret.trim()) throw new Error('invalid');
-      appKey=data.key.trim(); appSecret=data.secret.trim(); token=null; expiresAt=0;
+      appKey=data.key.trim(); appSecret=data.secret.trim(); token=null; expiresAt=0; portfolio.clear();
       res.writeHead(204); res.end();
     } catch { res.writeHead(400); res.end(); }
     return;
   }
   if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
-  if (url.pathname === '/api/status') { res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({configured:configured(), mock})); return; }
+  if (url.pathname === '/api/status') { res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({configured:configured(), mock, kiwoom:kiwoomReady})); return; }
   if (url.pathname === '/api/portfolio') {
     if(!configured()){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'나무 PLUG 키 설정이 필요합니다. 대시보드 탭에서 연결하거나 .env로 서버를 시작하세요.'}));return;}
-    try{const data=await loadPortfolio(call,holdingChange);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({...data,mock}));}
+    try{const data=await portfolio(url.searchParams.has('fresh'));res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({...data,mock}));}
     catch(err){res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:/조회|계좌|API 키|인증/.test(err.message)?err.message:'잔고를 조회할 수 없습니다.'}));}return;
   }
   if (url.pathname === '/api/disclosures') {
@@ -146,6 +147,7 @@ const server = http.createServer(async (req,res) => {
     catch{res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'OpenProxy 공시 조회에 실패했습니다. 키와 서비스 상태를 확인하세요.'}));}return;
   }
   if (url.pathname === '/api/kosdaq') {
+    if(!kiwoomReady){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'키움 API 키 설정이 필요합니다.'}));return;}
     try { const data=await kiwoomQuote();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
     catch(err) {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:err.message}));}return;
   }

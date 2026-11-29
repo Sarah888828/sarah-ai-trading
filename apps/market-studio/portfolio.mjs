@@ -40,6 +40,19 @@ export const OVERSEAS = [
   {nation: '200', market: 'US', currency: 'USD'}, {nation: '070', market: 'JP', currency: 'JPY'}, {nation: '120', market: 'HK', currency: 'HKD'},
   {nation: '160', market: 'SH', currency: 'CNY'}, {nation: '170', market: 'SZ', currency: 'CNY'},
 ];
+// Overseas markets to query, from the foreign rows of assetStatus (외화주식, 외화예수금, 외화발행어음 …) by cur_cd.
+// null means no basis (a foreign row without a currency we know), so every market is queried as before.
+export function overseasMarkets(rows) {
+  const currencies = new Set();
+  for (const row of rows) {
+    const currency = String(row.cur_cd || '').trim();
+    if (currency && currency !== 'KRW') currencies.add(currency);
+    else if (String(row.iem_mlf_nm || '').trim().startsWith('외화')) return null;
+  }
+  if ([...currencies].some(c => !OVERSEAS.some(m => m.currency === c))) return null;
+  return OVERSEAS.filter(m => currencies.has(m.currency));
+}
+const blank = v => v === null || v === undefined || (typeof v === 'object' ? !Object.keys(v).length : !String(v).trim());
 const positive = value => { const n = number(value); return n > 0 ? n : null; };
 
 // market: 'KR' for domestic rows, otherwise one of OVERSEAS.
@@ -124,23 +137,31 @@ export async function loadPortfolio(call, dailyChange) {
   const labels = accountLabels(accounts.map(a => a.acct_no));
   for (const [index, {acct_no}] of accounts.entries()) {
     const account = labels[index];
+    // assetStatus first: it lists every asset, so an empty account needs no other call and the foreign rows say
+    // which overseas markets to ask. Without it (failed), every call is made as before.
+    let status = null;
+    try {
+      status = await pages(call, '자산현황', '/krstock/inquiry/v1/assetStatus', {act_no: acct_no, eal_aly_cd: '2', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
+    } catch (error) {
+      notes.push(`${account} 금융상품을 조회하지 못해 총액에서 빠졌습니다(${error.message}).`);
+    }
+    if (status && blank(status.summary) && !status.rows.length) continue;
+    const markets = status ? overseasMarkets(status.rows) : null;
     const kr = await pages(call, '국내 잔고', '/krstock/inquiry/v1/balance', {act_no: acct_no, bnc_bse_cd: '5', ltg_aot_dit_cd: '9', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
     if (!kr.summary) throw failure('국내 잔고', {status: 200, body: kr.body});
     holdings.push(...kr.rows.map(r => toHolding(r, account)));
     cash.push({account, currency: 'KRW', amount: number(kr.summary.dca), amountKRW: number(kr.summary.dca)});
-    for (const market of OVERSEAS) {
+    for (const market of markets ?? OVERSEAS) {
       const res = await pages(call, '해외 잔고', '/gbstock/inquiry/v1/balance', {act_no: acct_no, qut_iqr_dit_cd: '9', fc_sec_trd_nat_cd: market.nation, cur_cd: market.currency, xns_dit_cd: '0'});
       // Keep only rows of the requested country so a response listing every market cannot be counted five times.
       holdings.push(...res.rows.filter(r => !r.fc_sec_trd_nat_cd || String(r.fc_sec_trd_nat_cd).trim() === market.nation).map(r => toHolding(r, account, market)));
     }
     // Non-stock products (발행어음, 외화발행어음, funds, RP, bonds, ELS …) only appear in assetStatus.
-    try {
-      const status = await pages(call, '자산현황', '/krstock/inquiry/v1/assetStatus', {act_no: acct_no, eal_aly_cd: '2', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
+    if (status) {
       const heldCodes = new Set(holdings.filter(h => h.account === account).map(h => h.code));
       products.push(...status.rows.filter(r => isProductRow(r, heldCodes)).map(r => toProduct(r, account)).filter(p => p.valueKRW > 0));
-    } catch (error) {
-      notes.push(`${account} 금융상품을 조회하지 못해 총액에서 빠졌습니다(${error.message}).`);
     }
+    if (markets && !markets.length) continue; // no foreign row, so no foreign cash to ask margin for
     const margin = await call('/gbstock/inquiry/v1/margin', {act_no: acct_no});
     if (!margin.ok) throw failure('해외 예수금', margin);
     for (const row of Array.isArray(margin.body.Output_0) ? margin.body.Output_0 : []) {
@@ -157,4 +178,17 @@ export async function loadPortfolio(call, dailyChange) {
     try { h.change = await dailyChange(h); } catch { h.change = null; }
   }
   return {accounts: labels, holdings: held, products, cash, totals: summarize(held, cash, products), notes, receivedAt: new Date().toISOString()};
+}
+
+// Keeps the last successful result for ttl ms; load(true) (the 다시 조회 button) asks again. Failures are not kept.
+export function cacheFor(ttl, load, now = () => Date.now()) {
+  let kept = null;
+  const cached = async (fresh = false) => {
+    if (!fresh && kept && now() - kept.at < ttl) return kept.value;
+    const value = await load();
+    kept = {at: now(), value};
+    return value;
+  };
+  cached.clear = () => { kept = null; };
+  return cached;
 }
