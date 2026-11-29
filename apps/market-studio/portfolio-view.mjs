@@ -109,8 +109,13 @@ function render() {
   $('pfParts').replaceChildren(
     part('주식', t.stocksKRW, share(t.stocksKRW), `${data.holdings.length}종목`),
     part('금융상품', t.productsKRW, share(t.productsKRW), `${data.products.length}건, 오늘 손익 제외`),
-    part('예수금', t.cashKRW, share(t.cashKRW), data.cash.filter(c => c.amount).map(c => c.currency === 'KRW' ? `원화 ${num(c.amount, 0)}` : `${c.currency} ${num(c.amount)}`).join(', ') || '없음'),
+    part('예수금', t.cashKRW, share(t.cashKRW), data.cash.filter(c => c.amount).map(c => c.currency === 'KRW' ? `원화 ${num(c.amount, 0)}` : `${c.currency} ${num(c.amount)}${c.rate ? `(환율 ${num(c.rate, 1)})` : ''}`).join(', ') || '없음'),
   );
+  $('pfParts').lastChild.lastChild.title = '외화 예수금은 나무 해외 예수금 응답의 기준환율(sby_bse_xcg_rt)로 원화 환산합니다. 해외 주식 평가금액은 나무가 준 원화 금액을 그대로 씁니다.';
+  // The dashboard and market FX cards show this rate next to the quote-field rate, so both sources are named.
+  const usd = data.cash.find(c => c.currency === 'USD' && c.rate);
+  window.msPortfolioFx = usd ? {rate: usd.rate, receivedAt: data.receivedAt} : null;
+  dispatchEvent(new Event('ms-portfolio-fx'));
   const multi = data.accounts.length > 1 ? ' multi' : '';
   const detail = $('pfDetail').getAttribute('aria-pressed') === 'true' ? ' show-detail' : '';
   const table = document.createElement('table');

@@ -1,6 +1,7 @@
 // "시장" tab: index cards, all-stock collection (resumes from today's snapshot), sector heatmap and rankings.
 import { renderGroupedTreemap, pct } from './treemap.mjs';
-import { heatmapGroups, sectorRanking, topMovers, volumeSurge } from './market-stats.mjs';
+import { heatmapGroups, sectorRanking, topMovers, volumeSurge, tradeDates } from './market-stats.mjs';
+import { tradeBasis, receivedLabel, monthDay, portfolioFxNote } from './format.mjs';
 
 const $ = id => document.getElementById(id);
 const tone = n => n > 0 ? 'up' : n < 0 ? 'down' : '';
@@ -23,27 +24,33 @@ function sparkline(bars) {
 function card(title, tag) {
   const el = document.createElement('article');
   el.className = 'card market';
-  el.innerHTML = '<div class="market-head"><span></span><span class="tag"></span></div><div class="market-val">조회 중…</div><div class="muted"></div><div class="spark-box"></div>';
+  el.innerHTML = '<div class="market-head"><span></span><span class="tag"></span></div><div class="market-val">조회 중…</div><div class="muted"></div><div class="muted basis"></div><div class="spark-box"></div>';
   el.querySelector('span').textContent = title;
   el.querySelector('.tag').textContent = tag;
   $('mkCards').appendChild(el);
   return el;
 }
+// Unavailable cards stay small and grey with a one-line reason.
+function unavailable(el, value, reason) {
+  el.classList.add('na');
+  el.querySelector('.market-val').textContent = value;
+  el.querySelector('.muted').textContent = reason;
+}
 async function loadCards() {
   $('mkCards').replaceChildren();
-  for (const [symbol, title] of [['KOSPI', '코스피'], ['SPX', 'S&P 500'], ['.DJI', '다우존스']]) {
+  for (const [symbol, title, market] of [['KOSPI', '코스피', 'KR'], ['SPX', 'S&P 500', 'US'], ['.DJI', '다우존스', 'US']]) {
     const el = card(title, symbol);
     try {
       const res = await fetch('/api/index?symbol=' + encodeURIComponent(symbol), {cache: 'no-store'}), d = await res.json();
       if (!res.ok) throw new Error(d.error || '조회 실패');
       el.querySelector('.market-val').textContent = d.price.toLocaleString('ko-KR', {maximumFractionDigits: 2});
-      el.querySelector('.muted').textContent = `전일 대비 ${pct(d.change)} · 30일 ${d.bars.length ? d.bars[0].date.slice(4) + '~' + d.bars.at(-1).date.slice(4) : '기간 시세 없음'}`;
+      el.querySelector('.muted').textContent = `전일 대비 ${pct(d.change)}`;
       el.querySelector('.muted').className = 'muted ' + tone(d.change);
+      el.querySelector('.basis').textContent = `${tradeBasis(d.tradeDate, d.receivedAt, market)} 기준, 수신 ${receivedLabel(d.receivedAt)}`;
       const spark = sparkline(d.bars);
-      if (spark) el.querySelector('.spark-box').appendChild(spark);
+      if (spark) { el.querySelector('.spark-box').appendChild(spark); el.querySelector('.spark-box').title = `최근 ${d.bars.length}거래일 ${monthDay(d.bars[0].date)}~${monthDay(d.bars.at(-1).date)}`; }
     } catch (error) {
-      el.querySelector('.market-val').textContent = '조회 실패';
-      el.querySelector('.muted').textContent = error.message;
+      unavailable(el, '조회 실패', error.message);
     }
   }
   const kosdaq = card('코스닥', '키움');
@@ -51,24 +58,26 @@ async function loadCards() {
     const res = await fetch('/api/kosdaq', {cache: 'no-store'}), d = await res.json();
     if (!res.ok) throw new Error(d.error);
     kosdaq.querySelector('.market-val').textContent = d.price.toLocaleString('ko-KR', {maximumFractionDigits: 2});
-    kosdaq.querySelector('.muted').textContent = `${pct(d.change)} · 시세 시각·실시간 미검증 · 기간 시세 미제공`;
+    kosdaq.querySelector('.muted').textContent = `전일 대비 ${pct(d.change)}`;
+    kosdaq.querySelector('.muted').className = 'muted ' + tone(d.change);
+    kosdaq.querySelector('.basis').textContent = `기준일 미상(키움 응답에 시각 없음), 수신 ${receivedLabel(d.receivedAt)}`;
   } catch (error) {
-    kosdaq.querySelector('.market-val').textContent = '조회 불가';
-    kosdaq.querySelector('.muted').textContent = `${error.message || '키움 연결 실패'} · 나무는 코스닥 지수 미제공`;
+    unavailable(kosdaq, '조회 불가', '키움 키가 없거나 조회 실패, 나무는 코스닥 지수 미제공');
+    kosdaq.title = error.message || '';
   }
   const fx = card('USD / KRW', 'FX');
+  const fxNote = () => { fx.querySelector('.basis').textContent = portfolioFxNote(window.msPortfolioFx); };
   try {
     const res = await fetch('/api/fx', {cache: 'no-store'}), d = await res.json();
     if (!res.ok) throw new Error(d.error);
     fx.querySelector('.market-val').textContent = d.rate.toLocaleString('ko-KR', {maximumFractionDigits: 2});
-    fx.querySelector('.muted').textContent = 'AAPL 시세의 환율 필드 · 전일 대비·30일 추이 미제공(나무 환율 코드 미확인)';
+    fx.querySelector('.muted').textContent = `AAPL 시세의 환율 필드, 수신 ${receivedLabel(d.receivedAt)}`;
+    fxNote();
+    addEventListener('ms-portfolio-fx', fxNote);
   } catch (error) {
-    fx.querySelector('.market-val').textContent = '조회 실패';
-    fx.querySelector('.muted').textContent = error.message || '환율 없음';
+    unavailable(fx, '조회 실패', error.message || '환율 없음');
   }
-  const macro = card('원자재 · 금리', '거시');
-  macro.querySelector('.market-val').textContent = '미제공';
-  macro.querySelector('.muted').textContent = '나무 PLUG 명세에 원자재·금리 코드가 없어 연결하지 않았습니다.';
+  unavailable(card('원자재 · 금리', '거시'), '미제공', '나무 PLUG에 원자재·금리 시세가 없습니다');
 }
 
 function table(rows, columns) {
@@ -80,7 +89,7 @@ function table(rows, columns) {
   const body = el.createTBody();
   for (const row of rows) {
     const tr = document.createElement('tr');
-    for (const [, value, cls] of columns) { const td = document.createElement('td'); td.textContent = value(row); if (cls) td.className = cls(row); tr.appendChild(td); }
+    for (const [, value, cls] of columns) { const td = document.createElement('td'), v = value(row); td.append(v); if (cls) td.className = cls(row); tr.appendChild(td); }
     body.appendChild(tr);
   }
   if (!rows.length) { const tr = body.insertRow(), td = tr.insertCell(); td.colSpan = columns.length; td.textContent = '수집된 데이터가 없습니다.'; }
@@ -88,25 +97,54 @@ function table(rows, columns) {
 }
 const nameCol = ['종목', r => `${r.name} (${r.code})`];
 const changeCol = ['당일', r => pct(r.change), r => tone(r.change)];
+// "코스피 전기·전자" → a small 코스피 badge and the industry name.
+function sectorName(r) {
+  const m = r.sector.match(/^(코스피|코스닥)\s+(.+)$/), box = document.createElement('span');
+  if (m) { const b = document.createElement('i'); b.className = 'mk-badge'; b.textContent = m[1]; box.append(b, m[2]); } else box.textContent = r.sector;
+  return box;
+}
+let sectorsOpen = false;
+const SECTOR_EDGE = 10;
+
+// "11/27 종가 기준" from the entries' own trade dates; the receive time is only the clock of collection.
+function basisText() {
+  const {main, other, missing} = tradeDates(state.entries);
+  if (!main && !missing) return '아직 수집한 종목이 없습니다';
+  const parts = [main ? `${tradeBasis(main, new Date().toISOString())} 기준` : '기준 거래일 미기록'];
+  if (other) parts.push(`다른 거래일 ${other.toLocaleString('ko-KR')}개`);
+  if (missing) parts.push(`기준일 미기록 ${missing.toLocaleString('ko-KR')}개(이전 버전 수집분, 다시 수집하면 표시)`);
+  return parts.join(', ');
+}
 
 function render() {
   const {list, entries, sectors} = state;
+  $('mkBasis').textContent = basisText();
   if ($('mkHeat').clientWidth) {
-    renderGroupedTreemap($('mkHeat'), heatmapGroups(list, entries, sectors).map(g => ({...g, items: g.items.map(i => ({...i, title: `${i.name} ${i.code} · ${entries[i.code] ? `${pct(i.change)} · 수신 ${new Date(entries[i.code].receivedAt).toLocaleTimeString('ko-KR')}` : state.failures[i.code] ? '실패: ' + state.failures[i.code] : '미수집'}`, onClick: () => { window.select?.({name: i.name, code: i.code, short: i.name.slice(0, 2)}); location.hash = 'chart'; }}))})));
+    renderGroupedTreemap($('mkHeat'), heatmapGroups(list, entries, sectors).map(g => ({...g, items: g.items.map(i => ({...i, title: `${i.name} ${i.code}\n${entries[i.code] ? `${pct(i.change)} (${tradeBasis(entries[i.code].tradeDate, entries[i.code].receivedAt)})` : state.failures[i.code] ? '실패: ' + state.failures[i.code] : '미수집'}`, onClick: () => { window.select?.({name: i.name, code: i.code, short: i.name.slice(0, 2)}); location.hash = 'chart'; }}))})));
   }
   const {gainers, losers} = topMovers(list, entries);
   $('mkGainers').replaceChildren(table(gainers, [nameCol, changeCol]));
   $('mkLosers').replaceChildren(table(losers, [nameCol, changeCol]));
   $('mkVolume').replaceChildren(table(volumeSurge(list, entries), [nameCol, ['거래량 배수', r => r.volumeRatio.toFixed(1) + '배'], changeCol]));
-  $('mkSectors').replaceChildren(table(sectorRanking(list, entries, sectors), [['업종', r => r.sector], ['시총가중 등락률', r => pct(r.change), r => tone(r.change)], ['상승/하락', r => `${r.up}/${r.down}`], ['수집', r => `${r.collected}/${r.total}`]]));
+  const ranking = sectorRanking(list, entries, sectors), long = ranking.length > SECTOR_EDGE * 2;
+  const shown = long && !sectorsOpen ? [...ranking.slice(0, SECTOR_EDGE), null, ...ranking.slice(-SECTOR_EDGE)] : ranking;
+  const el = table(shown.filter(Boolean), [['업종', sectorName], ['시총가중 등락률', r => pct(r.change), r => tone(r.change)], ['상승/하락', r => `${r.up}/${r.down}`], ['수집', r => `${r.collected}/${r.total}`]]);
+  if (long && !sectorsOpen) { const gap = el.tBodies[0].insertRow(SECTOR_EDGE), td = gap.insertCell(); td.colSpan = 4; td.className = 'gap'; td.textContent = `중간 ${ranking.length - SECTOR_EDGE * 2}개 업종 생략`; }
+  const more = $('mkSectorMore');
+  more.hidden = !long;
+  more.textContent = sectorsOpen ? '상위·하위 10개만 보기' : `${ranking.length}개 업종 모두 보기`;
+  more.setAttribute('aria-expanded', String(sectorsOpen));
+  $('mkSectors').replaceChildren(el);
 }
+$('mkSectorMore').onclick = () => { sectorsOpen = !sectorsOpen; render(); };
 
 async function collect(fresh) {
   const generation = ++state.generation, label = $('mkProgress');
   $('mkRestart').disabled = false;
   label.textContent = '종목마스터와 오늘 스냅샷을 불러오는 중';
   try {
-    const [master, snapshot, sectors] = await Promise.all(['/master.json', '/api/snapshot', '/api/sectors'].map(u => fetch(u, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(); return r.json(); })));
+    const [master, snapshot, sectors, meta] = await Promise.all(['/master.json', '/api/snapshot', '/api/sectors', '/master-meta.json'].map(u => fetch(u, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error(); return r.json(); })));
+    state.masterAt = meta.generatedAt;
     state.list = master.sort((a, b) => b.cap - a.cap);
     state.entries = fresh ? {} : snapshot.entries;
     state.sectors = sectors.sectors || {};
@@ -114,12 +152,13 @@ async function collect(fresh) {
     state.snapshotDate = snapshot.date;
   } catch { label.textContent = '종목마스터 또는 스냅샷을 불러오지 못했습니다'; return; }
   state.failures = {};
-  $('mkSectorNote').textContent = state.sectorsAt ? `업종: sectors.json (${state.sectorsAt.slice(0, 10)} 생성, 나무 현재가 응답의 업종명)` : Object.keys(state.sectors).length ? '업종: 모의 업종명(MOCK)' : '업종 파일(sectors.json)이 없어 주식은 "업종 미분류"로 묶습니다. README의 update-sectors.mjs 안내를 보세요.';
+  $('mkSectorNote').textContent = state.sectorsAt ? `업종은 나무 현재가 응답의 업종명(${state.sectorsAt.slice(0, 10)} 생성), 면적은 종목마스터 시가총액(${state.masterAt || '생성일 미기록'} 생성, 전일 값)입니다.` : Object.keys(state.sectors).length ? `업종은 모의 업종명(MOCK), 면적은 종목마스터 시가총액(${state.masterAt || '생성일 미기록'} 생성, 전일 값)입니다.` : '업종 파일(sectors.json)이 없어 주식은 "업종 미분류"로 묶습니다. README의 update-sectors.mjs 안내를 보세요.';
   const resumed = Object.keys(state.entries).length, todo = state.list.filter(s => !state.entries[s.code]);
   let done = 0, failed = 0, last = Date.now();
   const recent = [Date.now()]; // finish times of the last 20 stocks, for the measured pace
-  const pace = () => recent.length > 1 ? ` · 종목당 ${((recent.at(-1) - recent[0]) / (recent.length - 1) / 1000).toFixed(1)}초(최근 ${recent.length - 1}개)` : '';
-  const progress = () => { label.textContent = `${state.snapshotDate} 스냅샷 · 이어받음 ${resumed} · 이번 수집 ${done}/${todo.length} · 실패 ${failed}${done === todo.length ? ' · 완료' : pace()}`; };
+  const pace = () => recent.length > 1 ? `, 종목당 ${((recent.at(-1) - recent[0]) / (recent.length - 1) / 1000).toFixed(1)}초(최근 ${recent.length - 1}개)` : '';
+  // The snapshot file name stays YYYYMMDD of the collection day; the screen leads with the trade date (mkBasis).
+  const progress = () => { label.textContent = `수집 ${Object.keys(state.entries).length.toLocaleString('ko-KR')}/${state.list.length.toLocaleString('ko-KR')}종목 (이어받음 ${resumed}, 이번 ${done}/${todo.length}, 실패 ${failed})${done === todo.length ? ', 완료' : pace()}`; label.title = `저장 파일 data/snapshot-${state.snapshotDate}.json (수집한 날)`; if (done % 50 === 0 || done === todo.length) $('mkBasis').textContent = basisText(); };
   progress(); render();
   for (const stock of todo) {
     if (generation !== state.generation) return;

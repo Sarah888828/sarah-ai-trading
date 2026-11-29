@@ -21,8 +21,11 @@ export function rsi(closes, period = 14) {
 }
 
 // bars: ascending [{date, close, high, volume}]; quote: {price, change, volume}; today: YYYYMMDD (KST).
+// tradeDate is the last daily bar's date: the day the quote belongs to (on a weekend, Friday's close).
 export function stockMetrics(bars, quote, today) {
-  const past = bars.filter(b => b.date < today); // a bar dated today would double-count the live quote
+  const tradeDate = bars.filter(b => b.date <= today).at(-1)?.date ?? null;
+  // The quote is the trade date's price, so that day's bar would be counted twice (also on a closed day).
+  const past = bars.filter(b => b.date < (tradeDate ?? today));
   const closes = [...past.map(b => b.close), quote.price];
   const back = n => closes.length > n ? closes[closes.length - 1 - n] : null;
   const vols = past.slice(-20).map(b => b.volume).filter(v => v > 0);
@@ -44,5 +47,6 @@ export function stockMetrics(bars, quote, today) {
     fromHigh100: percent(quote.price, high100),
     newHigh100: past.length >= 99 && quote.price > previousHigh,
     barDays: closes.length,
+    tradeDate,
   };
 }

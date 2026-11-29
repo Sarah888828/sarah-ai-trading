@@ -32,4 +32,6 @@ console.log(JSON.stringify({source:base+'.mst',records:result.length,previous:ol
 if(process.argv.includes('--apply')){
   const temp=join(root,`master.${process.pid}.tmp`);
   try{await writeFile(temp,JSON.stringify(result),'utf8');await rename(temp,destination);}catch(error){await unlink(temp).catch(()=>{});throw error;}
+  // The screen shows this date as the market-cap basis.
+  await writeFile(join(root,'master-meta.json'),JSON.stringify({generatedAt:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date()),note:'cap은 이 날 공식 종목마스터의 전일 시가총액(억원). update-master.mjs --apply가 갱신합니다.'}),'utf8');
 }

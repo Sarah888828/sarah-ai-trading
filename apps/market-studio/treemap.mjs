@@ -42,7 +42,7 @@ export function changeColor(change) {
 }
 // Near-neutral tiles are too light for white text (WCAG); they get dark ink instead.
 const lightTile = change => !(Math.abs(change) >= 1.2);
-export const pct = n => n === null || n === undefined || !Number.isFinite(n) ? 'N/A' : `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
+export const pct = (n, digits = 2) => n === null || n === undefined || !Number.isFinite(n) ? 'N/A' : `${n > 0 ? '+' : ''}${n.toFixed(digits)}%`;
 
 // items: [{value, label, change, title, onClick}]; draws absolutely positioned buttons inside `el`.
 export function renderTreemap(el, items) {
@@ -79,7 +79,9 @@ function drawTiles(el, tiles) {
     if (lightTile(t.item.change)) tile.classList.add('tm-light');
     tile.title = t.item.title || t.item.label;
     tile.setAttribute('aria-label', `${t.item.label} ${pct(t.item.change)}`);
-    if (t.w > 44 && t.h > 30) {
+    // Small tiles stay unlabelled (the tooltip and aria-label carry the name); only roomy tiles get name + %.
+    if (t.w >= 64 && t.h >= 36) {
+      if (t.w >= 130 && t.h >= 80) tile.classList.add('tm-big');
       const name = document.createElement('span');
       name.textContent = t.item.label;
       const value = document.createElement('strong');

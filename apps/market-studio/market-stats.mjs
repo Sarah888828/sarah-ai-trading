@@ -41,3 +41,16 @@ export function topMovers(list, entries, n = 20) {
 export function volumeSurge(list, entries, n = 20) {
   return collected(list, entries).filter(r => Number.isFinite(r.volumeRatio) && r.volume > 0).sort((a, b) => b.volumeRatio - a.volumeRatio).slice(0, n);
 }
+
+// Trade dates of the collected entries: the most common one, how many differ, how many predate the tradeDate field.
+export function tradeDates(entries) {
+  const count = new Map();
+  let missing = 0;
+  for (const e of Object.values(entries)) {
+    if (!e.tradeDate) { missing++; continue; }
+    count.set(e.tradeDate, (count.get(e.tradeDate) || 0) + 1);
+  }
+  const [main = null, mainCount = 0] = [...count].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0] || [];
+  const total = [...count.values()].reduce((s, n) => s + n, 0);
+  return {main, other: total - mainCount, missing};
+}
