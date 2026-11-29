@@ -11,9 +11,16 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { mockCall, mockSectors, mockFundamentals } from './mock.mjs';
 import { stockMetrics } from './metrics.mjs';
 import { createSnapshotStore, kstDate } from './snapshot.mjs';
+import { accessAllowed, ownOrigin } from './access.mjs';
+import { createStoreClient, createBatcher, quoteRow, portfolioPayload } from './store.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
 // MOCK_DELAY_MS delays each fake 나무 request, like the real network (a /api/snap makes two requests).
 const mock=process.env.MOCK==='1', mockDelay=Number(process.env.MOCK_DELAY_MS)||0, port=Number(process.env.PORT||8766);
+// Tailscale: TS_HOSTNAME is this PC's ts.net name, TS_ALLOWED_LOGIN the one Tailscale login let in through it (access.mjs).
+const access={port,tsHost:process.env.TS_HOSTNAME||'',allowedLogin:process.env.TS_ALLOWED_LOGIN||''};
+// History store (apps/store): off unless STORE_URL and STORE_TOKEN are set.
+const store=createStoreClient({url:process.env.STORE_URL,token:process.env.STORE_TOKEN,mock});
+const quoteBatch=store&&createBatcher(rows=>store.rows('/v1/quotes',rows));
 const kiwoomReady=Boolean(process.env.KIWOOM_APP_KEY&&process.env.KIWOOM_APP_SECRET);
 const kiwoomQuote=createKiwoomClient({key:process.env.KIWOOM_APP_KEY,secret:process.env.KIWOOM_APP_SECRET});
 
@@ -61,7 +68,8 @@ async function query(path, input) {
   return result.Output_0;
 }
 const configured = () => mock || Boolean(appKey && appSecret);
-const portfolio = cacheFor(30000, () => loadPortfolio(call, holdingChange));
+// A fresh balance also updates today's row in the store (not awaited; a failure only changes the status line).
+const portfolio = cacheFor(30000, async () => { const data=await loadPortfolio(call, holdingChange); store?.portfolio(portfolioPayload(data, kstDate())); return data; });
 async function holdingChange(h) {
   if (h.market === 'KR') return (await instruments).has(h.code) ? (await quoteOnly(h.code)).change : null;
   if (h.market !== 'US') return null; // only US quotes are verified via /gbstock/quote/v1/current; other markets show N/A
@@ -112,17 +120,18 @@ async function snap(code) {
   const m=await collecting.run(true,()=>market(code));
   const entry={...stockMetrics(m.bars,m,kstDate()),receivedAt:m.receivedAt};
   await snapshots.put(code,entry);
+  const row=quoteBatch&&quoteRow(code,entry); if(row)quoteBatch.add(row);
   return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
 const server = http.createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
   const host = req.headers.host || '';
-  if ((host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) || req.headers['sec-fetch-site'] === 'cross-site') { res.writeHead(403); res.end(); return; }
+  if (!accessAllowed(req.headers, access) || req.headers['sec-fetch-site'] === 'cross-site') { res.writeHead(403); res.end(); return; }
   const url = new URL(req.url, `http://127.0.0.1:${port}`);
   if (url.pathname === '/api/setup' && req.method === 'POST') {
-    if (req.headers.origin !== `http://${host}` || req.headers['content-type'] !== 'application/json') { res.writeHead(403); res.end(); return; }
+    if (req.headers.origin !== ownOrigin(host, access.tsHost) || req.headers['content-type'] !== 'application/json') { res.writeHead(403); res.end(); return; }
     let body = ''; for await (const part of req) { body += part; if (body.length > 4096) { res.writeHead(413); res.end(); return; } }
     try {
       const data=JSON.parse(body);
@@ -159,6 +168,15 @@ const server = http.createServer(async (req,res) => {
     const symbol=url.searchParams.get('symbol')||'.DJI';if(!['.DJI','SPX','KOSPI'].includes(symbol)){res.writeHead(400);res.end();return;}
     try { const data=await marketIndex(symbol);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
     catch (err) {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:err.message.startsWith('나무 시세 조회 실패') ? err.message : '지수를 조회할 수 없습니다.'}));}return;
+  }
+  if (url.pathname === '/api/history') {
+    // Daily totals from the store, fetched here so the token never reaches the browser.
+    const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
+    if(!store){send(200,{configured:false,rows:[]});return;}
+    const days=Math.min(365,Math.max(7,Number(url.searchParams.get('days'))||90));
+    try{const data=await store.read(`/v1/portfolio/history?days=${days}`);send(200,{configured:true,rows:data.rows,lastWrite:store.status.lastWrite});}
+    catch(err){send(502,{configured:true,error:err.name==='TimeoutError'?'저장소가 응답하지 않습니다.':`저장소를 읽지 못했습니다 (${err.message}).`,lastWrite:store.status.lastWrite});}
+    return;
   }
   if (url.pathname === '/api/snapshot') { res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'}); res.end(JSON.stringify(await snapshots.get())); return; }
   if (url.pathname === '/api/fundamentals') {

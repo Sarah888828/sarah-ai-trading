@@ -5,6 +5,7 @@ import { readFile, writeFile, rename, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { retryRateLimited } from './ratelimit.mjs';
+import { sendFromScript } from './store.mjs';
 
 const key = process.env.NHPLUG_APP_KEY, secret = process.env.NHPLUG_APP_SECRET;
 if (!key || !secret) {
@@ -38,3 +39,5 @@ try {
   await rename(temp, target);
 } catch (error) { await unlink(temp).catch(() => {}); throw error; }
 console.log(JSON.stringify({stocks: stocks.length, withSector: Object.keys(sectors).length, failed}));
+// Also into the history store when STORE_URL and STORE_TOKEN are set (codes and sector names only).
+await sendFromScript('/v1/sectors', Object.entries(sectors).map(([code, sector]) => ({code, sector})));
