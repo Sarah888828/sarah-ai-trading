@@ -39,6 +39,7 @@ export async function handleApiTradesPost(request, env, ctx) {
     ]);
     return json({ accepted: true });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    console.error('Trade write failed:', e);
+    return json({ error: 'Trade write failed' }, 500);
   }
 }

@@ -42,7 +42,8 @@ export async function handleApiPositionsPost(request, env, ctx) {
     ]);
     return json({ accepted: true });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    console.error('Position write failed:', e);
+    return json({ error: 'Position write failed' }, 500);
   }
 }
 
@@ -53,6 +54,7 @@ export async function handleApiPositionsDelete(request, env, ctx) {
     await env.DB.prepare('DELETE FROM positions WHERE stock_code = ?').bind(code).run();
     return json({ accepted: true });
   } catch (e) {
-    return json({ error: e.message }, 500);
+    console.error('Position delete failed:', e);
+    return json({ error: 'Position delete failed' }, 500);
   }
 }

@@ -14,8 +14,5 @@ database_name = "sarah-ai-db"
 database_id = "2a801b87-8c95-4ea0-8bf0-337f17bd5ed3"
 migrations_dir = "migrations"
 
-[triggers]
-crons = ["0 3 * * *"]
-
 [vars]
 ENVIRONMENT = "production"

@@ -1,7 +1,5 @@
-// ═══════════════════════════════════════════════════════════════════
-// Workers Free 플랜 백테스팅 (CPU Time < 1ms)
-// 12개 전략, 30개 데이터 포인트로 골든크로스/데드크로스 발생
-// ═══════════════════════════════════════════════════════════════════
+// 샘플 백테스트: 내장 30개 봉에 모든 전략이 같은 파라미터로 돌아 결과가 같다. 실제 백테스트는 미구현.
+const SAMPLE_NOTE = '샘플·미구현: 내장 30개 봉 샘플 데이터에 모든 전략을 같은 파라미터로 실행한 결과입니다. 실제 시장 데이터 백테스트가 아닙니다.';
 
 const STRATEGIES = [
   { name: '골든크로스 + RSI + 볼린저밴드', category: 'General' },
@@ -157,7 +155,7 @@ export async function handleApiBacktestRun(request, env, ctx) {
   // 전략별 파라미터 전달
   const stratConfig = { position_size: 0.3, max_positions: 3, stop_loss: -0.03, take_profit: 0.06 };
   const result = runSimpleBacktest(SAMPLE_DATA, stratConfig);
-  return json(result);
+  return json({ sample: true, note: SAMPLE_NOTE, ...result });
 }
 
 export async function handleApiBacktestRunAll(request, env, ctx) {
@@ -166,7 +164,7 @@ export async function handleApiBacktestRunAll(request, env, ctx) {
     const r = runSimpleBacktest(SAMPLE_DATA, stratConfig);
     return { name: s.name, category: s.category, result: r };
   });
-  return json({ results });
+  return json({ sample: true, note: SAMPLE_NOTE, results });
 }
 
 export async function handleApiBacktestStrategies(request, env, ctx) {
