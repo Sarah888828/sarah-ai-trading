@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { getCompanyFilings } from './openproxy.mjs';
 import { createKiwoomClient } from './kiwoom.mjs';
+import { loadPortfolio } from './portfolio.mjs';
+import { mockCall } from './mock.mjs';
+// MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
+const mock=process.env.MOCK==='1', port=Number(process.env.PORT||8766);
 const kiwoomQuote=createKiwoomClient({key:process.env.KIWOOM_APP_KEY,secret:process.env.KIWOOM_APP_SECRET});
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -36,14 +40,24 @@ async function getToken() {
   try { return await pending; } finally { pending = null; }
 }
 
-async function query(path, input, retry = true) {
+async function call(path, input, headers = {}, retry = true) {
+  if (mock) return mockCall(path, input, headers);
   const accessToken = await getToken();
-  const res = await pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)}));
-  if (res.status === 401 && retry) { token = null; return query(path, input, false); }
-  const result = await res.json();
+  const res = await pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`, ...headers}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)}));
+  if (res.status === 401 && retry) { token = null; return call(path, input, headers, false); }
+  const body = await res.json().catch(()=>({}));
+  return {ok:res.ok, status:res.status, body, headers:{cts:res.headers.get('cts'), cts_flag:res.headers.get('cts_flag')}};
+}
+async function query(path, input) {
+  const {ok, status, body:result} = await call(path, input);
   const code=String(result.rsp_cd||'').replace(/[^A-Za-z0-9_.-]/g,'').slice(0,40);
-  if (!res.ok || !result.Output_0) throw new Error(`나무 시세 조회 실패 (HTTP ${res.status}${code ? `, 응답코드 ${code}` : ''}).`);
+  if (!ok || !result.Output_0) throw new Error(`나무 시세 조회 실패 (HTTP ${status}${code ? `, 응답코드 ${code}` : ''}).`);
   return result.Output_0;
+}
+const configured = () => mock || Boolean(appKey && appSecret);
+async function holdingChange(h) {
+  if (h.market === 'KR') return (await instruments).has(h.code) ? (await quoteOnly(h.code)).change : null;
+  return number((await query('/gbstock/quote/v1/current', {iem_cd:h.code})).pctchng);
 }
 const number = value => { if (value === null || value === undefined || String(value).trim() === '') return null; const n=Number(String(value).replaceAll(',','')); return Number.isFinite(n) ? n : null; };
 const date = value => { const s=String(value||'').trim(); if(/^\d{8}$/.test(s))return s; const m=s.match(/^(\d{2})\/(\d{2})\/(\d{2})$/); if(!m)return ''; const year=Number(m[1]); return `${year<=69?'20':'19'}${m[1]}${m[2]}${m[3]}`; };
@@ -81,12 +95,13 @@ async function market(code) {
   if (price === null || price <= 0 || change === null || !bars.length) { const sample=daily.find(x=>x.bsop_date) || {}; const checks=['stck_oprc','stck_hgpr','stck_lwpr','stck_clpr'].map(k=>`${k}:${number(sample[k])!==null && number(sample[k])>0}`); throw new Error(`유효한 현재가 또는 일봉이 없습니다. (현재가:${price !== null && price > 0}, 등락률:${change !== null}, 일봉:${bars.length}/${daily.length}, 날짜형식:${String(sample.bsop_date||'').replace(/[0-9]/g,'9').slice(0,30)}, 수치:${checks.join('|')})`); }
   return {code, name:String(quote.iem_nm || ''), price, change, bars, receivedAt:new Date().toISOString()};
 }
-const types = {'/':'text/html; charset=utf-8','/app.js':'text/javascript; charset=utf-8','/master.json':'application/json; charset=utf-8'};
+const js='text/javascript; charset=utf-8';
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/treemap.mjs':js,'/master.json':'application/json; charset=utf-8'};
 const server = http.createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
   const host = req.headers.host || '';
-  if (!/^(127\.0\.0\.1|localhost):8766$/.test(host) || req.headers['sec-fetch-site'] === 'cross-site') { res.writeHead(403); res.end(); return; }
-  const url = new URL(req.url, 'http://127.0.0.1:8766');
+  if ((host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) || req.headers['sec-fetch-site'] === 'cross-site') { res.writeHead(403); res.end(); return; }
+  const url = new URL(req.url, `http://127.0.0.1:${port}`);
   if (url.pathname === '/api/setup' && req.method === 'POST') {
     if (req.headers.origin !== `http://${host}` || req.headers['content-type'] !== 'application/json') { res.writeHead(403); res.end(); return; }
     let body = ''; for await (const part of req) { body += part; if (body.length > 4096) { res.writeHead(413); res.end(); return; } }
@@ -99,7 +114,12 @@ const server = http.createServer(async (req,res) => {
     return;
   }
   if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
-  if (url.pathname === '/api/status') { res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({configured:Boolean(appKey && appSecret)})); return; }
+  if (url.pathname === '/api/status') { res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({configured:configured(), mock})); return; }
+  if (url.pathname === '/api/portfolio') {
+    if(!configured()){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'나무 PLUG 키 설정이 필요합니다. 대시보드 탭에서 연결하거나 .env로 서버를 시작하세요.'}));return;}
+    try{const data=await loadPortfolio(call,holdingChange);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({...data,mock}));}
+    catch(err){res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:/조회|계좌|API 키|인증/.test(err.message)?err.message:'잔고를 조회할 수 없습니다.'}));}return;
+  }
   if (url.pathname === '/api/disclosures') {
     const code=url.searchParams.get('code')||'';
     if(!/^[0-9A-Z]{6}$/.test(code) || !(await instruments).has(code)){res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'종목마스터의 유효한 코드를 입력하세요.'}));return;}
@@ -131,4 +151,4 @@ const server = http.createServer(async (req,res) => {
   catch { res.writeHead(500); res.end(); }
 });
 server.on('error',()=>{ try { writeFileSync(join(root,'.startup-status.json'),JSON.stringify({stage:'server_listen_failed',updatedAt:new Date().toISOString()})); } catch {} });
-server.listen(8766,'127.0.0.1',()=>{ try { writeFileSync(join(root,'.startup-status.json'),JSON.stringify({stage:'server_listening',updatedAt:new Date().toISOString()})); } catch {} console.log('Market Studio: http://127.0.0.1:8766/'); });
+server.listen(port,'127.0.0.1',()=>{ try { writeFileSync(join(root,'.startup-status.json'),JSON.stringify({stage:'server_listening',updatedAt:new Date().toISOString()})); } catch {} console.log(`Market Studio${mock?' (MOCK: 모의 데이터)':''}: http://127.0.0.1:${port}/`); });

@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { loadPortfolio, maskAccount } from './portfolio.mjs';
+import { mockCall } from './mock.mjs';
+import { planToTarget, compound } from './growup.mjs';
+import { squarify } from './treemap.mjs';
+
+test('account numbers keep only the last 4 digits', () => {
+  assert.equal(maskAccount('99999990001'), '••••0001');
+  assert.equal(maskAccount('123'), '••••');
+  assert.equal(maskAccount(undefined), '••••');
+});
+
+test('balance responses become one KRW portfolio without leaking the account number', async () => {
+  const calls = [];
+  const call = async (path, input, headers) => { calls.push({path, input, headers}); return mockCall(path, input, headers); };
+  const p = await loadPortfolio(call, async h => h.code === '005930' ? 1.5 : null);
+  // Only the live account (acct_type 01) is queried; the mock-trading 03 account is skipped.
+  assert.deepEqual(p.accounts, ['••••0001']);
+  assert.ok(calls.filter(c => c.input.act_no).every(c => c.input.act_no === '99999990001'));
+  // Domestic balance follows the cts continuation header to the second page.
+  const kr = calls.filter(c => c.path === '/krstock/inquiry/v1/balance');
+  assert.equal(kr.length, 2);
+  assert.deepEqual(kr[1].headers, {cts: 'MOCKPAGE2', cts_flag: 'Y'});
+  assert.equal(p.holdings.length, 6);
+  assert.equal(p.totals.stocksKRW, 1800000 + 308000 + 266000);
+  // KRW cash comes from the domestic dca; the margin KRW row is not counted twice. USD 100 × 1400.
+  assert.equal(p.totals.cashKRW, 500000 + 140000);
+  assert.equal(p.totals.totalKRW, p.totals.stocksKRW + p.totals.cashKRW);
+  assert.equal(p.totals.profitKRW, 100000 - 30000 + 30000 + 0 + 28000 - 14000);
+  const aapl = p.holdings.find(h => h.code === 'AAPL');
+  assert.equal(aapl.priceKRW, 154000);
+  assert.equal(aapl.currency, 'USD');
+  assert.equal(p.holdings.find(h => h.code === '005930').change, 1.5);
+  assert.equal(p.holdings.find(h => h.code === '000660').change, null);
+  assert.ok(Math.abs(p.holdings.reduce((s, h) => s + h.weight, 0) - 100) < 1e-9);
+  assert.ok(!JSON.stringify(p).includes('99999990001'));
+});
+
+test('upstream errors are reported without digits that could be an account number', async () => {
+  const call = async (path, input, headers) => path === '/krstock/inquiry/v1/balance' ? {ok: false, status: 500, body: {rsp_cd: 'E1', rsp_msg: '계좌 99999990001 오류'}, headers: {}} : mockCall(path, input, headers);
+  await assert.rejects(loadPortfolio(call, async () => null), e => e.message.includes('국내 잔고') && !e.message.includes('99999990001'));
+  const none = async () => ({ok: true, status: 200, body: {Output_0: [{acct_no: '99999990003', acct_type: '03'}]}, headers: {}});
+  await assert.rejects(loadPortfolio(none, async () => null), /운영 계좌가 없습니다/);
+});
+
+test('grow-up to a target keeps weights and buys whole shares', () => {
+  const plan = planToTarget([{name: 'A', valueKRW: 600, priceKRW: 100}, {name: 'B', valueKRW: 400, priceKRW: 300}], 2000);
+  assert.deepEqual(plan.rows.map(r => r.shares), [6, 1]); // A goal 1200 → +600; B goal 800 → +400 → 1 share
+  assert.equal(plan.budget, 1000);
+  assert.equal(plan.spent, 900);
+  assert.equal(plan.left, 100);
+  assert.match(planToTarget([{valueKRW: 600, priceKRW: 100}], 500).error, /커야/);
+});
+
+test('compound growth matches the closed form', () => {
+  const rows = compound({start: 1000000, annualRate: 12, monthly: 0, years: 2});
+  assert.equal(rows.length, 3);
+  assert.ok(Math.abs(rows[2].value - 1000000 * 1.12 ** 2) < 1e-6);
+  const saving = compound({start: 0, annualRate: 0, monthly: 100, years: 1});
+  assert.equal(saving[1].value, 1200);
+  assert.equal(saving[1].paid, 1200);
+});
+
+test('treemap tiles fill the area in proportion to value', () => {
+  const tiles = squarify([{value: 6}, {value: 3}, {value: 1}, {value: 0}], 0, 0, 200, 100);
+  assert.equal(tiles.length, 3);
+  assert.ok(Math.abs(tiles.reduce((s, t) => s + t.w * t.h, 0) - 20000) < 1e-6);
+  for (const t of tiles) assert.ok(Math.abs(t.w * t.h - t.item.value * 2000) < 1e-6);
+  assert.deepEqual(squarify([], 0, 0, 10, 10), []);
+});
