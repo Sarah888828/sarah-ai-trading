@@ -5,7 +5,7 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "node --test apps/market-studio/kiwoom.test.mjs apps/worker/test/auth.test.js"
+    "test": "node --test apps/market-studio/kiwoom.test.mjs apps/market-studio/portfolio.test.mjs apps/worker/test/auth.test.js"
   },
   "repository": {
     "type": "git",

@@ -1,0 +1,61 @@
+// Fake 나무 PLUG responses for MOCK=1 and tests. Field names follow the official spec; every value is fake.
+const hash = text => [...String(text)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+function random(key) {
+  let x = hash(key) || 1;
+  return () => (x = (Math.imul(x, 1103515245) + 12345) >>> 0) / 2 ** 32;
+}
+const ok = (body, headers = {}) => ({ok: true, status: 200, body: {rsp_cd: '00000', rsp_msg: '모의 응답입니다.', ...body}, headers});
+const yymmdd = d => d.toISOString().slice(2, 10).replaceAll('-', '/');
+
+// 100 weekday bars ending on `today`, deterministic per code; the quote uses the last two closes.
+export function mockBars(code, today = new Date()) {
+  const next = random(code), bars = [];
+  let close = Math.round(2000 + next() * 98000), day = new Date(today);
+  while (bars.length < 100) {
+    if (day.getUTCDay() % 6) {
+      const open = close, move = (next() - 0.5) * 0.08;
+      close = Math.max(100, Math.round(open * (1 + move)));
+      bars.push({bsop_date: yymmdd(day), stck_oprc: String(open), stck_hgpr: String(Math.max(open, close) + 50), stck_lwpr: String(Math.min(open, close) - 50), stck_clpr: String(close), acml_vol: String(Math.round(10000 + next() * 990000))});
+    }
+    day.setUTCDate(day.getUTCDate() - 1);
+  }
+  return bars; // newest first, like currentDaily
+}
+
+const domesticHoldings = [
+  {iem_cd: '005930', iem_nm: '[모의] 삼성전자', itg_bnc_qty: '10.000000', phs_pr: '50000', now_pr: '60000', eal_amt: '600000', eal_pls_amt: '100000', pft_rt: '20.000000000'},
+  {iem_cd: '000660', iem_nm: '[모의] SK하이닉스', itg_bnc_qty: '3.000000', phs_pr: '100000', now_pr: '90000', eal_amt: '270000', eal_pls_amt: '-30000', pft_rt: '-10.000000000'},
+  {iem_cd: '035420', iem_nm: '[모의] NAVER', itg_bnc_qty: '2.000000', phs_pr: '150000', now_pr: '165000', eal_amt: '330000', eal_pls_amt: '30000', pft_rt: '10.000000000'},
+  {iem_cd: '069500', iem_nm: '[모의] KODEX 200', itg_bnc_qty: '20.000000', phs_pr: '30000', now_pr: '30000', eal_amt: '600000', eal_pls_amt: '0', pft_rt: '0.000000000'},
+];
+const overseasHoldings = [
+  {fc_sec_trd_nat_cd: '200', iem_cd: 'AAPL', iem_nm: '[모의] 애플', cns_bse_bnc_qty: '2', fc_avg_phs_pr: '100.000000', fc_sec_end_pr: '110.000000', krw_eal_amt: '308000', krw_eal_pls_amt: '28000', eal_pft_rt: '10.000000000', cur_cd: 'USD'},
+  {fc_sec_trd_nat_cd: '200', iem_cd: 'MSFT', iem_nm: '[모의] 마이크로소프트', cns_bse_bnc_qty: '1', fc_avg_phs_pr: '200.000000', fc_sec_end_pr: '190.000000', krw_eal_amt: '266000', krw_eal_pls_amt: '-14000', eal_pft_rt: '-5.000000000', cur_cd: 'USD'},
+];
+const indexNames = {'.DJI': '다우존스 산업지수', SPX: 'S&P500', KOSPI: '한국코스피지수'};
+
+export function mockCall(path, input = {}, headers = {}) {
+  if (path === '/n2/acctinfo') return ok({cust_no: '0000000000', Output_0: [{acct_no: '99999990001', acct_type: '01'}, {acct_no: '99999990003', acct_type: '03'}]});
+  if (path === '/krstock/inquiry/v1/balance') {
+    // Two pages so the cts continuation path is exercised; the summary arrives on the last page.
+    if (headers.cts !== 'MOCKPAGE2') return ok({Output_1: domesticHoldings.slice(0, 2)}, {cts: 'MOCKPAGE2', cts_flag: 'Y'});
+    return ok({Output_0: {dca: '500000', tot_eal_amt: '1800000', tot_eal_pls: '100000'}, Output_1: domesticHoldings.slice(2)}, {cts: 'MOCKPAGE2', cts_flag: 'N'});
+  }
+  if (path === '/gbstock/inquiry/v1/balance') return ok({Output_0: {krw_dca: '0', eal_amt_sum: '574000'}, Output_1: overseasHoldings});
+  if (path === '/gbstock/inquiry/v1/margin') return ok({Output_0: [{cur_cd: 'USD', fc_dca: '100.000', dca: '140000', sby_bse_xcg_rt: '1400.000000'}, {cur_cd: 'KRW', fc_dca: '0', dca: '500000', sby_bse_xcg_rt: '1.000000'}]});
+  if (path === '/krstock/quote/v1/currentDaily') return ok({Output_0: mockBars(input.iem_cd)});
+  if (path === '/krstock/quote/v1/currentPrice' || path === '/krstock/quote/v1/etfCurrent') {
+    const [last, previous] = mockBars(input.iem_cd);
+    const prev = path.endsWith('etfCurrent') ? 'prdy_clpr' : 'stck_prdy_clpr';
+    return ok({Output_0: {iem_nm: `[모의] ${input.iem_cd}`, stck_prpr: last.stck_clpr, [prev]: previous.stck_clpr, acml_vol: last.acml_vol}});
+  }
+  if (path === '/gbstock/quote/v1/current') {
+    const next = random(input.iem_cd);
+    return ok({Output_0: {iem_cd: input.iem_cd, iem_nm: `[모의] ${input.iem_cd}`, trdprc: (100 + next() * 100).toFixed(2), pctchng: ((next() - 0.5) * 6).toFixed(2), currency_unit: 'USD', currency_prc: '1400.00'}});
+  }
+  if (path === '/gbstock/quote/v1/symbolIndexFxPeriod') {
+    const next = random(input.iem_cd), price = 1000 + next() * 40000;
+    return ok({Output_0: {iem_cd: input.iem_cd, iem_nm: indexNames[input.iem_cd] || '', ovrs_prpr: price.toFixed(2), prdy_clpr: (price * (1 + (next() - 0.5) * 0.04)).toFixed(2), qry_date: input.end_dt, qry_time: '000000'}});
+  }
+  return {ok: false, status: 404, body: {rsp_cd: 'MOCK404', rsp_msg: '모의 응답이 없는 경로입니다.'}, headers: {}};
+}

@@ -1,0 +1,65 @@
+// Squarified treemap (Bruls et al.): tile area is proportional to value. Shared by every heatmap.
+export function squarify(items, x, y, w, h) {
+  const total = items.reduce((s, i) => s + (i.value > 0 ? i.value : 0), 0);
+  if (!total || w <= 0 || h <= 0) return [];
+  const scale = w * h / total;
+  const nodes = items.filter(i => i.value > 0).sort((a, b) => b.value - a.value).map(item => ({item, area: item.value * scale}));
+  const out = [];
+  let rect = {x, y, w, h}, row = [];
+  const worst = (list, side) => {
+    const sum = list.reduce((s, n) => s + n.area, 0), max = Math.max(...list.map(n => n.area)), min = Math.min(...list.map(n => n.area));
+    return Math.max(side * side * max / (sum * sum), sum * sum / (side * side * min));
+  };
+  for (let i = 0; i < nodes.length;) {
+    const side = Math.min(rect.w, rect.h);
+    if (!row.length || worst([...row, nodes[i]], side) <= worst(row, side)) row.push(nodes[i++]);
+    else { rect = placeRow(row, rect, out); row = []; }
+  }
+  if (row.length) placeRow(row, rect, out);
+  return out;
+}
+function placeRow(row, r, out) {
+  const sum = row.reduce((s, n) => s + n.area, 0);
+  if (r.w >= r.h) {
+    const width = sum / r.h;
+    let top = r.y;
+    for (const n of row) { const height = n.area / width; out.push({item: n.item, x: r.x, y: top, w: width, h: height}); top += height; }
+    return {x: r.x + width, y: r.y, w: r.w - width, h: r.h};
+  }
+  const height = sum / r.w;
+  let left = r.x;
+  for (const n of row) { const width = n.area / height; out.push({item: n.item, x: left, y: r.y, w: width, h: height}); left += width; }
+  return {x: r.x, y: r.y + height, w: r.w, h: r.h - height};
+}
+
+// Korean convention: rise = red, fall = blue; saturates at ±3%. null (no data) = gray.
+export function changeColor(change) {
+  if (change === null || change === undefined || !Number.isFinite(change)) return '#9aa5b3';
+  const t = Math.min(1, Math.abs(change) / 3);
+  const [r, g, b] = change >= 0 ? [216, 77, 80] : [62, 110, 200];
+  const mix = (c, base) => Math.round(base + (c - base) * (0.35 + 0.65 * t));
+  return `rgb(${mix(r, 170)},${mix(g, 176)},${mix(b, 186)})`;
+}
+export const pct = n => n === null || n === undefined || !Number.isFinite(n) ? 'N/A' : `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
+
+// items: [{value, label, change, title, onClick}]; draws absolutely positioned buttons inside `el`.
+export function renderTreemap(el, items) {
+  el.replaceChildren();
+  el.style.position = 'relative';
+  for (const t of squarify(items, 0, 0, el.clientWidth, el.clientHeight)) {
+    const tile = document.createElement('button');
+    tile.className = 'tm-tile';
+    tile.style.cssText = `left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px;background:${changeColor(t.item.change)}`;
+    tile.title = t.item.title || t.item.label;
+    tile.setAttribute('aria-label', `${t.item.label} ${pct(t.item.change)}`);
+    if (t.w > 44 && t.h > 30) {
+      const name = document.createElement('span');
+      name.textContent = t.item.label;
+      const value = document.createElement('strong');
+      value.textContent = pct(t.item.change);
+      tile.append(name, value);
+    }
+    if (t.item.onClick) tile.onclick = t.item.onClick; else tile.tabIndex = -1;
+    el.appendChild(tile);
+  }
+}

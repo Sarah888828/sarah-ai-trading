@@ -1,0 +1,93 @@
+// Read-only 나무 PLUG balance lookup. No order, amend or cancel endpoint is called anywhere in Market Studio.
+export const maskAccount = value => {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  return digits.length >= 4 ? '••••' + digits.slice(-4) : '••••';
+};
+const number = value => {
+  if (value === null || value === undefined || String(value).trim() === '') return null;
+  const n = Number(String(value).replaceAll(',', ''));
+  return Number.isFinite(n) ? n : null;
+};
+// Upstream messages are shown to the user; long digit runs could be account numbers, so hide them.
+const clean = text => String(text || '').replace(/\d{6,}/g, '[가림]').replace(/[<>]/g, '').slice(0, 80);
+const failure = (label, r) => new Error(`${label} 조회 실패 (HTTP ${r.status}${r.body?.rsp_cd ? `, 응답코드 ${clean(r.body.rsp_cd)}` : ''}${r.body?.rsp_msg ? `: ${clean(r.body.rsp_msg)}` : ''}).`);
+
+// Follows cts/cts_flag response headers; the summary block (Output_0) is taken from the last page.
+async function pages(call, label, path, input) {
+  let headers = {}, summary = null, previous = null;
+  const rows = [];
+  for (let page = 0; page < 20; page++) {
+    const r = await call(path, input, headers);
+    if (!r.ok) throw failure(label, r);
+    summary = r.body.Output_0 ?? summary;
+    if (Array.isArray(r.body.Output_1)) rows.push(...r.body.Output_1);
+    const cts = r.headers?.cts;
+    if (r.headers?.cts_flag !== 'Y' || !cts || cts === previous) return {summary, rows, body: r.body};
+    previous = cts;
+    headers = {cts, cts_flag: 'Y'};
+  }
+  throw new Error(`${label} 연속조회가 20페이지를 넘었습니다.`);
+}
+
+export function toHolding(row, account, overseas) {
+  const qty = number(overseas ? row.cns_bse_bnc_qty : row.itg_bnc_qty);
+  const valueKRW = number(overseas ? row.krw_eal_amt : row.eal_amt);
+  return {
+    account,
+    market: overseas ? 'US' : 'KR',
+    code: String(row.iem_cd || '').trim(),
+    name: String(row.iem_nm || '').trim(),
+    qty,
+    currency: overseas ? String(row.cur_cd || 'USD').trim() : 'KRW',
+    avgPrice: number(overseas ? row.fc_avg_phs_pr : row.phs_pr),
+    price: number(overseas ? row.fc_sec_end_pr : row.now_pr),
+    priceKRW: qty > 0 && valueKRW !== null ? valueKRW / qty : null,
+    valueKRW,
+    profitKRW: number(overseas ? row.krw_eal_pls_amt : row.eal_pls_amt),
+    profitRate: number(overseas ? row.eal_pft_rt : row.pft_rt),
+    change: null,
+  };
+}
+
+export function summarize(holdings, cash) {
+  const stocksKRW = holdings.reduce((s, h) => s + (h.valueKRW || 0), 0);
+  const cashKRW = cash.reduce((s, c) => s + (c.amountKRW || 0), 0);
+  const profitKRW = holdings.reduce((s, h) => s + (h.profitKRW || 0), 0);
+  const investedKRW = stocksKRW - profitKRW;
+  for (const h of holdings) h.weight = stocksKRW > 0 && h.valueKRW !== null ? h.valueKRW / stocksKRW * 100 : null;
+  return {stocksKRW, cashKRW, totalKRW: stocksKRW + cashKRW, profitKRW, profitRate: investedKRW > 0 ? profitKRW / investedKRW * 100 : null};
+}
+
+// call(path, input, headers) -> {ok, status, body, headers}; dailyChange(holding) -> percent or null.
+export async function loadPortfolio(call, dailyChange) {
+  const list = await call('/n2/acctinfo', {});
+  if (!list.ok) throw failure('계좌 목록', list);
+  // acct_type 01·02 = live accounts; 03 is the mock-trading environment and is invalid on the live host.
+  const accounts = (Array.isArray(list.body.Output_0) ? list.body.Output_0 : []).filter(a => ['01', '02'].includes(String(a.acct_type)) && a.acct_no);
+  if (!accounts.length) throw new Error('조회할 수 있는 나무 운영 계좌가 없습니다.');
+  const holdings = [], cash = [], notes = [];
+  for (const {acct_no} of accounts) {
+    const account = maskAccount(acct_no);
+    const kr = await pages(call, '국내 잔고', '/krstock/inquiry/v1/balance', {act_no: acct_no, bnc_bse_cd: '5', ltg_aot_dit_cd: '9', aet_bse: '2', qut_dit_cd: 'UNT', aly_qut_cd: '1'});
+    if (!kr.summary) throw failure('국내 잔고', {status: 200, body: kr.body});
+    holdings.push(...kr.rows.map(r => toHolding(r, account, false)));
+    cash.push({account, currency: 'KRW', amount: number(kr.summary.dca), amountKRW: number(kr.summary.dca)});
+    const us = await pages(call, '해외 잔고', '/gbstock/inquiry/v1/balance', {act_no: acct_no, qut_iqr_dit_cd: '9', fc_sec_trd_nat_cd: '200', cur_cd: 'USD', xns_dit_cd: '0'});
+    holdings.push(...us.rows.map(r => toHolding(r, account, true)));
+    const margin = await call('/gbstock/inquiry/v1/margin', {act_no: acct_no});
+    if (!margin.ok) throw failure('해외 예수금', margin);
+    for (const row of Array.isArray(margin.body.Output_0) ? margin.body.Output_0 : []) {
+      const currency = String(row.cur_cd || '').trim();
+      if (!currency || currency === 'KRW') continue; // KRW cash comes from the domestic balance (dca)
+      const amount = number(row.fc_dca), rate = number(row.sby_bse_xcg_rt);
+      if (!amount) continue;
+      cash.push({account, currency, amount, rate, amountKRW: rate ? amount * rate : null});
+      if (!rate) notes.push(`${currency} 예수금은 환율이 없어 합계에서 뺐습니다.`);
+    }
+  }
+  const held = holdings.filter(h => h.qty > 0);
+  for (const h of held) {
+    try { h.change = await dailyChange(h); } catch { h.change = null; }
+  }
+  return {accounts: accounts.map(a => maskAccount(a.acct_no)), holdings: held, cash, totals: summarize(held, cash), notes, receivedAt: new Date().toISOString()};
+}
