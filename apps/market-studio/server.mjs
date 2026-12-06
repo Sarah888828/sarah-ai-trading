@@ -13,6 +13,9 @@ import { futureCandidates, parseFuture, pickFront, parseGold, parseTreasuryCsv, 
 import { stockMetrics } from './metrics.mjs';
 import { createSnapshotStore, kstDate } from './snapshot.mjs';
 import { accessAllowed, ownOrigin } from './access.mjs';
+import { parseRss, mergeNews, newsFor, parseFomc, fomcEvents, beaEvents, parseBokMeetings, bokEvents, upcoming, dartRows, listedOnly, irNotices } from './news.mjs';
+import { buildBriefing } from './briefing.mjs';
+import { sectorRanking } from './market-stats.mjs';
 import { createStoreClient, createBatcher, quoteRow, portfolioPayload } from './store.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
 // MOCK_DELAY_MS delays each fake 나무 request, like the real network (a /api/snap makes two requests).
@@ -141,6 +144,67 @@ async function rates() {
 // Short caches so a phone and a PC refreshing together share one upstream call.
 const indexCache=Object.fromEntries(['.DJI','SPX','KOSPI','COMP'].map(sym=>[sym,cacheFor(30000,()=>marketIndex(sym))]));
 const fxCache=cacheFor(30000,dollarRate), kosdaqCache=cacheFor(30000,()=>kiwoomQuote());
+// --- 뉴스·일정·공시·브리핑 (3번). Not 나무 calls: plain fetches to official feeds/pages, each cached. MOCK never goes out.
+const UA={'user-agent':'MarketStudio/1.0 (personal dashboard)'};
+async function getText(url){const r=await fetch(url,{headers:UA,signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.text();}
+const FEEDS=[['KR','연합뉴스','https://www.yna.co.kr/rss/market.xml'],['KR','한국경제','https://www.hankyung.com/feed/finance'],['KR','매일경제','https://www.mk.co.kr/rss/50200011/'],['US','CNBC','https://www.cnbc.com/id/100003114/device/rss/rss.html'],['US','MarketWatch','https://feeds.content.dowjones.io/public/rss/mw_topstories']];
+const news=cacheFor(5*60000,async()=>{
+  if(mock){const now=Date.now();const item=(i,src)=>({title:`[모의] ${src} 헤드라인 ${i+1} 삼성전자`,link:`https://example.com/mock/${src}/${i}`,source:src,publishedAt:new Date(now-i*600000).toISOString()});return {KR:[0,1,2].map(i=>item(i,'모의 국내')),US:[0,1].map(i=>item(i,'모의 미국')),sources:FEEDS.map(([m,name])=>({market:m,name,ok:true})),receivedAt:new Date().toISOString(),mock:true};}
+  const got=await Promise.all(FEEDS.map(async([market,name,url])=>{try{return {market,name,ok:true,items:parseRss(await getText(url),name)};}catch(err){return {market,name,ok:false,error:err.message==='The operation was aborted due to timeout'?'응답 없음':err.message,items:[]};}}));
+  return {KR:mergeNews(got.filter(g=>g.market==='KR').map(g=>g.items)),US:mergeNews(got.filter(g=>g.market==='US').map(g=>g.items)),all:mergeNews(got.map(g=>g.items),400),sources:got.map(({items,...g})=>g),receivedAt:new Date().toISOString()};
+});
+const calendar=cacheFor(6*3600000,async()=>{
+  const today=kstDate(), year=Number(today.slice(0,4)), events=[], sources=[];
+  const step=async(name,fn)=>{try{const list=await fn();events.push(...list);sources.push({name,ok:true,count:list.length});}catch(err){sources.push({name,ok:false,error:err.message});}};
+  if(mock){events.push({date:today,time:'22:30',country:'US',title:'[모의] 미국 지표 발표',note:null,source:'모의'});sources.push({name:'모의',ok:true,count:1});}
+  else{
+    await step('미 연준 FOMC 일정',async()=>fomcEvents(parseFomc(await getText('https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'))));
+    await step('미 경제분석국(BEA) 발표 일정',async()=>beaEvents(JSON.parse(await getText('https://apps.bea.gov/API/signup/release_dates.json'))));
+    await step('한국은행 통화정책방향 결정회의',async()=>{const out=[];for(const y of [year,year+1])out.push(...bokEvents(parseBokMeetings(await getText(`https://www.bok.or.kr/portal/singl/crncyPolicyDrcMtg/listYear.do?mtgSe=A&menuNo=200755&pYear=${y}`),y)));return out;});
+  }
+  const list=upcoming(events,today,60);
+  const notes=['미국 CPI·고용: 미 노동통계국(BLS) 일정 파일이 자동 요청을 막아 넣지 못했습니다.','한국 경상수지·소비자물가: 공식 발표 일정을 키 없이 받을 곳을 아직 찾지 못했습니다.'];
+  if(!mock&&!list.some(e=>e.country==='KR'))notes.unshift('한국은행 기준금리 결정: 앞으로 60일 안의 회의 날짜가 한국은행 페이지에 아직 없습니다(새해 일정 미게시).');
+  return {today,events:list,sources,notes,receivedAt:new Date().toISOString(),mock};
+});
+async function dartList(params,maxPages=1){
+  const key=process.env.OPENDART_API_KEY;
+  if(!key)throw new Error('OpenDART 키가 없습니다.');
+  const rows=[];
+  for(let page=1;page<=maxPages;page++){
+    const u=new URL('https://opendart.fss.or.kr/api/list.json');u.search=new URLSearchParams({crtfc_key:key,page_count:'100',page_no:String(page),...params});
+    const r=await fetch(u,{signal:AbortSignal.timeout(15000)});const d=await r.json().catch(()=>({}));
+    if(d.status==='013')break; // 조회된 데이터 없음
+    if(d.status!=='000')throw new Error(`OpenDART 응답 코드 ${String(d.status||r.status).replace(/[^0-9A-Za-z]/g,'').slice(0,6)}`);
+    rows.push(...dartRows(d.list));
+    if(page>=Number(d.total_page||1))break;
+  }
+  return rows;
+}
+const ymd=d=>d.toISOString().slice(0,10).replaceAll('-','');
+const kstShift=days=>{const t=kstDate();return ymd(new Date(Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6)+days)));};
+const majorDisclosures=cacheFor(10*60000,async()=>{
+  if(mock)return {today:kstDate(),rows:[{date:kstDate(),corp:'[모의] 회사',code:'005930',market:'코스피',title:'[모의] 주요사항보고서',link:'https://example.com/mock/dart'}],receivedAt:new Date().toISOString(),mock:true};
+  const rows=listedOnly(await dartList({pblntf_ty:'B',bgn_de:kstShift(-6),end_de:kstDate()},3));
+  return {today:kstDate(),rows:rows.slice(0,40),receivedAt:new Date().toISOString(),source:'OpenDART 공시검색(주요사항보고)'};
+});
+const irThisMonth=cacheFor(6*3600000,async()=>{
+  if(mock)return {month:kstDate().slice(0,6),rows:[],receivedAt:new Date().toISOString(),mock:true};
+  const first=kstDate().slice(0,6)+'01', rows=[];
+  for(const t of ['I003','I001'])rows.push(...await dartList({pblntf_detail_ty:t,bgn_de:first,end_de:kstDate()},40));
+  return {month:first.slice(0,6),rows:irNotices(rows),receivedAt:new Date().toISOString(),source:'OpenDART 공시검색(거래소공시 IR 개최 공시)'};
+});
+const weekday=tz=>new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short'}).format(new Date());
+const briefing=cacheFor(60000,async()=>{
+  const safe=p=>p.then(v=>v,()=>null);
+  const [kospi,spx,comp,dji,fx,rates,wtiQ,goldQ]=await Promise.all([indexCache.KOSPI(),indexCache.SPX(),indexCache.COMP(),indexCache['.DJI'](),fxCache(),macro.rates(),macro.wti(),macro.gold()].map(safe));
+  const flowsData=kiwoomReady?await safe(flows()):null;
+  let sectors=[];
+  try{const list=JSON.parse(await readFile(join(root,'master.json'),'utf8'));const names=mock?mockSectors(list.map(x=>x.code)).sectors:JSON.parse(await readFile(join(root,'sectors.json'),'utf8')).sectors||{};sectors=sectorRanking(list,(await snapshots.get()).entries,names);}catch{}
+  const weekend={KR:/Sat|Sun/.test(weekday('Asia/Seoul')),US:/Sat|Sun/.test(weekday('America/New_York'))};
+  return {lines:buildBriefing({kospi,spx,comp,dji,fx,rates,wti:wtiQ,gold:goldQ,flows:flowsData,sectors,weekend}),receivedAt:new Date().toISOString(),mock,
+    used:{지수:Boolean(kospi||spx),환율:Boolean(fx),금리:Boolean(rates),원자재:Boolean(wtiQ||goldQ),수급:Boolean(flowsData),업종:sectors.length>0}};
+});
 const macro={wti:cacheFor(60000,wti),gold:cacheFor(60000,gold),rates:cacheFor(3600000,rates)};
 // 수급·순위 (키움): investor totals per market and the foreign/institution net-buy top, US trade-value top. Cached a minute.
 const flows=cacheFor(60000,async()=>{
@@ -174,7 +238,7 @@ async function snap(code) {
   return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/news-view.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
 const server = http.createServer((req,res) => req.headers['x-ms-auto']==='1' ? collecting.run('auto',()=>handle(req,res)) : handle(req,res));
 async function handle(req,res) {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
@@ -222,6 +286,17 @@ async function handle(req,res) {
     if(!kiwoomReady){send(503,{error:'키움 API 키가 없습니다.',needKey:true});return;}
     try{send(200,await (url.pathname==='/api/flows'?flows():usTop()));}
     catch(err){send(502,{error:/^키움/.test(err.message)?err.message:'키움 조회에 실패했습니다.'});}
+    return;
+  }
+  if (['/api/news','/api/calendar','/api/briefing','/api/dart/major','/api/dart/ir'].includes(url.pathname)) {
+    const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
+    try{
+      if(url.pathname==='/api/news'){const d=await news();const name=(url.searchParams.get('name')||'').slice(0,40);send(200,name?{name,items:newsFor(d.all||[...d.KR,...d.US],name).slice(0,10),receivedAt:d.receivedAt,mock:d.mock}:{KR:d.KR,US:d.US,sources:d.sources,receivedAt:d.receivedAt,mock:d.mock});}
+      else if(url.pathname==='/api/calendar')send(200,await calendar());
+      else if(url.pathname==='/api/briefing')send(200,await briefing());
+      else if(url.pathname==='/api/dart/major')send(200,await majorDisclosures());
+      else send(200,await irThisMonth());
+    }catch(err){send(502,{error:/^(OpenDART|HTTP)/.test(err.message)?err.message:'불러오지 못했습니다.'});}
     return;
   }
   if (url.pathname === '/api/fx') {
