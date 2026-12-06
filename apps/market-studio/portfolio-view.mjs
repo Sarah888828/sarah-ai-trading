@@ -3,6 +3,7 @@ import { renderTreemap, pct } from './treemap.mjs';
 import { planToTarget, compound, lineChart } from './growup.mjs';
 import { parseKRW, shortKRW, marketBasis } from './format.mjs';
 import { trendPoints, trendChart, trendTable } from './trend.mjs';
+import { refresher, autoHeaders } from './refresh.mjs';
 
 const $ = id => document.getElementById(id);
 const won = n => n === null || n === undefined || !Number.isFinite(n) ? 'N/A' : `${Math.round(n).toLocaleString('ko-KR')}원`;
@@ -72,6 +73,22 @@ function part(label, n, share, note) {
   return el;
 }
 
+// Auto-refresh only while this tab is shown and after a first successful load; a failure keeps the shown balances.
+const pfStamp = document.createElement('p');
+pfStamp.className = 'stamp';
+$('pfStatus').after(pfStamp);
+let pfPanel = null;
+async function autoLoad(ctx) {
+  if (loading || !data) return;
+  loading = true;
+  try {
+    const res = await fetch('/api/portfolio', {cache: 'no-store', headers: autoHeaders(ctx)});
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+    data = body;
+    render();
+  } finally { loading = false; }
+}
 async function load(fresh = false) {
   if (loading) return;
   loading = true;
@@ -83,6 +100,8 @@ async function load(fresh = false) {
     if (!res.ok) throw new Error(body.error || `잔고 조회 실패 (HTTP ${res.status})`);
     data = body;
     render();
+    pfPanel ??= refresher?.add({kind: 'portfolio', markets: ['KR', 'US'], tab: 'portfolio', run: autoLoad, stampEl: pfStamp});
+    pfPanel?.loaded(true);
   } catch (error) {
     data = null;
     $('pfStatus').textContent = error.message || '잔고를 조회할 수 없습니다.';

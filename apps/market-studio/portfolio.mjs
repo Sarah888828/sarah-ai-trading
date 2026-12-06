@@ -182,12 +182,13 @@ export async function loadPortfolio(call, dailyChange) {
 
 // Keeps the last successful result for ttl ms; load(true) (the 다시 조회 button) asks again. Failures are not kept.
 export function cacheFor(ttl, load, now = () => Date.now()) {
-  let kept = null;
+  let kept = null, pending = null;
+  // Callers arriving while a load is running share it (page load asks several panels at once).
   const cached = async (fresh = false) => {
     if (!fresh && kept && now() - kept.at < ttl) return kept.value;
-    const value = await load();
-    kept = {at: now(), value};
-    return value;
+    if (!fresh && pending) return pending;
+    const run = pending = (async () => { const value = await load(); kept = {at: now(), value}; return value; })();
+    try { return await run; } finally { if (pending === run) pending = null; }
   };
   cached.clear = () => { kept = null; };
   return cached;

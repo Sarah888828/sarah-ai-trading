@@ -33,7 +33,7 @@ const overseasHoldings = [
   {fc_sec_trd_nat_cd: '200', iem_cd: 'MSFT', iem_nm: '[모의] 마이크로소프트', cns_bse_bnc_qty: '1', fc_phs_uit_pr: '', fc_avg_phs_pr: '200.000000', fc_sec_end_pr: '190.000000', krw_eal_amt: '266000', krw_eal_pls_amt: '-14000', eal_pft_rt: '-5.000000000', cur_cd: 'USD'},
   {fc_sec_trd_nat_cd: '120', iem_cd: '00700', iem_nm: '[모의] 텐센트', cns_bse_bnc_qty: '10', fc_phs_uit_pr: '300.000000', fc_avg_phs_pr: '0.000000', fc_sec_end_pr: '320.000000', krw_eal_amt: '576000', krw_eal_pls_amt: '36000', eal_pft_rt: '6.666666667', cur_cd: 'HKD'},
 ];
-const indexNames = {'.DJI': '다우존스 산업지수', SPX: 'S&P500', KOSPI: '한국코스피지수'};
+const indexNames = {'.DJI': '다우존스 산업지수', SPX: 'S&P500', KOSPI: '한국코스피지수', COMP: '나스닥 종합'};
 
 export function mockCall(path, input = {}, headers = {}) {
   if (path === '/n2/acctinfo') return ok({cust_no: '0000000000', Output_0: [{acct_no: '99999990001', acct_type: '01'}, {acct_no: '99999990003', acct_type: '03'}]});
@@ -74,6 +74,14 @@ export function mockCall(path, input = {}, headers = {}) {
     const Output_1 = mockBars(input.iem_cd).slice(0, Number(input.array_cnt) || 30).map(b => ({bsop_date: '20' + b.bsop_date.replaceAll('/', ''), ovrs_prpr: b.stck_clpr}));
     return ok({Output_0: {iem_cd: input.iem_cd, iem_nm: indexNames[input.iem_cd] || '', ovrs_prpr: price.toFixed(2), prdy_clpr: (price * (1 + (next() - 0.5) * 0.04)).toFixed(2), qry_date: input.end_dt, qry_time: '000000'}, Output_1});
   }
+  if (path === '/gbfuture/quote/v1/current') {
+    const next = random(input.iem_cd), last = 60 + next() * 30, month = {F: '01', G: '02'}[input.iem_cd[2]] || '03';
+    return ok({Output_0: {exnm: input.exnm, iem_cd: input.iem_cd, iem_nm: `[모의] WTI -${input.iem_cd.slice(3)}${month}`, last, pcls: last * (1 + (next() - 0.5) * 0.04), tvol: Math.round(next() * 200000), sday: '20261204', tdtm: '065959', cur: 'USD'}});
+  }
+  if (path === '/krgold/quote/v1/goldCurrent') {
+    const next = random(input.iem_cd), price = Math.round(140000 + next() * 30000);
+    return ok({Output_0: {iem_cd: input.iem_cd, iem_nm: '[모의] 금 99.99_1kg', stck_prpr: price, stck_prdy_clpr: Math.round(price * (1 + (next() - 0.5) * 0.02)), bsop_hour: '153000'}});
+  }
   return {ok: false, status: 404, body: {rsp_cd: 'MOCK404', rsp_msg: '모의 응답이 없는 경로입니다.'}, headers: {}};
 }
 
@@ -92,4 +100,19 @@ export function mockFundamentals(list) {
     fundamentals[code] = {fs: 'CFS', revenue, revenuePrev, operatingIncome, netIncome, equity: Math.round(cap * 1e8 * (0.3 + next() * 1.5))};
   }
   return {year: 'MOCK', generatedAt: null, source: 'MOCK', fundamentals};
+}
+
+// Fake Treasury CSV for MOCK=1 (the real file comes from home.treasury.gov).
+export const mockTreasuryCsv = year => `Date,"1 Mo","2 Yr","10 Yr"
+12/03/${year},4.1,3.91,4.32
+12/02/${year},4.1,3.95,4.30
+`;
+
+// Fake Kiwoom TR bodies for MOCK=1 MOCK_KIWOOM=1, shaped like the spec examples; names carry [모의].
+export function mockKiwoom(apiId) {
+  if (apiId === 'ka20001') return {symbol: '101', price: 850.12, change: -0.42, receivedAt: new Date().toISOString(), dataTime: '15:32', closed: true, source: '[모의] 키움 ka20001'};
+  if (apiId === 'ka10051') return {return_code: 0, inds_netprps: [{inds_cd: '001_AL', inds_nm: '종합(KOSPI)', frgnr_netprps: '-1234', orgn_netprps: '+567', ind_netprps: '+690'}, {inds_cd: '101_AL', inds_nm: '종합(KOSDAQ)', frgnr_netprps: '+210', orgn_netprps: '-95', ind_netprps: '-120'}]};
+  if (apiId === 'ka90009') return {return_code: 0, frgnr_orgn_trde_upper: Array.from({length: 10}, (_, i) => ({for_netprps_stk_cd: String(5930 + i).padStart(6, '0'), for_netprps_stk_nm: `[모의] 외국인 ${i + 1}`, for_netprps_amt: String(5000 - i * 400), orgn_netprps_stk_cd: String(660 + i).padStart(6, '0'), orgn_netprps_stk_nm: `[모의] 기관 ${i + 1}`, orgn_netprps_amt: String(3000 - i * 250)}))};
+  if (apiId === 'usa20540') return {return_code: 0, result_list: Array.from({length: 10}, (_, i) => ({rank: String(i + 1), stk_cd: `MOCK${i}`, stk_nm: `[모의] 미국 ${i + 1}`, cur_prc: String((i % 2 ? -1 : 1) * (100 + i * 7.5)), flu_rt: String((i % 2 ? -1 : 1) * (0.5 + i / 10)), trde_prica: String(30000000 - i * 2500000)}))};
+  throw new Error('키움 모의 응답이 없는 TR입니다.');
 }
