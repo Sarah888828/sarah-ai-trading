@@ -33,7 +33,7 @@ let drag=null;canvas.addEventListener('pointerdown',e=>{drag=e.clientX;canvas.se
 // Tabs are hash based (#dashboard, #portfolio; #screener/<sector> is still the screener tab); other hashes such as #chart stay on the dashboard.
 let mockMode=false;
 window.msCurrentStock=()=>({code:current.code,name:current.name});
-const tabs=['dashboard','market','screener','news','portfolio'];
+const tabs=['dashboard','market','screener','news','practice','portfolio'];
 function showTab(){const name=location.hash.slice(1).split('/')[0],tab=tabs.includes(name)?name:'dashboard';document.querySelectorAll('[data-tab]').forEach(el=>el.hidden=el.dataset.tab!==tab);document.querySelectorAll('[data-tab-link]').forEach(a=>a.classList.toggle('active',a.dataset.tabLink===tab));if(tab==='dashboard')draw()}
 window.addEventListener('hashchange',showTab);showTab();
 async function initialize(){

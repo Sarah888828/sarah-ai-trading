@@ -15,6 +15,10 @@ import { createSnapshotStore, kstDate } from './snapshot.mjs';
 import { accessAllowed, ownOrigin } from './access.mjs';
 import { parseRss, mergeNews, newsFor, parseFomc, fomcEvents, beaEvents, parseBokMeetings, bokEvents, upcoming, dartRows, listedOnly, irNotices } from './news.mjs';
 import { buildBriefing } from './briefing.mjs';
+import { cutAtBreak } from './replay.mjs';
+import { normalizeEntry, filterEntries, summarize } from './journal.mjs';
+import { createJournalStore } from './journal-store.mjs';
+import { mkdir, writeFile as writeFileAsync } from 'node:fs/promises';
 import { sectorRanking } from './market-stats.mjs';
 import { createStoreClient, createBatcher, quoteRow, portfolioPayload } from './store.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
@@ -205,6 +209,30 @@ const briefing=cacheFor(60000,async()=>{
   return {lines:buildBriefing({kospi,spx,comp,dji,fx,rates,wti:wtiQ,gold:goldQ,flows:flowsData,sectors,weekend}),receivedAt:new Date().toISOString(),mock,
     used:{지수:Boolean(kospi||spx),환율:Boolean(fx),금리:Boolean(rates),원자재:Boolean(wtiQ||goldQ),수급:Boolean(flowsData),업종:sectors.length>0}};
 });
+// --- 차트 복기용 긴 일봉 (4번): 나무 기간별 시세 2쪽(최대 1,000봉 ≈ 4년), 종목당 하루 한 번만 받아 data/history에 저장.
+const historyDir=join(root,mock?'data/mock/history':'data/history');
+async function longBars(code){
+  const kind=(await instruments).get(code);
+  if(!kind)throw new Error('종목마스터에 없는 코드입니다.');
+  const file=join(historyDir,`${code}.json`), today=kstDate();
+  try{const saved=JSON.parse(await readFile(file,'utf8'));if(saved.savedDate===today)return saved;}catch{}
+  const rows=[];let cts='';
+  for(let page=0;page<2;page++){
+    const r=await call('/krstock/quote/v1/period',{market_cd:'KRX',iem_cd:code,gubun:'1',array_cnt:'500',view_main_yn:'Y'},cts?{cts,cts_flag:'Y'}:{});
+    if(!r.ok||!Array.isArray(r.body.Output_1))throw new Error(`나무 기간별 시세 조회 실패 (HTTP ${r.status}).`);
+    rows.push(...r.body.Output_1);
+    if(r.headers.cts_flag!=='Y'||!r.headers.cts)break;
+    cts=r.headers.cts;
+  }
+  const all=[...new Map(rows.map(x=>[date(x.bsop_date),{date:date(x.bsop_date),open:number(x.stck_oprc),high:number(x.stck_hgpr),low:number(x.stck_lwpr),close:number(x.stck_prpr),volume:number(x.vol)}])).values()]
+    .filter(b=>/^\d{8}$/.test(b.date)&&[b.open,b.high,b.low,b.close].every(n=>n>0)).sort((a,b)=>a.date.localeCompare(b.date));
+  const {bars,cut}=cutAtBreak(all);
+  const data={code,savedDate:today,bars,cut,source:'나무 기간별 시세(일봉, 정규장, 수정주가 아님)',receivedAt:new Date().toISOString()};
+  await mkdir(historyDir,{recursive:true});await writeFileAsync(file,JSON.stringify(data),'utf8');
+  return data;
+}
+// --- 매매일지 (4번): D1 when the store has the journal table, otherwise data/journal.json on this server.
+const journal=createJournalStore({store,file:join(root,mock?'data/mock/journal.json':'data/journal.json')});
 const macro={wti:cacheFor(60000,wti),gold:cacheFor(60000,gold),rates:cacheFor(3600000,rates)};
 // 수급·순위 (키움): investor totals per market and the foreign/institution net-buy top, US trade-value top. Cached a minute.
 const flows=cacheFor(60000,async()=>{
@@ -238,7 +266,7 @@ async function snap(code) {
   return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/news-view.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/news-view.mjs':js,'/replay.mjs':js,'/journal.mjs':js,'/practice-view.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
 const server = http.createServer((req,res) => req.headers['x-ms-auto']==='1' ? collecting.run('auto',()=>handle(req,res)) : handle(req,res));
 async function handle(req,res) {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
@@ -254,6 +282,18 @@ async function handle(req,res) {
       appKey=data.key.trim(); appSecret=data.secret.trim(); token=null; expiresAt=0; portfolio.clear();
       res.writeHead(204); res.end();
     } catch { res.writeHead(400); res.end(); }
+    return;
+  }
+  if (url.pathname === '/api/journal' && (req.method === 'POST' || req.method === 'DELETE')) {
+    const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
+    if (req.headers.origin !== ownOrigin(host, access.tsHost)) { res.writeHead(403); res.end(); return; }
+    try {
+      if (req.method === 'DELETE') { const id=url.searchParams.get('id')||''; if(!/^[a-z0-9-]{8,40}$/.test(id)){send(400,{error:'잘못된 항목입니다.'});return;} send(200,{where:await journal.remove(id)}); return; }
+      if (req.headers['content-type'] !== 'application/json') { res.writeHead(415); res.end(); return; }
+      let body=''; for await (const part of req) { body += part; if (body.length > 20000) { res.writeHead(413); res.end(); return; } }
+      let row; try { row=normalizeEntry(JSON.parse(body)); } catch (err) { send(400,{error:err instanceof SyntaxError?'잘못된 요청입니다.':err.message}); return; }
+      send(200,{row,where:await journal.save(row)});
+    } catch { send(502,{error:'일지를 저장하지 못했습니다.'}); }
     return;
   }
   if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
@@ -297,6 +337,19 @@ async function handle(req,res) {
       else if(url.pathname==='/api/dart/major')send(200,await majorDisclosures());
       else send(200,await irThisMonth());
     }catch(err){send(502,{error:/^(OpenDART|HTTP)/.test(err.message)?err.message:'불러오지 못했습니다.'});}
+    return;
+  }
+  if (url.pathname === '/api/journal') {
+    const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
+    try{const {where,rows,note}=await journal.list();const q=Object.fromEntries(['q','from','to','side'].map(k=>[k,(url.searchParams.get(k)||'').slice(0,100)]));const list=filterEntries(rows,q);send(200,{where,note,rows:list,summary:summarize(list),total:rows.length,mock});}
+    catch{send(502,{error:'일지를 불러오지 못했습니다.'});}
+    return;
+  }
+  if (url.pathname === '/api/replay-bars') {
+    const code=url.searchParams.get('code')||'';
+    if(!/^[0-9A-Z]{6}$/.test(code)){res.writeHead(400);res.end();return;}
+    try{const d=await longBars(code);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({...d,mock}));}
+    catch(err){res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:/^(나무|종목마스터|API 키)/.test(err.message)?err.message:'일봉을 불러오지 못했습니다.'}));}
     return;
   }
   if (url.pathname === '/api/fx') {
