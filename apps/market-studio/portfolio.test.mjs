@@ -126,6 +126,22 @@ test('treemap tiles fill the area in proportion to value', () => {
   assert.deepEqual(squarify([], 0, 0, 10, 10), []);
 });
 
+// 2026-12-06: with ~4,300 stocks most tiles are a few px wide. A 1px border + 5px/6px padding (border-box)
+// gave every tile a 14×12px minimum, so tiny tiles grew past their slots and spilled off the box.
+test('heatmap tiles keep their computed size, even thousands of tiny ones', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  const rule = html.match(/\.tm-tile\{([^}]*)\}/)[1];
+  assert.match(rule, /(^|;)border:0(;|$)/);
+  assert.match(rule, /(^|;)padding:0(;|$)/);
+  assert.match(html, /\.tm-tile:not\(:empty\)\{padding:/); // only labelled tiles get padding
+  const items = Array.from({length: 4300}, (_, i) => ({value: i < 3 ? 5000 : 1 + (i % 7)}));
+  const tiles = squarify(items, 0, 0, 323, 520); // phone width
+  assert.equal(tiles.length, 4300);
+  for (const t of tiles) assert.ok(t.x >= -1e-6 && t.y >= -1e-6 && t.x + t.w <= 323 + 1e-6 && t.y + t.h <= 520 + 1e-6);
+  assert.ok(tiles.some(t => t.w < 14 || t.h < 12)); // the case the old CSS inflated
+});
+
 test('overseas average price uses fc_phs_uit_pr, falls back to fc_avg_phs_pr, else null', async () => {
   const {toHolding, OVERSEAS} = await import('./portfolio.mjs');
   const us = OVERSEAS[0];
