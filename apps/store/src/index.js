@@ -77,6 +77,21 @@ export default {
         const {results} = await env.DB.prepare('SELECT * FROM (SELECT * FROM quotes_daily WHERE code = ? ORDER BY trade_date DESC LIMIT ?) ORDER BY trade_date').bind(code, days(url, 60)).all();
         return json({rows: results});
       }
+      if (route === 'GET /v1/journal') {
+        const {results} = await env.DB.prepare('SELECT * FROM journal ORDER BY date DESC, created_at DESC LIMIT 5000').all();
+        return json({rows: results});
+      }
+      if (route === 'POST /v1/journal') {
+        const rows = rowList(await readBody(request));
+        rows.forEach((r, i) => { if (!clean.ymd(r?.date) || !clean.side(r?.side)) throw new BadRequest(`rows[${i}] needs date and side`); });
+        return await writeRows(env, 'journal', rows);
+      }
+      if (route === 'DELETE /v1/journal') {
+        const id = url.searchParams.get('id') || '';
+        if (!check.id(id)) throw new BadRequest('id is invalid');
+        await env.DB.prepare('DELETE FROM journal WHERE id = ?').bind(id).run();
+        return json({ok: true});
+      }
       return json({error: 'Not found'}, 404);
     } catch (error) {
       if (error instanceof BadRequest) return json({error: error.message}, 400);

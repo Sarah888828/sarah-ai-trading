@@ -28,6 +28,8 @@ export function createStoreClient({url, token, mock = false, fetchImpl = globalT
   return {
     status,
     read: path => request('GET', path),
+    // Throws on failure (the journal shows where it saved).
+    send: (method, path, body) => request(method, path, body),
     portfolio: payload => write('/v1/portfolio', [payload]),
     // Row lists go out MAX_ROWS at a time.
     rows: (path, rows) => write(path, Array.from({length: Math.ceil(rows.length / MAX_ROWS)}, (_, i) => ({rows: rows.slice(i * MAX_ROWS, (i + 1) * MAX_ROWS)}))),

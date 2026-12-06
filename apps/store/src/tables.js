@@ -7,12 +7,17 @@ export const check = {
   date: v => DATE.test(v),
   code: v => CODE.test(v),
   year: v => /^20\d\d$/.test(v),
+  id: v => typeof v === 'string' && /^[a-z0-9-]{8,40}$/.test(v),
 };
 export const clean = {
   num: v => (typeof v === 'number' && Number.isFinite(v) ? v : null),
   text: v => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 100) : null),
   time: v => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v.slice(0, 40) : null),
   fs: v => (v === 'CFS' || v === 'OFS' ? v : null),
+  ymd: v => (DATE.test(v) ? v : null),
+  side: v => (['buy', 'sell', 'replay'].includes(v) ? v : null),
+  code: v => (CODE.test(v) ? v : null),
+  note: v => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 1000) : null),
 };
 
 export const TABLES = {
@@ -25,4 +30,7 @@ export const TABLES = {
     values: {total_krw: 'num', stocks_krw: 'num', products_krw: 'num', cash_krw: 'num', profit_krw: 'num', profit_rate: 'num', day_pl_krw: 'num'}},
   holdings: {table: 'holdings_daily', key: {date: 'date', code: 'code'},
     values: {market: 'text', name: 'text', value_krw: 'num', profit_krw: 'num', change: 'num', weight: 'num'}},
+  // 매매일지: free text is capped at 1000 characters; the Worker refuses rows without a valid date or side.
+  journal: {table: 'journal', key: {id: 'id'},
+    values: {date: 'ymd', code: 'code', name: 'text', side: 'side', price: 'num', qty: 'num', reason: 'note', tags: 'text', memo: 'note', created_at: 'time', updated_at: 'time'}},
 };

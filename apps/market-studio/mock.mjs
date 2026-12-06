@@ -74,6 +74,14 @@ export function mockCall(path, input = {}, headers = {}) {
     const Output_1 = mockBars(input.iem_cd).slice(0, Number(input.array_cnt) || 30).map(b => ({bsop_date: '20' + b.bsop_date.replaceAll('/', ''), ovrs_prpr: b.stck_clpr}));
     return ok({Output_0: {iem_cd: input.iem_cd, iem_nm: indexNames[input.iem_cd] || '', ovrs_prpr: price.toFixed(2), prdy_clpr: (price * (1 + (next() - 0.5) * 0.04)).toFixed(2), qry_date: input.end_dt, qry_time: '000000'}, Output_1});
   }
+  if (path === '/krstock/quote/v1/period') {
+    // 1,000 fake daily bars in two pages (newest first), like the live cts paging.
+    const next = random('period' + input.iem_cd), rows = [];
+    let close = 50000 + next() * 50000;
+    for (let i = 0; i < 1000; i++) { const open = close * (1 + (next() - 0.5) * 0.02); close = open * (1 + (next() - 0.5) * 0.04); const day = new Date(Date.UTC(2026, 11, 4) - (999 - i) * 86400000 * 1.4); rows.push({bsop_date: day.toISOString().slice(0, 10).replaceAll('-', ''), stck_oprc: open.toFixed(0), stck_hgpr: (Math.max(open, close) * 1.01).toFixed(0), stck_lwpr: (Math.min(open, close) * 0.99).toFixed(0), stck_prpr: close.toFixed(0), vol: String(Math.round(next() * 1e6))}); }
+    rows.reverse();
+    return headers.cts === 'MOCKP2' ? ok({Output_1: rows.slice(500)}, {cts: '', cts_flag: 'N'}) : ok({Output_1: rows.slice(0, 500)}, {cts: 'MOCKP2', cts_flag: 'Y'});
+  }
   if (path === '/gbfuture/quote/v1/current') {
     const next = random(input.iem_cd), last = 60 + next() * 30, month = {F: '01', G: '02'}[input.iem_cd[2]] || '03';
     return ok({Output_0: {exnm: input.exnm, iem_cd: input.iem_cd, iem_nm: `[모의] WTI -${input.iem_cd.slice(3)}${month}`, last, pcls: last * (1 + (next() - 0.5) * 0.04), tvol: Math.round(next() * 200000), sday: '20261204', tdtm: '065959', cur: 'USD'}});
