@@ -127,6 +127,15 @@ node --env-file=../../.env update-sectors.mjs
 - 매매일지(`journal.mjs`, `journal-store.mjs`, `/api/journal`): 날짜·종목·매수/매도·가격·수량·이유·감정/실수 태그·결과 메모. 검색(종목·이유·태그·메모), 기간·종류 필터, 실제 매매의 승률·실현 손익(종목별 평균 매수가 기준), 복기 연습 요약. 계좌번호는 받지도 저장하지도 않습니다. 쓰기(POST·DELETE)는 같은 주소에서 온 요청만 받습니다.
 - 저장: 기록 저장소(`apps/store` D1의 `journal` 표, 마이그레이션 `0002_create_journal.sql`)가 응답하면 그곳, 아니면 이 PC의 `data/journal.json`. 휴대폰도 Tailscale로 같은 서버를 열면 같은 일지를 봅니다. 저장소가 나중에 일지를 받게 되면 파일에 있던 항목을 한 번 올리고 파일 이름을 `journal-uploaded-날짜.json`으로 바꿉니다. **원격 D1 마이그레이션과 Worker 배포는 사용자 승인 후에** 합니다(`apps/store`에서 `npx wrangler d1 migrations apply market-studio-db --remote`, `npx wrangler deploy`).
 
+## 전략 연구소 탭 (2026-12-06 추가)
+
+- 상단 **전략 연구소**(`#lab`, `lab-view.mjs`). 종목 1~3개(묶음이면 자금을 똑같이 나눔), 기간, 개체군·세대·시드·적합도(낙폭 대비 수익 기본)와 구간·비용·검사 설정을 고르고 실행합니다. 시뮬레이션이며 주문 코드는 없습니다.
+- 엔진(`backtest.mjs`, 순수 함수): 롱 전용, 그날 종가까지로 판단하고 다음 날 시가에 체결, 정수 주, 수수료(양쪽, 기본 0.015%)·매도 거래세(주식 0.20%, ETF·ETN 0%, 화면에서 바꿀 수 있음)·슬리피지(기본 0.05%). 손절·익절은 장중 그 가격(시가가 넘었으면 시가), 같은 날 둘 다 닿으면 손절. 지표: 순이익, 최대 낙폭, 낙폭 대비 수익, 수익팩터, 샤프, 승률, 거래 수, 정체 기간.
+- 생성(`strategy-lab.mjs`): 재료 블록 8종(이동평균 교차·위치, RSI 과매도·강세, 볼린저 아래·위, 돌파, 거래량 급증, 추세) 중 1~3개를 AND, 청산은 손절·익절·보유일·반대 신호 중 선택. 시드 고정 난수(mulberry32)로 무작위 개체군 → 학습 구간 적합도 → 토너먼트 선택·교배·돌연변이.
+- 구간: 학습 60% / 검증 20% / 아웃오브샘플 20%(바꿀 수 있음). 생성과 앞 단계 검사는 OOS 이전 일봉만 잘라 만든 데이터로 돌아서 OOS를 볼 수 없습니다(`lab.test.mjs`가 OOS를 바꿔도 앞 단계 결과가 같은지 확인).
+- 거름망(순서대로, 떨어지면 탈락): 기본 기준(학습 거래 수·손익·낙폭, 검증 손익) → 몬테카를로 거래 순서 섞기·일부 빼기(95% 하단 수익, 95% 상단 낙폭) → 파라미터·비용 흔들기(수익 비율) → 워크포워드(학습+검증 안, 재최적화 횟수·OOS 비율 설정) → 아웃오브샘플. 단계별 생존 수와 탈락 이유를 깔때기로 보여 주고, 0개면 이유와 가장 멀리 간 전략(탈락 표시)을 보여 줍니다.
+- 서버: `POST /api/lab/run`(같은 주소에서 온 요청만, 한 번에 하나), `GET /api/lab/job`(진행), `/api/lab/results`, `/api/lab/result?id=`. 일봉은 차트 복기의 `longBars`(`data/history` 캐시, 종목당 하루 한 번, 나무 요청 줄)를 그대로 씁니다. 결과는 `data/lab/<id>.json`(최근 20개, MOCK은 `data/mock/lab`).
+
 ## 구성
 
 - `server.mjs`: 로컬 HTTP 서버, 나무 인증·조회 전용 요청 및 350ms 요청 간격. 전 종목 수집(`/api/snap`) 요청은 사람이 누른 요청(잔고·지수·현재가 등)보다 뒤에 나갑니다. `/api/status`의 `kiwoom`이 false면 화면은 `/api/kosdaq`을 부르지 않고 "키움 키 없음"을 표시합니다(서버는 키 없음 503, 키움 조회 실패 502).
@@ -136,6 +145,7 @@ node --env-file=../../.env update-sectors.mjs
 - `update-sectors.mjs`: 업종 파일 생성(사용자 키 필요).
 - `screener-view.mjs`, `screener.mjs`: 스크리너 탭과 재무 지표·저평가 점수·필터·CSV. `update-fundamentals.mjs`: OpenDART 재무 파일 생성(사용자 키 필요).
 - `app.js`, `index.html`: 대시보드(차트·관심종목)와 탭 전환.
+- `backtest.mjs`, `strategy-lab.mjs`, `lab-view.mjs`: 전략 연구소의 백테스트 엔진, 유전 알고리즘·견고성 거름망, 화면.
 - `master.json`: 공식 마스터의 2026-11-21 기준 스냅샷.
 - `master-meta.json`: `master.json` 생성일. 화면의 시가총액 기준일로 표시하며 `update-master.mjs --apply`가 함께 갱신합니다.
 - `update-master.mjs`: 공식 구조체 검증 및 마스터 갱신 도구(기본은 미리보기).

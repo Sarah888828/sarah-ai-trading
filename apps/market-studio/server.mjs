@@ -16,9 +16,11 @@ import { accessAllowed, ownOrigin } from './access.mjs';
 import { parseRss, mergeNews, newsFor, parseFomc, fomcEvents, beaEvents, parseBokMeetings, bokEvents, upcoming, dartRows, listedOnly, irNotices } from './news.mjs';
 import { buildBriefing } from './briefing.mjs';
 import { cutAtBreak } from './replay.mjs';
+import { runLab, cleanSettings } from './strategy-lab.mjs';
+import { alignSeries, taxFor, DEFAULT_COSTS } from './backtest.mjs';
 import { normalizeEntry, filterEntries, summarize } from './journal.mjs';
 import { createJournalStore } from './journal-store.mjs';
-import { mkdir, writeFile as writeFileAsync } from 'node:fs/promises';
+import { mkdir, writeFile as writeFileAsync, readdir, unlink } from 'node:fs/promises';
 import { sectorRanking } from './market-stats.mjs';
 import { createStoreClient, createBatcher, quoteRow, portfolioPayload } from './store.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
@@ -231,6 +233,42 @@ async function longBars(code){
   await mkdir(historyDir,{recursive:true});await writeFileAsync(file,JSON.stringify(data),'utf8');
   return data;
 }
+// --- 전략 연구소: one run at a time on this PC. Bars come from longBars (data/history cache first, same 나무 queue),
+// results go to data/lab/<id>.json (latest 20 kept). Simulation only; nothing here can place an order.
+const labDir=join(root,mock?'data/mock/lab':'data/lab');
+let labJob=null;
+const labPeriods={all:Infinity,'3y':756,'2y':504};
+async function startLab(input){
+  const codes=[...new Set((Array.isArray(input.codes)?input.codes:[]).map(String))].slice(0,3);
+  if(!codes.length||!codes.every(c=>/^[0-9A-Z]{6}$/.test(c)))throw new Error('종목 코드를 1~3개 고르세요.');
+  const settings=cleanSettings(input.settings||{}), period=labPeriods[input.period]||Infinity;
+  const fee=Number.isFinite(Number(input.costs?.fee))?Math.min(0.01,Math.max(0,Number(input.costs.fee))):DEFAULT_COSTS.fee;
+  const slip=Number.isFinite(Number(input.costs?.slip))?Math.min(0.02,Math.max(0,Number(input.costs.slip))):DEFAULT_COSTS.slip;
+  const taxIn=input.costs?.tax===''||input.costs?.tax===undefined||input.costs?.tax===null?null:Math.min(0.01,Math.max(0,Number(input.costs.tax)||0));
+  const id=`${kstDate()}-${Date.now().toString(36)}`;
+  const job={id,status:'running',progress:{stage:'일봉 불러오는 중'},startedAt:new Date().toISOString(),codes,period:input.period||'all'};
+  labJob=job;
+  (async()=>{
+    try{
+      const names=new Map(JSON.parse(await readFile(join(root,'master.json'),'utf8')).map(x=>[x.code,x.name]));
+      const kinds=await instruments, list=[];
+      for(const code of codes){job.progress={stage:'일봉 불러오는 중',code};const d=await longBars(code);list.push({code,name:names.get(code)||code,kind:kinds.get(code),bars:d.bars.slice(-period),cut:d.cut,savedDate:d.savedDate,costs:{fee,slip,tax:taxIn??taxFor(kinds.get(code))}});}
+      const series=alignSeries(list);
+      const result=await runLab(series,settings,{tick:()=>new Promise(r=>setImmediate(r)),progress:p=>{job.progress=p;}});
+      const saved={id,createdAt:new Date().toISOString(),mock,period:job.period,source:'나무 기간별 시세(일봉, 정규장, 수정주가 아님). 하루 ±30%를 넘는 변동 이전은 제외',cuts:series.map(x=>({code:x.code,cut:x.cut,savedDate:x.savedDate,bars:x.bars.length})),...result};
+      await mkdir(labDir,{recursive:true});await writeFileAsync(join(labDir,`${id}.json`),JSON.stringify(saved),'utf8');
+      const files=(await readdir(labDir)).filter(f=>f.endsWith('.json')).sort();
+      for(const f of files.slice(0,-20))await unlink(join(labDir,f)).catch(()=>{});
+      Object.assign(job,{status:'done',result:saved,progress:{stage:'완료'}});
+    }catch(err){Object.assign(job,{status:'error',error:/^(나무|종목마스터|API 키|일봉이 부족)/.test(err.message)?err.message:'실행하지 못했습니다.'});}
+  })();
+  return job;
+}
+async function labList(){
+  try{const files=(await readdir(labDir)).filter(f=>f.endsWith('.json')).sort().reverse();
+    return await Promise.all(files.map(async f=>{const d=JSON.parse(await readFile(join(labDir,f),'utf8'));return {id:d.id,createdAt:d.createdAt,names:d.names,codes:d.codes,passed:d.passed.length,seed:d.settings.seed};}));}
+  catch{return [];}
+}
 // --- 매매일지 (4번): D1 when the store has the journal table, otherwise data/journal.json on this server.
 const journal=createJournalStore({store,file:join(root,mock?'data/mock/journal.json':'data/journal.json')});
 const macro={wti:cacheFor(60000,wti),gold:cacheFor(60000,gold),rates:cacheFor(3600000,rates)};
@@ -266,7 +304,7 @@ async function snap(code) {
   return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/news-view.mjs':js,'/replay.mjs':js,'/journal.mjs':js,'/practice-view.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/news-view.mjs':js,'/replay.mjs':js,'/journal.mjs':js,'/practice-view.mjs':js,'/lab-view.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
 const server = http.createServer((req,res) => req.headers['x-ms-auto']==='1' ? collecting.run('auto',()=>handle(req,res)) : handle(req,res));
 async function handle(req,res) {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
@@ -282,6 +320,15 @@ async function handle(req,res) {
       appKey=data.key.trim(); appSecret=data.secret.trim(); token=null; expiresAt=0; portfolio.clear();
       res.writeHead(204); res.end();
     } catch { res.writeHead(400); res.end(); }
+    return;
+  }
+  if (url.pathname === '/api/lab/run' && req.method === 'POST') {
+    const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
+    if (req.headers.origin !== ownOrigin(host, access.tsHost) || req.headers['content-type'] !== 'application/json') { res.writeHead(403); res.end(); return; }
+    if (labJob?.status === 'running') { send(409,{error:'이미 실행 중입니다. 끝난 뒤 다시 실행하세요.'}); return; }
+    let body=''; for await (const part of req) { body += part; if (body.length > 8192) { res.writeHead(413); res.end(); return; } }
+    try { const job=await startLab(JSON.parse(body)); send(202,{id:job.id}); }
+    catch (err) { send(400,{error:err instanceof SyntaxError?'잘못된 요청입니다.':err.message}); }
     return;
   }
   if (url.pathname === '/api/journal' && (req.method === 'POST' || req.method === 'DELETE')) {
@@ -343,6 +390,15 @@ async function handle(req,res) {
     const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
     try{const {where,rows,note}=await journal.list();const q=Object.fromEntries(['q','from','to','side'].map(k=>[k,(url.searchParams.get(k)||'').slice(0,100)]));const list=filterEntries(rows,q);send(200,{where,note,rows:list,summary:summarize(list),total:rows.length,mock});}
     catch{send(502,{error:'일지를 불러오지 못했습니다.'});}
+    return;
+  }
+  if (url.pathname === '/api/lab/job' || url.pathname === '/api/lab/results' || url.pathname === '/api/lab/result') {
+    const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
+    if (url.pathname === '/api/lab/job') { send(200,labJob?{id:labJob.id,status:labJob.status,progress:labJob.progress,error:labJob.error,codes:labJob.codes,result:labJob.status==='done'?labJob.result:undefined}:{status:'idle'}); return; }
+    if (url.pathname === '/api/lab/results') { send(200,{rows:await labList(),mock}); return; }
+    const id=url.searchParams.get('id')||'';
+    if (!/^\d{8}-[0-9a-z]{4,12}$/.test(id)) { send(400,{error:'잘못된 결과 번호입니다.'}); return; }
+    try { send(200,JSON.parse(await readFile(join(labDir,`${id}.json`),'utf8'))); } catch { send(404,{error:'결과를 찾지 못했습니다.'}); }
     return;
   }
   if (url.pathname === '/api/replay-bars') {
