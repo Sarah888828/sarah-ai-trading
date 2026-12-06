@@ -2,6 +2,7 @@
 import { renderGroupedTreemap, pct } from './treemap.mjs';
 import { heatmapGroups, sectorRanking, topMovers, volumeSurge, tradeDates, tradeValueTop } from './market-stats.mjs';
 import { eokLabel, usdLabel } from './macro.mjs';
+import { refresher, autoHeaders } from './refresh.mjs';
 import { tradeBasis, receivedLabel, monthDay, portfolioFxNote, splitSector, capLabel } from './format.mjs';
 
 const $ = id => document.getElementById(id);
@@ -25,7 +26,7 @@ function sparkline(bars) {
 function card(title, tag) {
   const el = document.createElement('article');
   el.className = 'card market';
-  el.innerHTML = '<div class="market-head"><span></span><span class="tag"></span></div><div class="market-val">조회 중…</div><div class="muted"></div><div class="muted basis"></div><div class="mk-src"></div><div class="spark-box"></div>';
+  el.innerHTML = '<div class="market-head"><span></span><span class="tag"></span></div><div class="market-val">조회 중…</div><div class="muted"></div><div class="muted basis"></div><div class="mk-src"></div><div class="spark-box"></div><div class="stamp"></div>';
   el.querySelector('span').textContent = title;
   el.querySelector('.tag').textContent = tag;
   $('mkCards').appendChild(el);
@@ -39,6 +40,7 @@ function unavailable(el, value, reason) {
 }
 // value: big number text; change: % (or a ready text); basis: the data's own date/time; src: where it came from.
 function fill(el, {value, change, changeText, basis, src}) {
+  el.classList.remove('na');
   el.querySelector('.market-val').textContent = value;
   const line = el.querySelector('.muted');
   line.textContent = changeText ?? `전일 대비 ${pct(change)}`;
@@ -46,68 +48,68 @@ function fill(el, {value, change, changeText, basis, src}) {
   el.querySelector('.basis').textContent = basis;
   el.querySelector('.mk-src').textContent = src;
 }
-async function getJSON(url) {
-  const res = await fetch(url, {cache: 'no-store'}), d = await res.json().catch(() => ({}));
+async function getJSON(url, ctx) {
+  const res = await fetch(url, {cache: 'no-store', headers: autoHeaders(ctx)}), d = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(d.error || '조회 실패'), {needKey: d.needKey});
   return d;
 }
 const mockTag = d => d.mock ? '[모의] ' : '';
 const fixed = (n, digits = 2) => n.toLocaleString('ko-KR', {minimumFractionDigits: digits, maximumFractionDigits: digits});
 let kiwoomReady = false; // from /api/status: without Kiwoom keys the Kiwoom cards and tables say so instead of calling
-async function indexCard(el, symbol, market) {
-  try {
-    const d = await getJSON('/api/index?symbol=' + encodeURIComponent(symbol));
+// Loaders fetch first and touch the card only on success, so a failed auto-refresh leaves the old values in place.
+const loaders = {
+  index: (symbol, market) => async (el, ctx) => {
+    const d = await getJSON('/api/index?symbol=' + encodeURIComponent(symbol), ctx);
     fill(el, {value: d.price.toLocaleString('ko-KR', {maximumFractionDigits: 2}), change: d.change, basis: `${tradeBasis(d.tradeDate, d.receivedAt, market)} 기준, 수신 ${receivedLabel(d.receivedAt)}`, src: '나무 PLUG 지수 일별 시세'});
-    const spark = sparkline(d.bars);
-    if (spark) { el.querySelector('.spark-box').appendChild(spark); el.querySelector('.spark-box').title = `최근 ${d.bars.length}거래일 ${monthDay(d.bars[0].date)}~${monthDay(d.bars.at(-1).date)}`; }
-  } catch (error) { unavailable(el, '조회 실패', error.message); }
-}
-async function kosdaqCard(el) {
-  if (!kiwoomReady) { unavailable(el, '키움 키 없음', '키움 API 키를 등록하면 표시됩니다. 나무는 코스닥 지수를 주지 않습니다.'); return; }
-  try {
-    const d = await getJSON('/api/kosdaq');
+    const spark = sparkline(d.bars), box = el.querySelector('.spark-box');
+    box.replaceChildren();
+    if (spark) { box.appendChild(spark); box.title = `최근 ${d.bars.length}거래일 ${monthDay(d.bars[0].date)}~${monthDay(d.bars.at(-1).date)}`; }
+  },
+  kosdaq: async (el, ctx) => {
+    const d = await getJSON('/api/kosdaq', ctx);
     fill(el, {value: d.price.toLocaleString('ko-KR', {maximumFractionDigits: 2}), change: d.change, basis: `기준일 미상(키움 응답에 시각 없음), 수신 ${receivedLabel(d.receivedAt)}`, src: d.source});
-  } catch (error) { unavailable(el, '조회 불가', '키움 조회 실패, 나무는 코스닥 지수 미제공'); el.title = error.message || ''; }
-}
-async function fxCard(el) {
-  const fxNote = () => { el.querySelector('.basis').textContent = portfolioFxNote(window.msPortfolioFx); };
-  try {
-    const d = await getJSON('/api/fx');
-    fill(el, {value: d.rate.toLocaleString('ko-KR', {maximumFractionDigits: 2}), changeText: `수신 ${receivedLabel(d.receivedAt)}`, basis: '', src: '나무 해외주식 AAPL 시세의 환율 필드'});
-    fxNote();
-    addEventListener('ms-portfolio-fx', fxNote);
-  } catch (error) { unavailable(el, '조회 실패', error.message || '환율 없음'); }
-}
-async function goldCard(el) {
-  try {
-    const d = await getJSON('/api/macro?item=gold');
+  },
+  fx: async (el, ctx) => {
+    const d = await getJSON('/api/fx', ctx);
+    fill(el, {value: d.rate.toLocaleString('ko-KR', {maximumFractionDigits: 2}), changeText: `수신 ${receivedLabel(d.receivedAt)}`, basis: portfolioFxNote(window.msPortfolioFx), src: '나무 해외주식 AAPL 시세의 환율 필드'});
+  },
+  gold: async (el, ctx) => {
+    const d = await getJSON('/api/macro?item=gold', ctx);
     fill(el, {value: `${d.price.toLocaleString('ko-KR')}원/g`, change: d.change, basis: `마지막 체결 ${d.time || '시각 미상'}(응답에 날짜 없음), 수신 ${receivedLabel(d.receivedAt)}`, src: `${mockTag(d)}나무 · KRX 금시장 ${d.name || '금 99.99_1kg'}`});
-  } catch (error) { unavailable(el, '조회 실패', error.message); }
-}
-async function wtiCard(el) {
-  try {
-    const d = await getJSON('/api/macro?item=wti');
+  },
+  wti: async (el, ctx) => {
+    const d = await getJSON('/api/macro?item=wti', ctx);
     fill(el, {value: `$${fixed(d.price)}`, change: d.change, basis: `${monthDay(d.tradeDate) || '거래일 미상'} 거래분, 마지막 체결 ${d.time || '시각 미상'}(한국시간)`, src: `${mockTag(d)}나무 해외선물 · NYMEX ${d.contract || d.code}`});
-  } catch (error) { unavailable(el, '조회 실패', error.message); }
-}
-// Both Treasury cards share one request (cached an hour on the server).
-async function rateCards(el2, el10) {
-  try {
-    const d = await getJSON('/api/macro?item=rates');
+  },
+  // Both Treasury cards share one request (cached an hour on the server).
+  rates: async ([el2, el10], ctx) => {
+    const d = await getJSON('/api/macro?item=rates', ctx);
     for (const [el, key] of [[el2, 'y2'], [el10, 'y10']]) {
       const bp = d.previous ? Math.round((d.latest[key] - d.previous[key]) * 100) : null;
       fill(el, {value: `${fixed(d.latest[key])}%`, change: bp, changeText: bp === null ? '전일 값 없음' : `전일 대비 ${bp > 0 ? '+' : ''}${bp}bp`, basis: `${monthDay(d.latest.date)} 고시(일별, 미국 영업일)`, src: `${mockTag(d)}미 재무부 국채 수익률 곡선`});
     }
-  } catch (error) { for (const el of [el2, el10]) unavailable(el, '조회 실패', error.message); }
+  },
+};
+// First load shows the reason on failure; afterwards the refresher re-runs the loader on its plan.
+async function panel(target, load, kind, markets) {
+  const els = Array.isArray(target) ? target : [target];
+  const handle = refresher?.add({kind, markets, run: ctx => load(target, ctx), stampEl: els.at(-1).querySelector('.stamp')});
+  try { await load(target, {}); handle?.loaded(true); }
+  catch (error) { for (const el of els) unavailable(el, '조회 실패', error.message); handle?.loaded(false); }
 }
 async function loadCards() {
   $('mkCards').replaceChildren();
   const cards = {kospi: card('코스피', 'KOSPI'), kosdaq: card('코스닥', '키움'), k200f: card('코스피200 선물', 'K200F'), spx: card('S&P 500', 'SPX'), comp: card('나스닥 종합', 'COMP'), dji: card('다우존스', '.DJI'),
     fx: card('USD / KRW', 'FX'), gold: card('금', 'KRX'), wti: card('WTI 원유', 'NYMEX'), y2: card('미국 국채 2년', 'UST'), y10: card('미국 국채 10년', 'UST')};
   unavailable(cards.k200f, '미제공', '나무 국내선물 시세 API를 확인하지 못했고(포털 점검 중) 키움 REST는 선물을 주지 않습니다');
+  addEventListener('ms-portfolio-fx', () => { if (!cards.fx.classList.contains('na')) cards.fx.querySelector('.basis').textContent = portfolioFxNote(window.msPortfolioFx); });
+  const kosdaq = kiwoomReady ? panel(cards.kosdaq, loaders.kosdaq, 'quote', ['KR'])
+    : unavailable(cards.kosdaq, '키움 키 없음', '키움 API 키를 등록하면 표시됩니다. 나무는 코스닥 지수를 주지 않습니다.');
   // Requests go to the server together; 나무 calls still run one by one in its queue, ahead of the all-stock collection.
-  await Promise.all([indexCard(cards.kospi, 'KOSPI', 'KR'), kosdaqCard(cards.kosdaq), indexCard(cards.spx, 'SPX', 'US'), indexCard(cards.comp, 'COMP', 'US'), indexCard(cards.dji, '.DJI', 'US'),
-    fxCard(cards.fx), goldCard(cards.gold), wtiCard(cards.wti), rateCards(cards.y2, cards.y10)]);
+  await Promise.all([panel(cards.kospi, loaders.index('KOSPI', 'KR'), 'quote', ['KR']), kosdaq, panel(cards.spx, loaders.index('SPX', 'US'), 'quote', ['US']),
+    panel(cards.comp, loaders.index('COMP', 'US'), 'quote', ['US']), panel(cards.dji, loaders.index('.DJI', 'US'), 'quote', ['US']),
+    panel(cards.fx, loaders.fx, 'quote', ['KR', 'US']), panel(cards.gold, loaders.gold, 'quote', ['KR']), panel(cards.wti, loaders.wti, 'quote', ['KR', 'US']),
+    panel([cards.y2, cards.y10], loaders.rates, 'rates', ['US'])]);
 }
 
 function table(rows, columns) {
@@ -172,22 +174,27 @@ $('mkSectorMore').onclick = () => { sectorsOpen = !sectorsOpen; render(); };
 
 // 투자자별 순매수 (키움). Without a key the box says what is missing; 나무 has no market-wide investor totals.
 const NEED_KIWOOM = '키움 API 키가 없어 표시할 수 없습니다. 나무 PLUG는 이 데이터를 주지 않습니다. 루트 .env에 KIWOOM_APP_KEY·KIWOOM_APP_SECRET을 넣고 서버를 다시 시작하면 나옵니다.';
+// Fetches first, draws only on success (a failed auto-refresh keeps the old tables).
+async function flowsLoad(ctx) {
+  const d = await getJSON('/api/flows', ctx);
+  $('mkFlowBox').classList.remove('na');
+  $('mkFlowBasis').textContent = `${d.mock ? '[모의] ' : ''}키움 ${d.source.replace('키움 ', '')}, 당일 누적(장중에는 잠정), 단위 억원, 수신 ${receivedLabel(d.receivedAt)}`;
+  const money = key => [ {foreign: '외국인', institution: '기관', individual: '개인'}[key], r => eokLabel(r[key]), r => tone(r[key])];
+  $('mkFlows').replaceChildren(table(d.markets, [['시장', r => r.market === 'KOSPI' ? '코스피' : '코스닥'], money('foreign'), money('institution'), money('individual')]));
+  const grid = document.createElement('div'); grid.className = 'mk-netgrid';
+  for (const [key, title] of [['foreign', '외국인 순매수 상위'], ['institution', '기관 순매수 상위']]) {
+    const box = document.createElement('div'), h = document.createElement('h3');
+    h.textContent = title;
+    box.append(h, table(d.top[key], [['종목', r => r.name], ['순매수', r => eokLabel(r.amount), () => 'up']]));
+    grid.append(box);
+  }
+  $('mkNetTop').replaceChildren(grid);
+}
 async function loadFlows() {
   if (!kiwoomReady) { $('mkFlowBasis').textContent = NEED_KIWOOM; $('mkFlowBox').classList.add('na'); return; }
-  try {
-    const d = await getJSON('/api/flows');
-    $('mkFlowBasis').textContent = `${d.mock ? '[모의] ' : ''}키움 ${d.source.replace('키움 ', '')}, 당일 누적(장중에는 잠정), 단위 억원, 수신 ${receivedLabel(d.receivedAt)}`;
-    const money = key => [ {foreign: '외국인', institution: '기관', individual: '개인'}[key], r => eokLabel(r[key]), r => tone(r[key])];
-    $('mkFlows').replaceChildren(table(d.markets, [['시장', r => r.market === 'KOSPI' ? '코스피' : '코스닥'], money('foreign'), money('institution'), money('individual')]));
-    const grid = document.createElement('div'); grid.className = 'mk-netgrid';
-    for (const [key, title] of [['foreign', '외국인 순매수 상위'], ['institution', '기관 순매수 상위']]) {
-      const box = document.createElement('div'), h = document.createElement('h3');
-      h.textContent = title;
-      box.append(h, table(d.top[key], [['종목', r => r.name], ['순매수', r => eokLabel(r.amount), () => 'up']]));
-      grid.append(box);
-    }
-    $('mkNetTop').replaceChildren(grid);
-  } catch (error) { $('mkFlowBasis').textContent = `불러오지 못했습니다: ${error.message}`; }
+  const handle = refresher?.add({kind: 'flows', markets: ['KR'], run: flowsLoad, stampEl: $('mkFlowStamp')});
+  try { await flowsLoad({}); handle?.loaded(true); }
+  catch (error) { $('mkFlowBasis').textContent = `불러오지 못했습니다: ${error.message}`; handle?.loaded(false); }
 }
 
 // 거래대금 상위 10: 국내는 전 종목 수집분(추가 호출 없음), 미국은 키움 usa20540.
@@ -214,11 +221,12 @@ function renderValue() {
   basis.textContent = `${usTop.mock ? '[모의] ' : ''}키움 usa20540, 미국 당일(주식만), 수신 ${receivedLabel(usTop.receivedAt)}. 키움 시세는 지연일 수 있습니다.`;
   $('mkValue').replaceChildren(table(usTop[valueTab], [['종목', r => `${r.name} (${r.code})`], ['거래대금', r => usdLabel(r.value)], changeCol]));
 }
+async function usTopLoad(ctx) { usTop = await getJSON('/api/us-top', ctx); renderValue(); }
+let usHandle = null;
 async function loadUsTop() {
-  try { usTop = await getJSON('/api/us-top'); } catch (error) { usTop = {error: error.message}; }
-  renderValue();
+  usHandle ??= refresher?.add({kind: 'flows', markets: ['US'], run: usTopLoad, stampEl: $('mkValueStamp')});
+  try { await usTopLoad({}); usHandle?.loaded(true); } catch (error) { usTop = {error: error.message}; renderValue(); usHandle?.loaded(false); }
 }
-
 
 async function collect(fresh) {
   const generation = ++state.generation, label = $('mkProgress');
@@ -270,6 +278,7 @@ async function start() {
   loadCards();
   loadFlows();
   renderValue();
+  if (kiwoomReady) loadUsTop();
   collect(false);
 }
 $('mkRestart').onclick = () => collect(true);

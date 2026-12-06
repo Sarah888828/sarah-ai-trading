@@ -88,3 +88,11 @@ export function splitSector(name) {
   const m = String(name).match(/^(코스피|코스닥)\s+(.+)$/);
   return m ? {market: m[1], industry: m[2]} : {market: null, industry: String(name)};
 }
+
+// Is the KR (09:00–15:30 KST) or US regular session (09:30–16:00 New York, so DST is handled) open at `date`?
+// Weekends only: exchange holidays are not known, so a holiday counts as open (refresh just finds the same value).
+export function sessionOpen(market, date = new Date()) {
+  const [, tz, open, close] = MARKETS[market];
+  const c = clock(date, tz);
+  return c.day >= 1 && c.day <= 5 && c.minutes >= open && c.minutes < close;
+}

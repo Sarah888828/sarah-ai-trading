@@ -39,6 +39,8 @@ let token, expiresAt = 0, pending;
 const pacedRequest=createPacer();
 // true inside a /api/snap (all-stock collection) request, so its 나무 calls wait behind the ones a person made.
 const collecting=new AsyncLocalStorage();
+// Requests the browser marks x-ms-auto: 1 (auto-refresh) run as 'auto': after a person's requests, before the collection.
+const queueLevel=()=>{const v=collecting.getStore();return v===true?2:v==='auto'?1:0;};
 
 async function getToken() {
   if (token && Date.now() < expiresAt - 60000) return token;
@@ -60,7 +62,7 @@ async function getToken() {
 async function call(path, input, headers = {}, retry = true) {
   if (mock) { if (mockDelay) await new Promise(resolve=>setTimeout(resolve,mockDelay)); return mockCall(path, input, headers); }
   const accessToken = await getToken();
-  const res = await retryRateLimited(()=>pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`, ...headers}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)}), collecting.getStore()===true));
+  const res = await retryRateLimited(()=>pacedRequest(()=>fetch(base + path, {method:'POST', headers:{'content-type':'application/json', authorization:`Bearer ${accessToken}`, ...headers}, body:JSON.stringify({Input_0:input}), signal:AbortSignal.timeout(15000)}), queueLevel()));
   if (res.status === 401 && retry) { token = null; return call(path, input, headers, false); }
   const body = await res.json().catch(()=>({}));
   return {ok:res.ok, status:res.status, body, headers:{cts:res.headers.get('cts'), cts_flag:res.headers.get('cts_flag')}};
@@ -136,6 +138,9 @@ async function rates() {
   if(!r)throw new Error('미 재무부 금리 파일을 읽지 못했습니다.');
   return {...r,receivedAt:new Date().toISOString(),source:'미 재무부 Daily Treasury Par Yield Curve Rates'};
 }
+// Short caches so a phone and a PC refreshing together share one upstream call.
+const indexCache=Object.fromEntries(['.DJI','SPX','KOSPI','COMP'].map(sym=>[sym,cacheFor(30000,()=>marketIndex(sym))]));
+const fxCache=cacheFor(30000,dollarRate), kosdaqCache=cacheFor(30000,()=>kiwoomQuote());
 const macro={wti:cacheFor(60000,wti),gold:cacheFor(60000,gold),rates:cacheFor(3600000,rates)};
 // 수급·순위 (키움): investor totals per market and the foreign/institution net-buy top, US trade-value top. Cached a minute.
 const flows=cacheFor(60000,async()=>{
@@ -169,8 +174,9 @@ async function snap(code) {
   return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
-const server = http.createServer(async (req,res) => {
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
+const server = http.createServer((req,res) => req.headers['x-ms-auto']==='1' ? collecting.run('auto',()=>handle(req,res)) : handle(req,res));
+async function handle(req,res) {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
   const host = req.headers.host || '';
   if (!accessAllowed(req.headers, access) || req.headers['sec-fetch-site'] === 'cross-site') { res.writeHead(403); res.end(); return; }
@@ -202,9 +208,10 @@ const server = http.createServer(async (req,res) => {
   }
   if (url.pathname === '/api/kosdaq') {
     if(!kiwoomReady){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'키움 API 키 설정이 필요합니다.'}));return;}
-    try { const data=mockKiwoomOn?mockKiwoom('ka20001'):await kiwoomQuote();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
+    try { const data=mockKiwoomOn?mockKiwoom('ka20001'):await kosdaqCache();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
     catch(err) {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:err.message}));}return;
   }
+  if (url.pathname === '/api/calls') { res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({nh:pacedRequest.counts(Number(url.searchParams.get('window'))||60000)})); return; }
   if (url.pathname === '/api/macro') {
     const item=url.searchParams.get('item');if(!macro[item]){res.writeHead(400);res.end();return;}
     try { const data=await macro[item]();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({...data,mock})); }
@@ -218,12 +225,12 @@ const server = http.createServer(async (req,res) => {
     return;
   }
   if (url.pathname === '/api/fx') {
-    try { const data=await dollarRate();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
+    try { const data=await fxCache();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
     catch {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'환율을 조회할 수 없습니다.'}));}return;
   }
   if (url.pathname === '/api/index') {
     const symbol=url.searchParams.get('symbol')||'.DJI';if(!['.DJI','SPX','KOSPI','COMP'].includes(symbol)){res.writeHead(400);res.end();return;}
-    try { const data=await marketIndex(symbol);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
+    try { const data=await indexCache[symbol]();res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data)); }
     catch (err) {res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:err.message.startsWith('나무 시세 조회 실패') ? err.message : '지수를 조회할 수 없습니다.'}));}return;
   }
   if (url.pathname === '/api/history') {
@@ -259,6 +266,6 @@ const server = http.createServer(async (req,res) => {
   if (mock && url.pathname === '/master.json') { const list=JSON.parse(await readFile(join(root,'master.json'),'utf8')).map(x=>({...x,name:'[모의] '+x.name})); res.writeHead(200,{'Content-Type':types[url.pathname]}); res.end(JSON.stringify(list)); return; }
   try { const file = await readFile(join(root,url.pathname === '/' ? 'index.html' : url.pathname.slice(1))); res.writeHead(200,{'Content-Type':types[url.pathname]}); res.end(file); }
   catch { res.writeHead(500); res.end(); }
-});
+}
 server.on('error',()=>{ try { writeFileSync(join(root,'.startup-status.json'),JSON.stringify({stage:'server_listen_failed',updatedAt:new Date().toISOString()})); } catch {} });
 server.listen(port,'127.0.0.1',()=>{ try { writeFileSync(join(root,'.startup-status.json'),JSON.stringify({stage:'server_listening',updatedAt:new Date().toISOString()})); } catch {} console.log(`Market Studio${mock?' (MOCK: 모의 데이터)':''}: http://127.0.0.1:${port}/`); });

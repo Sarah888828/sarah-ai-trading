@@ -14,23 +14,36 @@ export async function retryRateLimited(send, wait = sleep) {
   }
   return send();
 }
-// One request at a time, at least `gap` ms apart (350ms keeps under 나무's 5 per second). Requests a person made go
-// before background ones (the market tab's all-stock collection), so a balance lookup does not wait behind it.
+// One request at a time, at least `gap` ms apart (350ms keeps under 나무's 5 per second). Three levels, served in order:
+// 0 a person's request, 1 auto-refresh of the open panels, 2 background (the market tab's all-stock collection).
+// `level` may also be the old boolean (true = background). `pace.counts(windowMs)` reports calls per level for checks.
+export const LEVELS = ['person', 'auto', 'background'];
 export function createPacer(gap = 350, wait = sleep, now = () => Date.now()) {
-  const queues = [[], []]; // [person, background]
+  const queues = [[], [], []];
+  const done = []; // [time, level] of calls in the last 10 minutes
+  const total = [0, 0, 0];
   let running = false, nextAt = 0;
   async function drain() {
     running = true;
-    for (let job; (job = queues[0].shift() || queues[1].shift());) {
+    for (let job; (job = queues[0].shift() || queues[1].shift() || queues[2].shift());) {
       const ms = nextAt - now();
       if (ms > 0) await wait(ms);
       nextAt = now() + gap;
+      done.push([now(), job.level]); total[job.level]++;
+      while (done.length && done[0][0] < now() - 600000) done.shift();
       await Promise.resolve().then(job.fn).then(job.resolve, job.reject);
     }
     running = false;
   }
-  return (fn, background = false) => new Promise((resolve, reject) => {
-    queues[background ? 1 : 0].push({fn, resolve, reject});
+  const pace = (fn, level = 0) => new Promise((resolve, reject) => {
+    const l = level === true ? 2 : level === false ? 0 : Math.min(2, Math.max(0, Number(level) || 0));
+    queues[l].push({fn, resolve, reject, level: l});
     if (!running) drain();
   });
+  pace.counts = (windowMs = 60000) => {
+    const since = now() - windowMs, recent = [0, 0, 0];
+    for (const [at, l] of done) if (at >= since) recent[l]++;
+    return {windowMs, recent: Object.fromEntries(LEVELS.map((n, i) => [n, recent[i]])), total: Object.fromEntries(LEVELS.map((n, i) => [n, total[i]])), waiting: Object.fromEntries(LEVELS.map((n, i) => [n, queues[i].length]))};
+  };
+  return pace;
 }
