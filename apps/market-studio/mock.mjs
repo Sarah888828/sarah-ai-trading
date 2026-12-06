@@ -110,7 +110,7 @@ export const mockTreasuryCsv = year => `Date,"1 Mo","2 Yr","10 Yr"
 
 // Fake Kiwoom TR bodies for MOCK=1 MOCK_KIWOOM=1, shaped like the spec examples; names carry [모의].
 export function mockKiwoom(apiId) {
-  if (apiId === 'ka20001') return {symbol: '101', price: 850.12, change: -0.42, receivedAt: new Date().toISOString(), dataTime: null, source: '[모의] 키움 ka20001', freshness: '미검증'};
+  if (apiId === 'ka20001') return {symbol: '101', price: 850.12, change: -0.42, receivedAt: new Date().toISOString(), dataTime: '15:32', closed: true, source: '[모의] 키움 ka20001'};
   if (apiId === 'ka10051') return {return_code: 0, inds_netprps: [{inds_cd: '001_AL', inds_nm: '종합(KOSPI)', frgnr_netprps: '-1234', orgn_netprps: '+567', ind_netprps: '+690'}, {inds_cd: '101_AL', inds_nm: '종합(KOSDAQ)', frgnr_netprps: '+210', orgn_netprps: '-95', ind_netprps: '-120'}]};
   if (apiId === 'ka90009') return {return_code: 0, frgnr_orgn_trde_upper: Array.from({length: 10}, (_, i) => ({for_netprps_stk_cd: String(5930 + i).padStart(6, '0'), for_netprps_stk_nm: `[모의] 외국인 ${i + 1}`, for_netprps_amt: String(5000 - i * 400), orgn_netprps_stk_cd: String(660 + i).padStart(6, '0'), orgn_netprps_stk_nm: `[모의] 기관 ${i + 1}`, orgn_netprps_amt: String(3000 - i * 250)}))};
   if (apiId === 'usa20540') return {return_code: 0, result_list: Array.from({length: 10}, (_, i) => ({rank: String(i + 1), stk_cd: `MOCK${i}`, stk_nm: `[모의] 미국 ${i + 1}`, cur_prc: String((i % 2 ? -1 : 1) * (100 + i * 7.5)), flu_rt: String((i % 2 ? -1 : 1) * (0.5 + i / 10)), trde_prica: String(30000000 - i * 2500000)}))};

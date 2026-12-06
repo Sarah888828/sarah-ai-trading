@@ -67,7 +67,7 @@ const loaders = {
   },
   kosdaq: async (el, ctx) => {
     const d = await getJSON('/api/kosdaq', ctx);
-    fill(el, {value: d.price.toLocaleString('ko-KR', {maximumFractionDigits: 2}), change: d.change, basis: `기준일 미상(키움 응답에 시각 없음), 수신 ${receivedLabel(d.receivedAt)}`, src: d.source});
+    fill(el, {value: d.price.toLocaleString('ko-KR', {maximumFractionDigits: 2}), change: d.change, basis: `${d.dataTime ? `마지막 체결 ${d.dataTime}` : '체결 시각 없음'}${d.closed ? '(장 마감 값)' : ''}, 응답에 날짜 없음, 수신 ${receivedLabel(d.receivedAt)}`, src: d.source});
   },
   fx: async (el, ctx) => {
     const d = await getJSON('/api/fx', ctx);

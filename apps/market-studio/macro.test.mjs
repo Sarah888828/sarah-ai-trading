@@ -50,6 +50,8 @@ test('Kiwoom investor totals take the market 종합 row in 억원; net-buy tops 
   assert.equal(t.foreign, -622e8);
   assert.equal(t.institution, 601e8);
   assert.equal(investorTotals(rows, 'KOSDAQ'), null);
+  // Live ka10051 (2026-12-06): inds_cd is plain '101' with name 종합(KOSDAQ).
+  assert.equal(investorTotals([{inds_cd: '101', inds_nm: '종합(KOSDAQ)', frgnr_netprps: '+1234', orgn_netprps: '-56', ind_netprps: '-789'}], 'KOSDAQ').foreign, 1234e8);
   assert.equal(eokLabel(t.foreign), '−622억');
   assert.equal(eokLabel(t.institution), '+601억');
   const top = netBuyTop([{for_netprps_stk_cd: '005930', for_netprps_stk_nm: '삼성전자', for_netprps_amt: '+12345', orgn_netprps_stk_cd: '000660', orgn_netprps_stk_nm: 'SK하이닉스', orgn_netprps_amt: '-5'}]);
