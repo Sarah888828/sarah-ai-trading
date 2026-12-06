@@ -2,11 +2,24 @@
 import { shortKRW, monthDay } from './format.mjs';
 
 // Store rows (ascending by date) with today's point replaced by the balance on screen, so the line ends at the
-// number above it even before the store has today's write.
+// number above it even before the store has today's write. Without a balance (still loading, or failed) today's
+// stored row stays: the server records it after the close even when nobody opens the tab.
 export function trendPoints(rows, today, totalKRW) {
-  const points = rows.filter(r => r.date !== today && Number.isFinite(r.total_krw)).map(r => ({date: r.date, value: r.total_krw}));
-  if (Number.isFinite(totalKRW)) points.push({date: today, value: totalKRW});
+  const live = Number.isFinite(totalKRW);
+  const points = rows.filter(r => !(live && r.date === today) && Number.isFinite(r.total_krw)).map(r => ({date: r.date, value: r.total_krw}));
+  if (live) points.push({date: today, value: totalKRW});
   return points.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// The status line above the chart, and whether there is a line to draw (two or more days).
+// balance: 'loading' | 'ok' | 'failed' (the 나무 balance can take 15 s or more; the chart does not wait for it).
+export const RECORD_NOTE = '서버가 평일 16시(KST) 이후 하루 한 번 자동으로 기록하고, 잔고를 조회할 때도 그날 값을 고칩니다.';
+export function trendStatus(points, {balance = 'ok', lastWrite = null} = {}) {
+  const failed = lastWrite && !lastWrite.ok ? ` 마지막 저장 실패(${lastWrite.error}), 다음 조회나 자동 기록 때 다시 저장합니다.` : '';
+  const today = balance === 'loading' ? ' 오늘 값은 잔고 조회가 끝나면 더합니다.' : balance === 'failed' ? ' 잔고 조회에 실패해 오늘 값은 빠졌습니다.' : ' 마지막 점은 위 총자산입니다.';
+  if (!points.length) return {draw: false, text: `아직 기록이 없습니다. ${RECORD_NOTE}${failed}`};
+  if (points.length === 1) return {draw: false, text: `기록이 ${monthDay(points[0].date)} 하루뿐이라 선을 그릴 수 없습니다. 이틀째 기록이 생기면 그래프가 나타납니다. ${RECORD_NOTE}${failed}`};
+  return {draw: true, text: `최근 기록 ${points.length}일, 하루 한 점(그날 마지막 기록 값).${today}${failed}`};
 }
 
 // Rounded bounds so the line uses the height; total assets rarely move enough to read against a zero baseline.

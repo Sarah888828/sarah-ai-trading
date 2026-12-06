@@ -23,6 +23,7 @@ import { createJournalStore } from './journal-store.mjs';
 import { mkdir, writeFile as writeFileAsync, readdir, unlink } from 'node:fs/promises';
 import { sectorRanking } from './market-stats.mjs';
 import { createStoreClient, createBatcher, quoteRow, portfolioPayload } from './store.mjs';
+import { createDailyRecorder } from './daily-record.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
 // MOCK_DELAY_MS delays each fake 나무 request, like the real network (a /api/snap makes two requests).
 const mock=process.env.MOCK==='1', mockDelay=Number(process.env.MOCK_DELAY_MS)||0, port=Number(process.env.PORT||8766);
@@ -84,7 +85,16 @@ async function query(path, input) {
 }
 const configured = () => mock || Boolean(appKey && appSecret);
 // A fresh balance also updates today's row in the store (not awaited; a failure only changes the status line).
-const portfolio = cacheFor(30000, async () => { const data=await loadPortfolio(call, holdingChange); store?.portfolio(portfolioPayload(data, kstDate())); return data; });
+// lastPortfolioWrite lets the daily recorder wait for that write.
+let lastPortfolioWrite=Promise.resolve(false);
+const portfolio = cacheFor(30000, async () => { const data=await loadPortfolio(call, holdingChange); if(store)lastPortfolioWrite=store.portfolio(portfolioPayload(data, kstDate())); return data; });
+// Weekdays after 16:00 KST, one balance lookup a day so 자산 추이 fills in without opening the tab (daily-record.mjs).
+// Runs at the auto-refresh queue level. Off with DAILY_RECORD=0, and without a store or 나무 keys.
+const dailyRecord=createDailyRecorder({
+  ready:()=>Boolean(store)&&configured(),
+  record:async()=>{ await collecting.run('auto',()=>portfolio()); return lastPortfolioWrite; },
+  log:message=>console.log(`${new Date().toISOString()} ${message}`),
+});
 async function holdingChange(h) {
   if (h.market === 'KR') return (await instruments).has(h.code) ? (await quoteOnly(h.code)).change : null;
   if (h.market !== 'US') return null; // only US quotes are verified via /gbstock/quote/v1/current; other markets show N/A
@@ -452,4 +462,4 @@ async function handle(req,res) {
   catch { res.writeHead(500); res.end(); }
 }
 server.on('error',()=>{ try { writeFileSync(join(root,'.startup-status.json'),JSON.stringify({stage:'server_listen_failed',updatedAt:new Date().toISOString()})); } catch {} });
-server.listen(port,'127.0.0.1',()=>{ try { writeFileSync(join(root,'.startup-status.json'),JSON.stringify({stage:'server_listening',updatedAt:new Date().toISOString()})); } catch {} console.log(`Market Studio${mock?' (MOCK: 모의 데이터)':''}: http://127.0.0.1:${port}/`); });
+server.listen(port,'127.0.0.1',()=>{ try { writeFileSync(join(root,'.startup-status.json'),JSON.stringify({stage:'server_listening',updatedAt:new Date().toISOString()})); } catch {} console.log(`Market Studio${mock?' (MOCK: 모의 데이터)':''}: http://127.0.0.1:${port}/`); if(store&&process.env.DAILY_RECORD!=='0')dailyRecord.start(); });

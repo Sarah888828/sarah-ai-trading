@@ -2,7 +2,7 @@
 import { renderTreemap, pct } from './treemap.mjs';
 import { planToTarget, compound, lineChart } from './growup.mjs';
 import { parseKRW, shortKRW, marketBasis } from './format.mjs';
-import { trendPoints, trendChart, trendTable } from './trend.mjs';
+import { trendPoints, trendChart, trendTable, trendStatus } from './trend.mjs';
 import { refresher, autoHeaders } from './refresh.mjs';
 
 const $ = id => document.getElementById(id);
@@ -87,11 +87,13 @@ async function autoLoad(ctx) {
     if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
     data = body;
     render();
+    drawTrend();
   } finally { loading = false; }
 }
 async function load(fresh = false) {
   if (loading) return;
   loading = true;
+  loadTrend(); // in parallel: the store answers in well under a second, the balance often takes 15 s
   $('pfStatus').textContent = '나무 PLUG에서 잔고를 조회하는 중…';
   $('pfRefresh').disabled = true;
   try {
@@ -110,33 +112,49 @@ async function load(fresh = false) {
   } finally {
     loading = false;
     $('pfRefresh').disabled = false;
-    loadTrend();
+    drawTrend(); // today's point from the balance (or the note that it failed)
+    loadTrend(); // and the store again, for today's write result
   }
 }
 
 // 자산 추이: the store's daily totals via this server (the store token never reaches the browser).
+// Fetched as soon as the tab opens, not after the balance: the 나무 balance can take 15 s or more, and the chart
+// used to sit empty all that time. When the balance arrives, drawTrend() puts today's point on the line.
 // Any store problem only changes the status line; the rest of the tab is unaffected.
+let history = null, trend = null, trendLoading = false;
 async function loadTrend() {
-  const status = $('pfTrendStatus'), out = $('pfTrend');
+  if (trendLoading) return;
+  trendLoading = true;
+  const status = $('pfTrendStatus');
+  if (!history) status.textContent = '기록 저장소에서 일별 총자산을 불러오는 중…';
   try {
     const res = await fetch('/api/history?days=90', {cache: 'no-store'});
     const body = await res.json().catch(() => ({}));
-    if (!body.configured) { status.textContent = '기록 저장소가 설정되지 않아 추이가 없습니다. 루트 .env에 STORE_URL과 STORE_TOKEN을 넣고 서버를 다시 시작하면, 잔고를 조회할 때마다 그날 총자산이 저장됩니다.'; out.replaceChildren(); return; }
-    if (!res.ok) throw new Error(body.error);
-    const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date()).replaceAll('-', '');
-    const points = trendPoints(body.rows, today, data?.totals.totalKRW);
-    const failed = body.lastWrite && !body.lastWrite.ok ? ` 오늘 값 저장 실패(${body.lastWrite.error}), 다시 조회하면 재시도합니다.` : '';
-    trend = null;
-    if (!points.length) { status.textContent = '아직 기록이 없습니다. 잔고를 조회하면 오늘 총자산이 저장됩니다.' + failed; out.replaceChildren(); return; }
-    status.textContent = `최근 ${points.length}일, 하루 한 점(그날 마지막 조회 값). 마지막 점은 위 총자산입니다.${points.length === 1 ? ' 내일부터 선이 이어집니다.' : ''}${failed}`;
-    trend = points;
-    out.replaceChildren(trendChart(points, out.clientWidth), trendTable(points));
+    if (body.configured === false) { history = {configured: false}; return; }
+    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+    history = {configured: true, rows: Array.isArray(body.rows) ? body.rows : [], lastWrite: body.lastWrite};
   } catch (error) {
-    status.textContent = error.message || '기록 저장소를 읽지 못했습니다.';
-    out.replaceChildren();
+    // Keep the rows already drawn; only say the refresh failed.
+    history = history?.rows ? {...history, error: error.message} : {configured: true, error: error.message || '기록 저장소를 읽지 못했습니다.'};
+  } finally {
+    trendLoading = false;
+    drawTrend();
   }
 }
-let trend = null;
+function drawTrend() {
+  const status = $('pfTrendStatus'), out = $('pfTrend');
+  if (!history) return;
+  trend = null;
+  if (!history.configured) { status.textContent = '기록 저장소가 설정되지 않아 추이가 없습니다. 루트 .env에 STORE_URL과 STORE_TOKEN을 넣고 서버를 다시 시작하면, 평일 장 마감 뒤와 잔고를 조회할 때 그날 총자산이 저장됩니다.'; out.replaceChildren(); return; }
+  if (!history.rows) { status.textContent = history.error; out.replaceChildren(); return; }
+  const today = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date()).replaceAll('-', '');
+  const points = trendPoints(history.rows, today, data?.totals.totalKRW);
+  const {draw, text} = trendStatus(points, {balance: data ? 'ok' : loading ? 'loading' : 'failed', lastWrite: history.lastWrite});
+  status.textContent = text + (history.error ? ` 새로 읽기 실패(${history.error}), 이전 기록을 보여 줍니다.` : '');
+  if (!draw) { out.replaceChildren(); return; }
+  trend = points;
+  out.replaceChildren(trendChart(points, out.clientWidth || 640), trendTable(points));
+}
 function redrawTrend() {
   const chart = $('pfTrend').querySelector('.trend-chart');
   if (trend && chart && $('pfTrend').clientWidth) chart.replaceWith(trendChart(trend, $('pfTrend').clientWidth));
