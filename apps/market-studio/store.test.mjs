@@ -47,8 +47,75 @@ test('the trend ends at the balance on screen, replacing the store row for today
   const {trendPoints, valueRange} = await import('./trend.mjs');
   const rows = [{date: '20261127', total_krw: 100}, {date: '20261129', total_krw: 90}, {date: '20261128', total_krw: null}];
   assert.deepEqual(trendPoints(rows, '20261129', 120), [{date: '20261127', value: 100}, {date: '20261129', value: 120}]);
-  assert.deepEqual(trendPoints(rows, '20261129', undefined), [{date: '20261127', value: 100}]); // balance failed: store rows only
+  assert.deepEqual(trendPoints(rows, '20261129', undefined), [{date: '20261127', value: 100}, {date: '20261129', value: 90}]); // no balance: the stored row for today stays
   const r = valueRange([4.2e8, 4.3e8]);
   assert.ok(r.min < 4.2e8 && r.min > 0 && r.max > 4.3e8);
   assert.ok(valueRange([5e8]).max > valueRange([5e8]).min); // one point still has a height
+});
+
+test('the trend draws from two records, and fewer records get a note instead of an empty box', async () => {
+  const {trendStatus, trendPoints} = await import('./trend.mjs');
+  const none = trendStatus([]);
+  assert.equal(none.draw, false);
+  assert.match(none.text, /아직 기록이 없습니다.*평일 16시/);
+  const one = trendStatus(trendPoints([{date: '20261204', total_krw: 100}], '20261207', undefined), {balance: 'failed'});
+  assert.equal(one.draw, false);
+  assert.match(one.text, /12\/4 하루뿐.*이틀째 기록이 생기면/);
+  // The real store on 2026-12-07 had 11/29, 11/30, 12/6 and 12/7; with the balance still loading the chart is drawn anyway.
+  const rows = ['20261129', '20261130', '20261206', '20261207'].map((date, i) => ({date, total_krw: 100 + i}));
+  const loading = trendStatus(trendPoints(rows, '20261207', undefined), {balance: 'loading'});
+  assert.equal(loading.draw, true);
+  assert.match(loading.text, /최근 기록 4일.*잔고 조회가 끝나면/);
+  const two = trendStatus(trendPoints(rows.slice(0, 1), '20261207', 120), {balance: 'ok', lastWrite: {ok: false, error: '저장소 응답 없음'}});
+  assert.equal(two.draw, true);
+  assert.match(two.text, /최근 기록 2일.*마지막 점은 위 총자산.*저장 실패\(저장소 응답 없음\)/);
+});
+
+test('the 자산 추이 card asks the store when the tab opens, not after the slow balance lookup', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const src = await readFile(new URL('./portfolio-view.mjs', import.meta.url), 'utf8');
+  const load = src.slice(src.indexOf('async function load('), src.indexOf('async function loadTrend('));
+  assert.ok(load.indexOf('loadTrend()') > -1 && load.indexOf('loadTrend()') < load.indexOf("fetch('/api/portfolio'"));
+  const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
+  const body = html.slice(html.indexOf('<div id="pfBody"'));
+  // The card sits outside #pfBody, which is hidden while the balance is missing.
+  assert.ok(body.indexOf('id="pfTrend"') > body.indexOf('id="pfProducts"'));
+  assert.match(body.slice(body.indexOf('id="pfProducts"'), body.indexOf('id="pfTrend"')), /<\/div>\s*<section class="card heat pf-trend">/);
+});
+
+test('the daily record is due on weekdays from 16:00 KST, once a day, with at most three tries', async () => {
+  const {dueDay, createDailyRecorder, MAX_TRIES} = await import('./daily-record.mjs');
+  assert.equal(dueDay(new Date('2026-12-07T06:59:00Z')), null);        // Mon 15:59 KST
+  assert.equal(dueDay(new Date('2026-12-07T07:00:00Z')), '20261207');  // Mon 16:00 KST
+  assert.equal(dueDay(new Date('2026-12-07T14:59:00Z')), '20261207');  // Mon 23:59 KST
+  assert.equal(dueDay(new Date('2026-12-07T15:00:00Z')), null);        // Tue 00:00 KST
+  assert.equal(dueDay(new Date('2026-12-05T08:00:00Z')), null);        // Sat 17:00 KST
+  assert.equal(dueDay(new Date('2026-12-06T08:00:00Z')), null);        // Sun
+  assert.equal(dueDay(new Date('2026-12-04T09:00:00Z')), '20261204');  // Fri 18:00 KST
+
+  let at = new Date('2026-12-07T08:00:00Z'), calls = 0, answer = true, ready = false;
+  const logs = [];
+  const r = createDailyRecorder({now: () => at, ready: () => ready, log: m => logs.push(m), record: async () => { calls++; if (answer === 'throw') throw new Error('계좌 12345678 조회 실패'); return answer; }});
+  assert.equal(await r.tick(), false); // no 나무 keys yet: nothing called, no try used
+  ready = true;
+  assert.equal(await r.tick(), true);
+  assert.equal(await r.tick(), false); // already recorded today
+  assert.deepEqual([calls, r.recorded], [1, '20261207']);
+  at = new Date('2026-12-08T01:00:00Z'); // Tue 10:00 KST: not yet
+  assert.equal(await r.tick(), false);
+  at = new Date('2026-12-08T07:30:00Z');
+  answer = 'throw';
+  for (let i = 0; i < MAX_TRIES + 2; i++) await r.tick();
+  assert.equal(calls, 1 + MAX_TRIES); // gives up for the day after three failed lookups
+  assert.ok(logs.every(m => !/12345678/.test(m))); // account-like digits never reach the log
+  at = new Date('2026-12-09T07:30:00Z');
+  answer = true;
+  assert.equal(await r.tick(), true); // a new day starts over
+});
+
+test('the daily record waits for the store write and uses the auto-refresh queue level', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const src = await readFile(new URL('./server.mjs', import.meta.url), 'utf8');
+  assert.match(src, /record:async\(\)=>\{ await collecting\.run\('auto',\(\)=>portfolio\(\)\); return lastPortfolioWrite; \}/);
+  assert.match(src, /if\(store&&process\.env\.DAILY_RECORD!=='0'\)dailyRecord\.start\(\)/);
 });
