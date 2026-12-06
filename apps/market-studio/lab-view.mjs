@@ -1,0 +1,169 @@
+// 전략 연구소 tab: settings → POST /api/lab/run, progress from /api/lab/job, then the funnel and the surviving
+// strategies (rule sentences, equity curve, metrics per segment, robustness numbers). Simulation only.
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const pct = (v, d = 1) => v === null || v === undefined ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v * 100).toFixed(d)}%`;
+const won = v => `${v < 0 ? '−' : ''}${Math.round(Math.abs(v)).toLocaleString('ko-KR')}원`;
+const md = d => `${d.slice(0, 4)}.${+d.slice(4, 6)}.${+d.slice(6)}`;
+const STAGES = ['일봉 불러오는 중', '생성', '기본 기준', '몬테카를로 순서·제외', '몬테카를로 파라미터·비용', '워크포워드', '아웃오브샘플'];
+const SEG = {train: ['학습', '#e8eefc'], val: ['검증', '#fdf3dc'], oos: ['아웃오브샘플', '#e3f4e8']};
+let master = [], picked = [], polling = null;
+
+// ---------- 종목 고르기 ----------
+function renderChips() {
+  $('labChips').replaceChildren(...picked.map(m => { const b = el('button', '', `${m.name} (${m.code}) ✕`); b.type = 'button'; b.title = '빼기'; b.onclick = () => { picked = picked.filter(x => x !== m); renderChips(); }; return b; }));
+}
+function addStock() {
+  const q = $('labStock').value.trim(); if (!q) return;
+  const m = master.find(x => x.code === q || x.name === q || `${x.name} (${x.code})` === q);
+  if (!m) { $('labStatus').textContent = '종목마스터에서 찾지 못했습니다. 목록에서 고르세요.'; return; }
+  if (!picked.includes(m)) { if (picked.length >= 3) { $('labStatus').textContent = '종목은 3개까지 고를 수 있습니다.'; return; } picked.push(m); }
+  $('labStock').value = ''; $('labStatus').textContent = ''; renderChips();
+}
+
+// ---------- 실행 ----------
+const v = id => $(id).value.trim();
+const frac = id => Number(v(id)) / 100;
+async function run(e) {
+  e.preventDefault();
+  addStock();
+  if (!picked.length) { $('labStatus').textContent = '종목을 하나 이상 고르세요.'; return; }
+  const body = {
+    codes: picked.map(m => m.code), period: v('labPeriod'),
+    settings: {fitness: v('labFitness'), population: +v('labPop'), generations: +v('labGen'), seed: +v('labSeed'), split: {train: frac('labTrain'), val: frac('labVal')},
+      minTrades: +v('labMinTrades'), maxDD: frac('labMaxDD'), candidates: +v('labCand'), mcRuns: +v('labMc'), mcSkip: frac('labSkip'),
+      perturbRuns: +v('labPert'), perturbPass: frac('labPertPass'), wfRuns: +v('labWf'), wfOos: frac('labWfOos'), wfPass: frac('labWfPass')},
+    costs: {fee: frac('labFee'), slip: frac('labSlip'), tax: v('labTax') === '' ? '' : frac('labTax')},
+  };
+  $('labRun').disabled = true;
+  try {
+    const res = await fetch('/api/lab/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}), d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || `실행하지 못했습니다 (HTTP ${res.status}).`);
+    poll();
+  } catch (err) { $('labStatus').textContent = err.message; $('labRun').disabled = false; }
+}
+function progressText(p) {
+  if (!p) return '';
+  if (p.stage === '일봉 불러오는 중') return `일봉 불러오는 중${p.code ? ` (${p.code})` : ''}`;
+  if (p.stage === '생성') return `전략 생성: ${p.generation}/${p.generations}세대 · 지금까지 ${p.evaluated}개 평가`;
+  if (p.total !== undefined) return `${p.stage} 검사: ${p.done + 1}/${p.total}`;
+  return p.stage;
+}
+function progressPct(p) {
+  const i = Math.max(0, STAGES.indexOf(p?.stage)), within = p?.stage === '생성' ? p.generation / p.generations : p?.total ? (p.done + 1) / p.total : 0;
+  return p?.stage === '완료' ? 100 : (i + within) / STAGES.length * 100;
+}
+async function poll() {
+  clearTimeout(polling);
+  try {
+    const d = await (await fetch('/api/lab/job', {cache: 'no-store'})).json();
+    if (d.status === 'running') {
+      $('labStatus').textContent = progressText(d.progress); $('labBar').hidden = false; $('labBar').firstChild.style.width = `${progressPct(d.progress)}%`;
+      $('labRun').disabled = true; polling = setTimeout(poll, 600); return;
+    }
+    $('labRun').disabled = false; $('labBar').hidden = true;
+    if (d.status === 'error') $('labStatus').textContent = `실패: ${d.error}`;
+    if (d.status === 'done') { $('labStatus').textContent = `완료 · 통과 ${d.result.passed.length}개`; show(d.result); loadHistory(); }
+    return d;
+  } catch { $('labStatus').textContent = '서버에 연결하지 못했습니다.'; $('labRun').disabled = false; }
+}
+
+// ---------- 결과 ----------
+function funnel(r) {
+  const top = r.funnel[0].count || 1;
+  $('labFunnel').replaceChildren(...r.funnel.map(f => {
+    const li = el('li'), bar = el('span', 'fb'), fill = el('i');
+    fill.style.width = `${Math.max(f.count ? 2 : 0, f.count / top * 100)}%`; bar.append(fill);
+    li.append(el('span', '', f.stage), bar, el('b', '', `${f.count.toLocaleString('ko-KR')}개`));
+    const why = f.reasons && Object.entries(f.reasons).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ');
+    if (f.note || why) li.append(el('small', '', why ? `탈락: ${why}` : f.note));
+    return li;
+  }));
+  const g = r.ranges;
+  $('labRange').textContent = `${r.names.map((n, i) => `${n}(${r.codes[i]})`).join(', ')} · 학습 ${md(g.train.from)}~${md(g.train.to)}(${g.train.days}일) · 검증 ${md(g.val.from)}~${md(g.val.to)}(${g.val.days}일) · 아웃오브샘플 ${md(g.oos.from)}~${md(g.oos.to)}(${g.oos.days}일) · 시드 ${r.settings.seed}${r.mock ? ' · MOCK 가짜 데이터' : ''}`;
+}
+function equityChart(card, r) {
+  const ns = 'http://www.w3.org/2000/svg', w = 760, h = 230, pad = 8, eq = card.equity, cap = r.settings.capital;
+  const vals = eq.map(e => e.value), lo = Math.min(cap, ...vals), hi = Math.max(cap, ...vals), span = hi - lo || 1;
+  const first = eq[0].date, last = eq.at(-1).date, days = d => (Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6)));
+  const x = d => pad + (days(d) - days(first)) / ((days(last) - days(first)) || 1) * (w - pad * 2), y = val => pad + (hi - val) / span * (h - pad * 2);
+  const svg = document.createElementNS(ns, 'svg'), add = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const [k, a] of Object.entries(attrs)) e.setAttribute(k, a); svg.append(e); return e; };
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('class', 'lab-eq'); svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `잔액 곡선: ${won(cap)}에서 ${won(vals.at(-1))}`);
+  for (const [k, [, color]] of Object.entries(SEG)) { const g = r.ranges[k]; add('rect', {x: x(g.from), y: 0, width: Math.max(1, x(g.to) - x(g.from)), height: h, fill: color}); }
+  add('line', {x1: pad, x2: w - pad, y1: y(cap), y2: y(cap), stroke: '#9aa3b2', 'stroke-dasharray': '4 4'});
+  add('path', {d: eq.map((e, i) => `${i ? 'L' : 'M'}${x(e.date).toFixed(1)},${y(e.value).toFixed(1)}`).join(''), fill: 'none', stroke: '#1d4ed8', 'stroke-width': 1.8});
+  return svg;
+}
+function metricsTable(card, r) {
+  const cols = [['학습', card.train, r.buyHold.train], ['검증', card.val, r.buyHold.val], ['아웃오브샘플', card.oos, r.buyHold.oos], ['전체', card.all, null]];
+  const rows = [['순이익', m => `${pct(m.netPct)}`], ['최대 낙폭', m => pct(-m.ddPct)], ['낙폭 대비 수익', m => m.retDD.toFixed(2)], ['수익팩터', m => m.pf >= 99 ? '손실 없음' : m.pf.toFixed(2)], ['샤프', m => m.sharpe.toFixed(2)], ['승률', m => `${Math.round(m.winRate * 100)}%`], ['거래 수', m => `${m.trades}회`], ['정체 기간', m => `${m.stagnation}일`]];
+  const t = el('table', 'data-table lab-metrics'), head = t.createTHead().insertRow(), body = t.createTBody();
+  const cls = n => n === '아웃오브샘플' ? 'oos' : n === '전체' ? 'all' : '';
+  head.append(el('th', '', '지표'), ...cols.map(([n]) => el('th', cls(n), n === '아웃오브샘플' ? 'OOS' : n)));
+  for (const [name, f] of rows) { const tr = body.insertRow(); tr.insertCell().textContent = name; for (const [n, m] of cols) { const c = tr.insertCell(); c.textContent = m ? f(m) : '–'; c.className = cls(n); } }
+  const bh = body.insertRow(); bh.insertCell().textContent = '같은 기간 보유';
+  for (const [n, , b] of cols) { const c = bh.insertCell(); c.textContent = b === null ? '–' : pct(b); c.className = cls(n); }
+  const wrap = el('div', 'table-wrap'); wrap.append(t); return wrap;
+}
+function strategyCard(card, r, i) {
+  const box = el('article', `lab-card${card.droppedAt ? ' lab-dropped' : ''}`);
+  box.append(el('h3', '', card.droppedAt ? `가장 멀리 간 전략 (탈락: ${card.droppedAt} — ${card.droppedWhy})` : `전략 ${i + 1}`));
+  const rule = (k, text) => { const p = el('p', 'lab-rule'); p.append(el('b', '', k), document.createTextNode(` ${text}`)); return p; };
+  box.append(rule('진입', card.rule.entry), rule('청산', card.rule.exit));
+  const legend = el('div', 'lab-legend');
+  for (const [, [name, color]] of Object.entries(SEG)) { const s = el('span'), sw = el('i'); sw.style.background = color; s.append(sw, document.createTextNode(name)); legend.append(s); }
+  legend.append(el('span', '', `점선 = 시작 자금 ${won(r.settings.capital)}`));
+  box.append(legend, equityChart(card, r), metricsTable(card, r));
+  const rb = [];
+  if (card.mc) rb.push(`몬테카를로 ${card.mc.runs}회(순서 섞기·${Math.round(r.settings.mcSkip * 100)}% 빼기): 95% 하단 수익 ${won(card.mc.net5)}, 95% 상단 낙폭 ${pct(-card.mc.dd95)}`);
+  if (card.perturb) rb.push(`파라미터·비용 흔들기 ${card.perturb.runs}회 중 수익 ${Math.round(card.perturb.share * 100)}%`);
+  if (card.wf?.windows?.length) rb.push(`워크포워드 ${card.wf.windows.length}구간 중 수익 ${card.wf.good}구간, OOS 합계 ${won(card.wf.total)}${card.wf.wfe === null ? '' : `, 효율(WFE) ${card.wf.wfe}`}`);
+  if (rb.length) { const ul = el('ul', 'mk-src'); ul.append(...rb.map(t => el('li', '', t))); box.append(ul); }
+  return box;
+}
+function show(r) {
+  $('labFunnelBox').hidden = false; $('labResultBox').hidden = false;
+  funnel(r);
+  const out = [];
+  if (r.passed.length) { $('labResultTitle').textContent = `통과한 전략 ${r.passed.length}개`; out.push(...r.passed.map((c, i) => strategyCard(c, r, i))); }
+  else {
+    $('labResultTitle').textContent = '통과한 전략 0개';
+    out.push(el('p', 'lab-why', `${r.why.summary} 통과 0개도 정상 결과입니다. 이 기간·종목에서는 검사를 견딘 규칙을 찾지 못했다는 뜻입니다.`));
+    if (r.why.nearest) out.push(strategyCard(r.why.nearest, r, 0));
+  }
+  $('labResults').replaceChildren(...out);
+  $('labSource').textContent = `${r.source}. 비용: ${r.costs.map(c => `${c.code} 수수료 ${(c.fee * 100).toFixed(3)}%·거래세 ${(c.tax * 100).toFixed(2)}%·슬리피지 ${(c.slip * 100).toFixed(2)}%`).join(' / ')}. 실행 ${new Date(r.createdAt).toLocaleString('ko-KR')}.`;
+}
+async function loadHistory(openLatest = false) {
+  try {
+    const d = await (await fetch('/api/lab/results', {cache: 'no-store'})).json();
+    if (!d.rows.length) { $('labHistory').replaceChildren(el('p', 'mk-src', '아직 실행 기록이 없습니다.')); return; }
+    const t = el('table', 'data-table'), head = t.createTHead().insertRow(), body = t.createTBody();
+    head.append(...['실행 시각', '종목', '시드', '통과', ''].map(n => el('th', '', n)));
+    for (const row of d.rows) {
+      const tr = body.insertRow();
+      for (const val of [new Date(row.createdAt).toLocaleString('ko-KR'), row.names.join(', '), row.seed, `${row.passed}개`]) tr.insertCell().textContent = val;
+      const b = el('button', 'small-btn', '보기'); b.type = 'button';
+      b.onclick = async () => { const res = await fetch('/api/lab/result?id=' + encodeURIComponent(row.id)); if (res.ok) { show(await res.json()); $('labFunnelBox').scrollIntoView({behavior: 'smooth'}); } };
+      tr.insertCell().append(b);
+    }
+    $('labHistory').replaceChildren(t);
+    if (openLatest) { const res = await fetch('/api/lab/result?id=' + encodeURIComponent(d.rows[0].id)); if (res.ok) show(await res.json()); }
+  } catch { $('labHistory').replaceChildren(el('p', 'mk-src', '기록을 불러오지 못했습니다.')); }
+}
+
+let started = false;
+async function onTab() {
+  if (location.hash.slice(1).split('/')[0] !== 'lab' || started) return;
+  started = true;
+  try { master = await (await fetch('/master.json', {cache: 'no-store'})).json(); } catch { master = []; }
+  $('labStocks').replaceChildren(...master.map(m => { const o = document.createElement('option'); o.value = `${m.name} (${m.code})`; return o; }));
+  $('labStock').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addStock(); } });
+  $('labStock').addEventListener('change', addStock);
+  $('labForm').addEventListener('submit', run);
+  const d = await poll();
+  loadHistory(!d || d.status === 'idle');
+}
+addEventListener('hashchange', onTab);
+onTab();
