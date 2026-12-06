@@ -20,6 +20,10 @@ colors:
   on-surface-subtle: "#56636B"
   outline: "#DCE1E4"
   outline-strong: "#B9C2C7"
+  chart-grid: "#E6EAED"
+  chart-axis: "#6B7780"
+  chart-ma5: "#9A660C"
+  chart-ma20: "#5F6B72"
   dark:
     primary: "#4FC4A6"
     on-primary: "#06211B"
@@ -38,6 +42,10 @@ colors:
     on-surface-subtle: "#93A1A9"
     outline: "#26323A"
     outline-strong: "#3A4952"
+    chart-grid: "#243036"
+    chart-axis: "#93A1A9"
+    chart-ma5: "#E8B04F"
+    chart-ma20: "#B3BEC5"
 typography:
   display:
     fontFamily: Pretendard Variable
@@ -83,7 +91,45 @@ typography:
     fontWeight: 400
     lineHeight: 1.45
     fontFeature: '"tnum" 1'
+  wordmark:
+    fontFamily: Pretendard Variable
+    fontSize: 22px
+    fontWeight: 800
+    lineHeight: 1.2
+    letterSpacing: -0.04em
+  chart-label:
+    fontFamily: Pretendard Variable
+    fontSize: 11px
+    fontWeight: 700
+    lineHeight: 1.25
+    fontFeature: '"tnum" 1'
+  chart-label-md:
+    fontFamily: Pretendard Variable
+    fontSize: 12px
+    fontWeight: 700
+    lineHeight: 1.25
+    fontFeature: '"tnum" 1'
+  display-sm:
+    fontFamily: Pretendard Variable
+    fontSize: 28px
+    fontWeight: 750
+    lineHeight: 1.15
+    letterSpacing: -0.03em
+  figure-hero-sm:
+    fontFamily: Pretendard Variable
+    fontSize: 40px
+    fontWeight: 750
+    lineHeight: 1.05
+    letterSpacing: -0.03em
+  figure-sm:
+    fontFamily: Pretendard Variable
+    fontSize: 20px
+    fontWeight: 700
+    lineHeight: 1.15
+    fontFeature: '"tnum" 1'
 rounded:
+  hairline: 2px
+  tile: 3px
   sm: 6px
   md: 10px
   full: 9999px
@@ -101,14 +147,18 @@ motion:
     duration: 140ms
     delay: 0ms
     timingFunction: cubic-bezier(0.22, 1, 0.36, 1)
+  press:
+    duration: 100ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.22, 1, 0.36, 1)
   view-enter:
-    duration: 220ms
+    duration: 160ms
     delay: 0ms
     timingFunction: cubic-bezier(0.22, 1, 0.36, 1)
   view-exit:
-    duration: 140ms
+    duration: 90ms
     delay: 0ms
-    timingFunction: cubic-bezier(0.4, 0, 1, 1)
+    timingFunction: cubic-bezier(0.22, 1, 0.36, 1)
 components:
   page:
     backgroundColor: "{colors.surface}"
@@ -125,6 +175,50 @@ components:
   well-dark:
     backgroundColor: "{colors.dark.surface-low}"
     textColor: "{colors.dark.on-surface-muted}"
+  chart:
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.chart-axis}"
+    typography: "{typography.chart-label}"
+  chart-dark:
+    backgroundColor: "{colors.dark.surface-card}"
+    textColor: "{colors.dark.chart-axis}"
+  chart-ma5-line:
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.chart-ma5}"
+  chart-ma5-line-dark:
+    backgroundColor: "{colors.dark.surface-card}"
+    textColor: "{colors.dark.chart-ma5}"
+  chart-ma20-line:
+    backgroundColor: "{colors.surface-card}"
+    textColor: "{colors.chart-ma20}"
+  chart-ma20-line-dark:
+    backgroundColor: "{colors.dark.surface-card}"
+    textColor: "{colors.dark.chart-ma20}"
+  kpi-figure-phone:
+    textColor: "{colors.on-surface}"
+    typography: "{typography.figure-sm}"
+  kpi-hero-phone:
+    textColor: "{colors.on-surface}"
+    typography: "{typography.figure-hero-sm}"
+  page-title-phone:
+    textColor: "{colors.on-surface}"
+    typography: "{typography.display-sm}"
+  chart-gridline:
+    backgroundColor: "{colors.chart-grid}"
+    height: 1px
+  chart-gridline-dark:
+    backgroundColor: "{colors.dark.chart-grid}"
+    height: 1px
+  heatmap-tile:
+    textColor: "{colors.surface-card}"
+    typography: "{typography.chart-label-md}"
+    rounded: "{rounded.tile}"
+  legend-swatch:
+    rounded: "{rounded.hairline}"
+    size: 10px
+  brand:
+    textColor: "{colors.on-surface}"
+    typography: "{typography.wordmark}"
   divider:
     backgroundColor: "{colors.outline}"
     height: 1px
@@ -276,6 +370,11 @@ rise and fall speak.
   tinted well (`surface-low`), ink text (`on-surface`), muted text
   (`on-surface-muted`, 8:1) and subtle captions (`on-surface-subtle`, 6:1). No
   beige, no purple glow.
+- **Chart colours:** moving averages are amber (MA 5) and slate (MA 20),
+  gridlines and axis labels use `chart-grid` and `chart-axis`. No violet anywhere.
+  Heatmap tiles run from fall blue through a neutral grey to rise red and pick
+  white or black labels by measured contrast (at least 4.58:1). Diagonal hatching
+  on a tile means no data, never 0%.
 - **Dark mode:** an after-hours graphite (`dark.surface` #0D1215) with lifted
   jade, coral red and sky blue so every pair keeps WCAG AA (4.5:1) on cards.
 
@@ -291,6 +390,10 @@ line up without a monospace font.
   17px for section headings, `body` 14px for prose and table cells, `label` and
   `caption` 13px for column headers, notes and timestamps. Nothing on the page
   is smaller than 13px except labels drawn inside charts and heatmap tiles.
+- On phones (`-sm` tokens) the display drops to 28px, the hero figure to 40px and
+  KPI figures to 20px so amounts up to 100억 stay on one line. The wordmark
+  (22px) and labels inside charts and heatmap tiles (11 to 12px,
+  `chart-label`) sit outside the body scale.
 - Hierarchy inside a step comes from weight (400, 600, 700) and colour, not
   from extra sizes. Labels use sentence case; no tracked capitals.
 
@@ -318,12 +421,15 @@ the strategy lab. Heatmap tiles keep their 3px corners.
 
 ## Motion & Micro-interaction
 
-Motion is brief and only confirms a change. Switching tabs runs a same-document
-view transition: the old view fades out in 140ms and the new one rises 8px and
-fades in over 220ms, while the header stays still. Hover and pressed states
-change colour in 140ms. Data views scroll natively with no scroll-linked
-effects. With `prefers-reduced-motion: reduce` the tab switch is instant and
-nothing translates.
+Motion is brief and only confirms a change. Tab switches happen many times a
+day, so the same-document view transition is a plain cross-fade (90ms out,
+160ms in, no movement) and the header stays still. Buttons scale to 97% for
+100ms on press; hover colour changes take 140ms and only run on devices that
+really hover. Numbers, tables, charts and progress bars never animate when data
+refreshes. Data views scroll natively with no scroll-linked effects. With
+`prefers-reduced-motion: reduce` the tab switch is instant and nothing scales.
+While the first balance loads, 내 자산 shows tinted blocks the size of the
+loaded content (no shimmer) so the sections below do not jump.
 
 ## Voice & Content Strategy
 

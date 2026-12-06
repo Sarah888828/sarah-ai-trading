@@ -96,6 +96,8 @@ async function load(fresh = false) {
   loadTrend(); // in parallel: the store answers in well under a second, the balance often takes 15 s
   $('pfStatus').textContent = '나무 PLUG에서 잔고를 조회하는 중…';
   $('pfRefresh').disabled = true;
+  // First load: show the body as a placeholder of the same shape so later sections do not jump when the balance arrives.
+  if (!data) { $('pfBody').hidden = false; $('pfBody').classList.add('pf-loading'); $('pfBody').setAttribute('aria-busy', 'true'); }
   try {
     const res = await fetch('/api/portfolio' + (fresh ? '?fresh=1' : ''), {cache: 'no-store'});
     const body = await res.json().catch(() => ({}));
@@ -112,6 +114,7 @@ async function load(fresh = false) {
   } finally {
     loading = false;
     $('pfRefresh').disabled = false;
+    $('pfBody').classList.remove('pf-loading'); $('pfBody').removeAttribute('aria-busy');
     drawTrend(); // today's point from the balance (or the note that it failed)
     loadTrend(); // and the store again, for today's write result
   }
