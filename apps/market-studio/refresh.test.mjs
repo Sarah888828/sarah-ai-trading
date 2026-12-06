@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createRefresher, intervalFor, PLANS } from './refresh.mjs';
 import { sessionOpen } from './format.mjs';
 import { createPacer } from './ratelimit.mjs';
+import { cacheFor } from './portfolio.mjs';
 
 test('sessions follow KST for Korea and New York time (with DST) for the US', () => {
   assert.equal(sessionOpen('KR', new Date('2026-12-07T00:30:00Z')), true);   // Mon 09:30 KST
@@ -83,4 +84,13 @@ test('the queue serves a person first, then auto-refresh, then the all-stock col
   const c = pace.counts(60000);
   assert.deepEqual(c.recent, {person: 1, auto: 1, background: 2});
   assert.ok(clock >= 3 * 350); // still one call per 350ms
+});
+
+test('a cache shares one running load between callers that arrive together', async () => {
+  let loads = 0, release;
+  const c = cacheFor(1000, () => { loads++; return new Promise(r => { release = r; }); });
+  const both = Promise.all([c(), c()]);
+  release('v');
+  assert.deepEqual(await both, ['v', 'v']);
+  assert.equal(loads, 1);
 });
