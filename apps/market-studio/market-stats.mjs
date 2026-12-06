@@ -54,3 +54,13 @@ export function tradeDates(entries) {
   const total = [...count.values()].reduce((s, n) => s + n, 0);
   return {main, other: total - mainCount, missing};
 }
+
+// 거래대금 상위 for one market (KOSPI/KOSDAQ), stocks only. tradeValue (원) comes from the 나무 quote's acml_tr_pbmn;
+// entries collected before that field was saved fall back to price × volume and are flagged `estimated`.
+export function tradeValueTop(list, entries, market, n = 10) {
+  return collected(list, entries).filter(r => r.market === market && r.kind === 'STOCK').map(r => {
+    const exact = Number.isFinite(r.tradeValue) && r.tradeValue > 0;
+    const value = exact ? r.tradeValue : r.price > 0 && r.volume > 0 ? r.price * r.volume : null;
+    return {...r, value, estimated: !exact};
+  }).filter(r => r.value !== null).sort((a, b) => b.value - a.value).slice(0, n);
+}
