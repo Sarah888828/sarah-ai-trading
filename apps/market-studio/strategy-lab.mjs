@@ -204,8 +204,17 @@ export async function runLab(series, settings = {}, {tick = async () => {}, prog
 
   const gen = await evolve(inCtx, R.train, o, r, {tick, progress});
   const ranked = gen.all.filter(x => x.fit > -1e8).sort((a, b) => b.fit - a.fit);
-  let alive = ranked.slice(0, o.candidates).map(x => ({s: x.s, train: x.m, fit: x.fit}));
-  const funnel = [{stage: '생성', count: gen.all.length, note: `${o.generations}세대 × ${o.population}개, 중복 제외`}, {stage: '후보', count: alive.length, note: `학습 구간 거래 ${o.minTrades}회 이상 중 적합도 상위 ${o.candidates}개`}];
+  // A converged population is mostly near-copies; candidates keep at most 2 per entry rule and skip any whose
+  // training result (trades, profit) is identical to one already picked, so the filter tests different ideas.
+  const perRule = new Map(), results = new Set(), picks = [];
+  for (const x of ranked) {
+    if (picks.length >= o.candidates) break;
+    const rule = JSON.stringify(x.s.entries), res = `${x.m.trades}:${Math.round(x.m.net)}`;
+    if ((perRule.get(rule) || 0) >= 2 || results.has(res)) continue;
+    perRule.set(rule, (perRule.get(rule) || 0) + 1); results.add(res); picks.push(x);
+  }
+  let alive = picks.map(x => ({s: x.s, train: x.m, fit: x.fit}));
+  const funnel = [{stage: '생성', count: gen.all.length, note: `${o.generations}세대 × ${o.population}개, 중복 제외`}, {stage: '후보', count: alive.length, note: `학습 구간 거래 ${o.minTrades}회 이상 중 적합도 상위 ${o.candidates}개(같은 진입 규칙은 2개까지, 같은 결과는 하나만)`}];
   const dropped = [];
   const stage = async (name, check) => {
     const keep = [], reasons = {};
@@ -251,6 +260,7 @@ export async function runLab(series, settings = {}, {tick = async () => {}, prog
   await stage('아웃오브샘플', c => {
     c.oos = evaluate(outCtx, c.s, {from: R.oos[0], to: R.oos[1], capital: o.capital}).metrics;
     if (c.oos.trades === 0) return '아웃오브샘플 거래 없음';
+    if (c.oos.trades < 2) return '아웃오브샘플 거래 1회뿐(판단 불가)';
     if (c.oos.net <= 0) return '아웃오브샘플 손실';
     if (c.oos.ddPct > o.maxDD) return `아웃오브샘플 최대 낙폭 ${Math.round(o.maxDD * 100)}% 초과`;
     return null;

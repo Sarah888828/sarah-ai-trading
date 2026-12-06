@@ -97,12 +97,13 @@ function equityChart(card, r) {
 }
 function metricsTable(card, r) {
   const cols = [['학습', card.train, r.buyHold.train], ['검증', card.val, r.buyHold.val], ['아웃오브샘플', card.oos, r.buyHold.oos], ['전체', card.all, null]];
-  const rows = [['순이익', m => `${pct(m.netPct)}`], ['최대 낙폭', m => pct(-m.ddPct)], ['낙폭 대비 수익', m => m.retDD.toFixed(2)], ['수익팩터', m => m.pf.toFixed(2)], ['샤프', m => m.sharpe.toFixed(2)], ['승률', m => `${Math.round(m.winRate * 100)}%`], ['거래 수', m => `${m.trades}회`], ['정체 기간', m => `${m.stagnation}거래일`]];
+  const rows = [['순이익', m => `${pct(m.netPct)}`], ['최대 낙폭', m => pct(-m.ddPct)], ['낙폭 대비 수익', m => m.retDD.toFixed(2)], ['수익팩터', m => m.pf >= 99 ? '손실 없음' : m.pf.toFixed(2)], ['샤프', m => m.sharpe.toFixed(2)], ['승률', m => `${Math.round(m.winRate * 100)}%`], ['거래 수', m => `${m.trades}회`], ['정체 기간', m => `${m.stagnation}일`]];
   const t = el('table', 'data-table lab-metrics'), head = t.createTHead().insertRow(), body = t.createTBody();
-  head.append(el('th', '', '지표'), ...cols.map(([n]) => el('th', n === '아웃오브샘플' ? 'oos' : '', n === '아웃오브샘플' ? 'OOS' : n)));
-  for (const [name, f] of rows) { const tr = body.insertRow(); tr.insertCell().textContent = name; for (const [n, m] of cols) { const c = tr.insertCell(); c.textContent = m ? f(m) : '–'; if (n === '아웃오브샘플') c.className = 'oos'; } }
+  const cls = n => n === '아웃오브샘플' ? 'oos' : n === '전체' ? 'all' : '';
+  head.append(el('th', '', '지표'), ...cols.map(([n]) => el('th', cls(n), n === '아웃오브샘플' ? 'OOS' : n)));
+  for (const [name, f] of rows) { const tr = body.insertRow(); tr.insertCell().textContent = name; for (const [n, m] of cols) { const c = tr.insertCell(); c.textContent = m ? f(m) : '–'; c.className = cls(n); } }
   const bh = body.insertRow(); bh.insertCell().textContent = '같은 기간 보유';
-  for (const [n, , b] of cols) { const c = bh.insertCell(); c.textContent = b === null ? '–' : pct(b); if (n === '아웃오브샘플') c.className = 'oos'; }
+  for (const [n, , b] of cols) { const c = bh.insertCell(); c.textContent = b === null ? '–' : pct(b); c.className = cls(n); }
   const wrap = el('div', 'table-wrap'); wrap.append(t); return wrap;
 }
 function strategyCard(card, r, i) {
