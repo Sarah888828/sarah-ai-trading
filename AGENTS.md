@@ -7,3 +7,4 @@
 - 실제 키 없이 검증할 때는 `MOCK=1`(가짜 응답)과 8766이 아닌 `PORT`로 Market Studio를 띄웁니다.
 - `wrangler deploy`(실제 배포)와 원격 D1 쓰기는 사용자 승인 후에만 합니다. 확인은 `--dry-run`과 `--local`로 합니다.
 - 테스트: 루트에서 `npm test`.
+- 이 규칙 중 일부는 `.claude/settings.json`과 `.claude/hooks/`가 실제로 막는다.
