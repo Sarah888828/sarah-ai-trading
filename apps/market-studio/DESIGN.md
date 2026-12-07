@@ -97,6 +97,12 @@ typography:
     fontWeight: 800
     lineHeight: 1.2
     letterSpacing: -0.04em
+  wordmark-sm:
+    fontFamily: Pretendard Variable
+    fontSize: 19px
+    fontWeight: 800
+    lineHeight: 1.2
+    letterSpacing: -0.04em
   chart-label:
     fontFamily: Pretendard Variable
     fontSize: 11px
@@ -219,6 +225,9 @@ components:
   brand:
     textColor: "{colors.on-surface}"
     typography: "{typography.wordmark}"
+  brand-phone:
+    textColor: "{colors.on-surface}"
+    typography: "{typography.wordmark-sm}"
   divider:
     backgroundColor: "{colors.outline}"
     height: 1px
@@ -391,7 +400,10 @@ line up without a monospace font.
   `caption` 13px for column headers, notes and timestamps. Nothing on the page
   is smaller than 13px except labels drawn inside charts and heatmap tiles.
 - On phones (`-sm` tokens) the display drops to 28px, the hero figure to 40px and
-  KPI figures to 20px so amounts up to 100억 stay on one line. The wordmark
+  KPI figures to 20px so amounts up to 100억 stay on one line. The header keeps
+  the wordmark (19px on phones) and both status controls on one line from 375px
+  up: phones show short labels (갱신 켜짐, ● 나무 PLUG) while the full label stays
+  in the accessible name. The wordmark
   (22px) and labels inside charts and heatmap tiles (11 to 12px,
   `chart-label`) sit outside the body scale.
 - Hierarchy inside a step comes from weight (400, 600, 700) and colour, not

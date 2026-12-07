@@ -84,7 +84,8 @@ if (refresher) {
     if (!box || document.getElementById('autoToggle')) return;
     const b = document.createElement('button');
     b.id = 'autoToggle'; b.type = 'button'; b.className = 'auto-toggle';
-    const show = on => { b.textContent = on ? '자동 갱신 켜짐' : '자동 갱신 꺼짐'; b.setAttribute('aria-pressed', String(on)); b.title = on ? '장중에는 자주, 장 밖에는 느리게 갱신합니다. 눌러서 끄기' : '눌러서 자동 갱신 켜기'; };
+    // Phones hide the word 자동 (the visible 갱신 켜짐 stays inside the accessible name) so the header fits on one line.
+    const show = on => { const state = on ? '켜짐' : '꺼짐', lead = document.createElement('span'); lead.className = 'st-long'; lead.textContent = '자동 '; b.replaceChildren(lead, `갱신 ${state}`); b.setAttribute('aria-label', `자동 갱신 ${state}`); b.setAttribute('aria-pressed', String(on)); b.title = on ? '장중에는 자주, 장 밖에는 느리게 갱신합니다. 눌러서 끄기' : '눌러서 자동 갱신 켜기'; };
     show(refresher.enabled);
     b.onclick = () => refresher.setEnabled(!refresher.enabled);
     refresher.onChange(show);
