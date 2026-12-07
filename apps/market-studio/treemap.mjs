@@ -34,14 +34,17 @@ function placeRow(row, r, out) {
 
 // Korean convention: rise = red, fall = blue, diverging from a neutral gray at 0% and saturating at ±3%.
 // null (no data) also returns the gray; drawTiles stripes those tiles so they never read as 0%.
+// Poles match the DESIGN.md rise (#C4262F) and fall (#1A5BC4) tokens.
 const NEUTRAL = [176, 182, 192];
-export function changeColor(change) {
-  if (change === null || change === undefined || !Number.isFinite(change)) return `rgb(${NEUTRAL})`;
-  const t = Math.min(1, Math.abs(change) / 3), pole = change >= 0 ? [216, 77, 80] : [62, 110, 200];
-  return `rgb(${pole.map((c, i) => Math.round(NEUTRAL[i] + (c - NEUTRAL[i]) * t))})`;
+function changeRgb(change) {
+  if (change === null || change === undefined || !Number.isFinite(change)) return NEUTRAL;
+  const t = Math.min(1, Math.abs(change) / 3), pole = change >= 0 ? [196, 38, 47] : [26, 91, 196];
+  return pole.map((c, i) => Math.round(NEUTRAL[i] + (c - NEUTRAL[i]) * t));
 }
-// Near-neutral tiles are too light for white text (WCAG); they get dark ink instead.
-const lightTile = change => !(Math.abs(change) >= 1.2);
+export function changeColor(change) { return `rgb(${changeRgb(change)})`; }
+// Labels take whichever of white or black contrasts more with the tile, which is always at least 4.58:1 (WCAG AA).
+const luminance = rgb => { const [r, g, b] = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const lightTile = change => luminance(changeRgb(change)) > 0.179;
 export const pct = (n, digits = 2) => n === null || n === undefined || !Number.isFinite(n) ? 'N/A' : `${n > 0 ? '+' : ''}${n.toFixed(digits)}%`;
 
 // items: [{value, label, change, title, onClick}]; draws absolutely positioned buttons inside `el`.
