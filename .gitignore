@@ -11,3 +11,4 @@ node_modules/
 .wrangler/
 apps/worker/local/*.log
 apps/market-studio/data/
+.claude/settings.local.json
