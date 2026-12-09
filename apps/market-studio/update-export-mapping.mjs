@@ -8,7 +8,8 @@
 //   - a product row that hits two groups (a bundled family such as "전자부품 등") is held back, not guessed;
 //   - 수출 금액 0 in the 매출실적표 means "no exports" → not linked; no figure ("-" or not found) means unknown → linked
 //     but marked, which is not the same as 0.
-// Raw answers are cached in data/research/dart/ so a rerun only asks for companies not seen yet (--fresh asks again).
+// Raw answers are cached in data/research/dart/ so a rerun only asks for companies not seen yet (--fresh asks again,
+// --cached-only relinks from the cache alone, e.g. after changing the rules below).
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,7 @@ const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(`--${k}=`)
 const mcpUrl = arg('mcp', process.env.OPENPROXY_MCP_URL || 'http://127.0.0.1:8771/mcp');
 const minCap = Number(arg('min-cap', '1000'));
 const fresh = process.argv.includes('--fresh');
+const cachedOnly = process.argv.includes('--cached-only'); // relink from data/research/dart without asking the MCP server
 const cacheDir = join(root, 'data', 'research', 'dart');
 
 // ---- group terms (matched verbatim, case-insensitive for Latin letters) ----
@@ -56,10 +58,11 @@ export const TERMS = {
   aerospace_defense: ['방산', '전차', '자주포', '탄약', '유도무기', '항공기', '기체', '항공엔진', '화약', '방위'],
 };
 // When one 품목 cell hits both, the more specific group wins (not a bundle): e.g. "2차전지 양극재" is a battery material.
-export const BEATS = [['battery_materials', 'battery'], ['autoparts', 'autos'], ['ginseng', 'supplements'], ['components', 'phones'], ['components', 'display'], ['components', 'semis'], ['battery', 'autoparts'], ['ships', 'aerospace_defense']];
+export const BEATS = [['battery_materials', 'battery'], ['autoparts', 'autos'], ['ginseng', 'supplements'], ['components', 'phones'], ['components', 'display'], ['components', 'semis'], ['autoparts', 'battery'], ['solar', 'battery'], ['ships', 'aerospace_defense'], ['supplements', 'food'], ['steel', 'molds']];
 const ascii = /^[\x20-\x7e]+$/;
 function termHit(text, term) {
-  if (!ascii.test(term)) return text.includes(term);
+  // Korean terms: an occurrence right before 용 names a use ("선박용 도료", "스마트폰용 패널"), not the product itself.
+  if (!ascii.test(term)) { for (let i = text.indexOf(term); i >= 0; i = text.indexOf(term, i + 1)) if (text[i + term.length] !== '용') return true; return false; }
   // Latin terms: whole token only, so "PE" does not match "PET" or "Spec".
   return new RegExp(`(^|[^A-Za-z])${term.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')}([^A-Za-z]|$)`, 'i').test(text);
 }
@@ -80,10 +83,12 @@ export function productRows(md) {
   for (const l of lines) {
     const c = cells(l);
     if (c.every(x => /^:?-+:?$/.test(x) || x === '')) continue;
-    const isHeader = c.some(x => /품\s*목|제\s*품|구\s*분|사업\s*부문/.test(x)) && !c.some(x => num(x) !== null && /\d/.test(x));
+    // a header names its columns exactly ("품 목", "제품"); a data cell such as "제품 외" is not one
+    const isHeader = c.some(x => /^(품\s*목|제\s*품\s*명?|구\s*분|사업\s*부문|주요\s*제품)$/.test(x)) && !c.some(x => /\d{2,}/.test(x));
     if (isHeader) { header = c; continue; }
     if (!header) continue;
-    const pi = header.findIndex(x => /품\s*목|주요\s*제품|제\s*품\s*명?$|제품/.test(x));
+    const pi = header.findIndex(x => /^(품\s*목|주요\s*제품|제\s*품\s*명?)$/.test(x));
+    const typeIdx = header.findIndex(x => /매\s*출\s*유\s*형/.test(x));
     const useIdx = header.findIndex(x => /용\s*도|특\s*징|내\s*용|설\s*명|브랜드/.test(x));
     const shareIdx = header.findIndex(x => /비\s*율|비\s*중/.test(x));
     // the product cell, else every text cell that is not the usage column or a number
@@ -91,8 +96,11 @@ export function productRows(md) {
     if (!text || /소\s*계|합\s*계|총\s*계|^계$|^기\s*타$|^-$/.test(text.trim())) continue;
     const label = c.filter((x, i) => i !== useIdx && num(x) === null && x !== '-').join(' · ');
     let share = shareIdx >= 0 ? num(c[shareIdx]) : null;
-    if (share === null) { const pct = c.find(x => /%$/.test(x)); share = pct ? num(pct) : null; }
-    out.push({product: text, label, share: share !== null && share >= 0 && share <= 100 ? share / 100 : null});
+    // "35.2%", or a combined cell such as "97,146,675(100%)"
+    if (share === null) { const m = c.map(x => x.match(/([\d.]+)\s*%\s*\)?\s*$/)).find(Boolean); share = m ? Number(m[1]) : null; }
+    // 매출유형 "상품" only: goods bought and resold, not made here
+    const merchandise = typeIdx >= 0 && /^상\s*품$/.test(c[typeIdx] || '');
+    out.push({product: text, label, merchandise, share: share !== null && share >= 0 && share <= 100 ? share / 100 : null});
   }
   return out;
 }
@@ -115,6 +123,7 @@ async function mcp(name, args) {
 async function businessDetails(code) {
   const file = join(cacheDir, `${code}.json`);
   if (!fresh) { try { return JSON.parse(await readFile(file, 'utf8')); } catch {} }
+  if (cachedOnly) throw new Error('캐시 없음');
   const d = await mcp('business_details', {company: code, period: 'annual', fields: 'revenue_breakdown', format: 'json', section_chars: 30000});
   const keep = {status: d.status, report: d.data?.report || null, by_product: d.data?.revenue_breakdown?.by_product || null, by_trade: d.data?.revenue_breakdown?.by_trade || null, fetchedAt: new Date().toISOString()};
   await mkdir(cacheDir, {recursive: true}); await writeFile(file, JSON.stringify(keep), 'utf8');
@@ -132,6 +141,7 @@ const REPORT_LINKS = [
   ['서울반도체', 'components', 'LED'], ['SK하이닉스', 'semis', '메모리'], ['DB하이텍', 'semis', '시스템반도체'],
 ];
 
+export const HOLDING = /홀딩스|지주$|^(한화|두산|LG|SK|GS|CJ|LS|HD현대|효성|코오롱|한진칼|DL|SK스퀘어|HL홀딩스|대웅|녹십자홀딩스|SNT홀딩스|동원산업|농심홀딩스|풍산홀딩스|아모레퍼시픽홀딩스|한국앤컴퍼니|넥센|KISCO홀딩스|세아홀딩스|일진홀딩스|하림지주)$/;
 async function main() {
   const master = JSON.parse(await readFile(join(root, 'master.json'), 'utf8'));
   const sectorsPath = arg('sectors', join(root, 'sectors.json'));
@@ -165,6 +175,7 @@ async function main() {
     for (const row of rows) {
       const hits = groupsIn(row.product);
       const ids = Object.keys(hits);
+      if (ids.length && row.merchandise) { entry.heldBack.push({quote: row.label.slice(0, 160), groups: ids, reason: '매출유형이 상품(사서 파는 것)'}); continue; }
       if (ids.length > 1) { entry.heldBack.push({quote: row.label.slice(0, 160), groups: ids, reason: '한 품목이 여러 품목군에 걸침(묶음)'}); continue; }
       if (!ids.length) continue;
       const g = ids[0];
@@ -182,6 +193,9 @@ async function main() {
     for (const [n, g, product] of REPORT_LINKS) if (n === x.name && !entry.links.some(l => l.group === g))
       entry.links.push({group: g, source: '리포트 66쪽 표 24', terms: [product], quote: `리포트 표 24 품목군 「${product}」`, revenueShare: null});
     for (const l of entry.links) if (REPORT_LINKS.some(([n, g]) => n === x.name && g === l.group)) l.alsoInReport = true;
+    // 리포트 9쪽 셋째 허들: a holding company's table repeats its listed subsidiaries' sales, so the same exports
+    // would count twice. Holding companies are held back unless the report itself lists them (세아베스틸지주).
+    if (HOLDING.test(x.name) && !REPORT_LINKS.some(([n]) => n === x.name) && entry.links.length) { entry.heldBack.push(...entry.links.map(l => ({...l, reason: '지주회사: 자회사 수출과 겹침'}))); entry.links = []; }
     if (entry.exportKrw === 0) { entry.heldBack.push(...entry.links.map(l => ({...l, reason: '매출실적표의 수출 금액이 0'}))); entry.links = []; }
     return entry;
   }

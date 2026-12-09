@@ -36,7 +36,9 @@ export function stockWeights(cfg, caps = {}) {
 // closes: {code: Map(date → close)}, calendar: KOSPI trading days with closes (Map date → index close).
 // Base = the close on baseDate, or the first trading day after it when baseDate was a holiday.
 export function performance(cfg, weights, closes, kospi) {
-  const days = [...kospi.keys()].sort().filter(d => d >= cfg.baseDate);
+  // end on the last day the stocks have a close, so an intraday KOSPI value of today is not compared with yesterday's closes
+  const stockEnd = Object.values(closes).map(m => [...m.keys()].sort().at(-1)).filter(Boolean).sort().at(-1) || '00000000';
+  const days = [...kospi.keys()].sort().filter(d => d >= cfg.baseDate && d <= stockEnd);
   if (!days.length) return null;
   const base = days[0];
   const held = weights.filter(w => w.weight > 0 && closes[w.code]?.get(base) > 0);

@@ -78,7 +78,7 @@ function renderPortfolio(d) {
   box.append(bars);
   box.append(table(['업종', '비중', '업종 수익률', '포트폴리오 기여'], p.sectors.map(s => [s.name, share(s.weight, 0), {text: pct(s.ret), cls: tone(s.ret)}, {text: pct(s.contribution, 2), cls: tone(s.contribution)}])));
   box.append(el('p', 'rs-sub', '구성 종목'));
-  box.append(table(['업종', '종목', '비중', '업종 안 비중', `기준가(${md(p.base)})`, '최근 종가', '수익률', '기여'], p.rows.map(r => [r.sector, `${r.name}${r.market === 'KOSDAQ' ? ' (코스닥)' : ''}`, share(r.weight), share(r.inSector, 0), r.base ? r.base.toLocaleString('ko-KR') : '가격 없음', r.last ? `${r.last.toLocaleString('ko-KR')} (${md(r.lastDate).slice(5)})` : '–', {text: pct(r.ret), cls: tone(r.ret)}, {text: pct(r.contribution, 2), cls: tone(r.contribution)}]), {numericFrom: 2}));
+  box.append(table(['업종', '종목', '비중', '업종 안 비중', `기준가(${md(p.base)})`, '최근 종가', '수익률', '기여'], p.rows.map(r => [r.sector, `${r.name}${r.market === 'KOSDAQ' ? ' (코스닥)' : ''}`, share(r.weight), share(r.inSector, 1), r.base ? r.base.toLocaleString('ko-KR') : '가격 없음', r.last ? `${r.last.toLocaleString('ko-KR')} (${md(r.lastDate).slice(5)})` : '–', {text: pct(r.ret), cls: tone(r.ret)}, {text: pct(r.contribution, 2), cls: tone(r.contribution)}]), {numericFrom: 2}));
   if (p.missingAtBase.length || d.failed.length) box.append(el('p', 'rs-warn', `기준일 가격이 없어 빠진 종목: ${[...new Set([...p.missingAtBase, ...d.failed])].join(', ')} (비중은 남은 종목에 나눔)`));
   $('rsPortSource').textContent = `출처: ${d.source.broker} 「${d.source.report}」(${d.source.date}) ${d.source.pages}. 업종 비중과 구성 종목은 리포트에서 가져왔고, ${d.note} 가격: 종목은 ${d.priceSources.join(', ') || '–'}, 코스피는 ${d.kospiSource}. 리포트의 그림과 문장은 옮기지 않았습니다.`;
 }
@@ -154,7 +154,7 @@ function renderExport(x) {
   box.append(table(['종목', '품목군', '최근 편성 신호', '비중'], x.holdings.map(h => [h.name, h.groups.join(', '), {text: h.signal === null ? '–' : pct(h.signal), cls: tone(h.signal)}, share(h.weight)])));
   // 품목군 신호
   const det = el('details'); det.append(el('summary', '', `품목군 35개 신호 (${ymLabel(x.lastFormation.month)} 편성, "–"는 자료 없음이며 0%와 다름)`));
-  det.append(table(['품목군', '업종', 'HS 코드 수', '신호', '연결 종목 수'], x.groups.map(gr => [gr.name + (gr.window !== 3 ? ` (${gr.window}개월)` : ''), gr.sector, gr.hs ? String(gr.hs) : {text: '0', title: gr.heldBack || ''}, gr.heldBack ? {text: '– (보류)', title: gr.heldBack} : {text: gr.signal === null ? '–' : pct(gr.signal), cls: tone(gr.signal)}, String(gr.stocks)])));
+  det.append(table(['품목군', '업종', 'HS 코드 수', '신호', '연결 종목 수'], x.groups.map(gr => [gr.name + (gr.window !== 3 ? ` (${gr.window}개월)` : ''), gr.sector, gr.hs ? String(gr.hs) : {text: '0', title: gr.heldBack || ''}, gr.heldBack ? {text: '– (보류)', title: gr.heldBack} : gr.hsRevision ? {text: '– (HS 개정 구간)', title: 'HS 코드 개정 전후를 비교하게 되어 신호를 만들지 않음'} : {text: gr.signal === null ? '–' : pct(gr.signal), cls: tone(gr.signal)}, String(gr.stocks)])));
   box.append(det);
   const mapDet = el('details'); mapDet.append(el('summary', '', '종목 연결 근거 보기(사업보고서 문구)'));
   mapDet.ontoggle = () => { if (mapDet.open && !mapDet.dataset.loaded) { mapDet.dataset.loaded = '1'; loadMapping(mapDet); } };

@@ -46,7 +46,10 @@ async function comtradeMonth(month) {
   return (body.data || []).filter(x => x.flowCode === 'X' && Number(x.partnerCode) === 0).map(x => ({code: String(x.cmdCode), value: Number(x.primaryValue) || 0}));
 }
 async function runComtrade() {
-  const have = new Set(data.months.filter(m => data.monthSource[m] === 'comtrade'));
+  // a code added to export-groups.json since the last run: every month is asked again
+  const added = codes.filter(c => !(data.codes || []).includes(c));
+  if (added.length) console.log(`새 코드 ${added.join(',')}: 전 기간 다시 받음`);
+  const have = new Set(added.length ? [] : data.months.filter(m => data.monthSource[m] === 'comtrade'));
   const lastHave = [...have].sort().at(-1);
   let empty = 0, fetched = 0;
   for (let m = FIRST; m <= lastClosed; m = addMonths(m, 1)) {

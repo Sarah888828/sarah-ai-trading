@@ -32,6 +32,10 @@ export function groupSignal(exports, group, formationMonth, lag = 0) {
     for (const code of codes) { cur += Number(exports.hs?.[code]?.[m]) || 0; prev += Number(exports.hs?.[code]?.[p]) || 0; }
   }
   if (!codes.length || prev <= 0) return null;
+  // HS revision inside the comparison: the newest compared month is on or after the revision and the oldest
+  // year-earlier month is before it → old and new codes may split the same goods differently, so no signal.
+  const oldest = addMonths(last, -(w - 1) - 12);
+  if ((group.revisedAt || []).some(r => last >= r && oldest < r)) return null;
   return cur / prev - 1;
 }
 // signals: {groupId: number|null}. Groups without a value are skipped; no usable group → null.

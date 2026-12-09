@@ -27,6 +27,16 @@ test('group signal: 3-month cumulative exports over the same months a year earli
   close(groupSignal(ex, {hs: ['A']}, '202605', 1), 0.5);
 });
 
+test('no signal while the compared months straddle an HS revision of that group', () => {
+  const ms = months('202001', 48), ex = {months: ms, hs: {A: Object.fromEntries(ms.map(m => [m, 100]))}};
+  const g = {hs: ['A'], revisedAt: ['202201']};
+  close(groupSignal(ex, g, '202201'), 0); // Oct–Dec 2021 vs 2020: both before
+  assert.equal(groupSignal(ex, g, '202202'), null); // Nov 2021–Jan 2022 vs a year earlier: straddles
+  assert.equal(groupSignal(ex, g, '202303'), null); // Dec 2022–Feb 2023 vs Dec 2021–Feb 2022: still straddles
+  close(groupSignal(ex, g, '202304'), 0); // Jan–Mar 2023 vs Jan–Mar 2022: both after
+  close(groupSignal(ex, {hs: ['A']}, '202202'), 0); // groups without a revision are not affected
+});
+
 test('stock signal is the mean of its groups; groups without data are skipped, none at all is null', () => {
   close(stockSignal(['a', 'b'], {a: 0.2, b: -0.1}), 0.05);
   close(stockSignal(['a', 'b'], {a: 0.2, b: null}), 0.2);
@@ -127,6 +137,9 @@ test('research portfolio: report weights add up, sector weight split by market c
   close(perf.ret, 0.45 * 0.1 + 0.4 * -0.1);
   close(perf.kospi, 0.01);
   close(perf.sectors.find(s => s.name === 'X').ret, 0.075);
+  // a KOSPI bar later than every stock close (today's intraday value) is not used
+  const k = cm([1000, 1000, 1010]); k.set('20261118', 900);
+  assert.equal(performance(small, w, {'000001': cm([90, 100, 110])}, k).end, '20261117');
 });
 
 test('사업보고서 mapping: only the product column, bundles held back, the specific group wins', () => {

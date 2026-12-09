@@ -2,7 +2,7 @@
 // research-portfolio.mjs and export-alpha.mjs. File reads only; no network, nothing that can place an order.
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { backtest, curveMetrics, yearlyReturns, splitCurve, allGroupSignals, stockSignal, DEFAULT_RULES, hsCodes, addMonths } from './export-alpha.mjs';
+import { backtest, curveMetrics, yearlyReturns, splitCurve, allGroupSignals, groupSignal, stockSignal, DEFAULT_RULES, hsCodes, addMonths } from './export-alpha.mjs';
 
 export const SOURCE = {broker: '미래에셋증권', report: 'Agentic Quant: AI로 발굴하는 수출의 알파', date: '2026-11-16'};
 const readJson = async file => JSON.parse(await readFile(file, 'utf8'));
@@ -82,7 +82,7 @@ export function exportMomentumView({groups, exports, mapping, master, meta, bars
   const name = c => items.get(c)?.name || c;
   const groupName = Object.fromEntries(groups.groups.map(g => [g.id, g.name]));
   const holdings = Object.entries(gross.holdings).sort((a, b) => b[1] - a[1]).map(([code, w]) => ({code, name: name(code), weight: w, groups: (links[code] || []).map(g => groupName[g]), signal: stockSignal(links[code] || [], signals)}));
-  const groupRows = groups.groups.map(g => ({id: g.id, name: g.name, sector: g.sector, window: g.window, hs: hsCodes(g).length, heldBack: g.heldBack || null, signal: signals[g.id], stocks: Object.entries(links).filter(([, gs]) => gs.includes(g.id)).length}));
+  const groupRows = groups.groups.map(g => ({id: g.id, name: g.name, sector: g.sector, window: g.window, hs: hsCodes(g).length, heldBack: g.heldBack || null, signal: signals[g.id], hsRevision: signals[g.id] === null && groupSignal(exports, {...g, revisedAt: []}, last.month) !== null, stocks: Object.entries(links).filter(([, gs]) => gs.includes(g.id)).length}));
   const latestData = exports.months.at(-1);
   return {
     source: {...SOURCE, pages: '43쪽(규칙·표 13), 46쪽(성과), 55쪽(현재 포트폴리오)'},

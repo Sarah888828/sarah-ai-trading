@@ -425,6 +425,7 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 .lab-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .lab-chips button{border:1px solid var(--primary);background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:3px 10px;font-size:var(--text-sm)}
 .rs-jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}.rs-jump a{border:1px solid var(--outline-strong);border-radius:999px;padding:4px 12px;font-size:var(--text-sm);color:var(--on-surface);text-decoration:none}.rs-jump a:hover{border-color:var(--primary);color:var(--primary)}
+#rsPortBox,#rsExportBox{min-width:0;max-width:100%;overflow-wrap:anywhere}#rsPortBox .heat-head,#rsExportBox .heat-head{flex-wrap:wrap;gap:4px 10px}
 .rs-part{font-size:var(--text-title);margin:28px 0 0}
 .rs-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}.rs-kpis div{background:var(--surface-low);border-radius:var(--radius-sm);padding:10px 12px}.rs-kpis b{display:block;font-size:var(--text-figure);font-variant-numeric:tabular-nums}.rs-kpis span{font-size:var(--text-sm);color:var(--on-surface-muted)}
 .rs-chart{width:100%;height:auto;display:block;margin:6px 0}.rs-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:var(--text-sm);color:var(--on-surface-muted)}.rs-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
@@ -582,8 +583,8 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 <div data-tab="lab" hidden>
 <div class="heading"><div><h1>전략 연구소</h1><p class="sub">증권사 리서치의 배분·규칙을 실제 가격으로 따라가 보고, 진입 조건을 조합한 전략을 유전 알고리즘으로 만들고, 과적합 검사를 차례로 통과한 것만 보여 줍니다. 과거 일봉 시뮬레이션이며 주문과 연결되지 않습니다. 미래 수익을 보장하지 않습니다.</p></div></div>
 <nav class="rs-jump" aria-label="전략 연구소 안 바로가기"><a href="#lab" data-rs-jump="rsPortBox">리서치 포트폴리오</a><a href="#lab" data-rs-jump="rsExportBox">수출 모멘텀 전략</a><a href="#lab" data-rs-jump="labGaHead">조건 조합 전략</a></nav>
-<section class="card heat" id="rsPortBox"><div class="heat-head"><h2 id="rsPortTitle">리서치 포트폴리오</h2><span class="practice-badge">리포트 배분을 그대로 들고 있을 때의 계산, 주문 아님</span></div><p class="basis-line" id="rsPortStatus" role="status">불러오는 중</p><div id="rsPort"></div><p class="mk-src" id="rsPortSource"></p></section>
-<section class="card heat" id="rsExportBox"><div class="heat-head"><h2>수출 모멘텀 전략</h2><span class="practice-badge">규칙 백테스트, 주문 아님</span></div><p class="basis-line" id="rsExportStatus" role="status">불러오는 중</p><div class="lab-bar" id="rsExportBar" hidden><i></i></div><div id="rsExport"></div><p class="mk-src" id="rsExportSource"></p></section>
+<section class="card heat" id="rsPortBox"><div class="heat-head"><h2 id="rsPortTitle">리서치 포트폴리오</h2><span class="practice-badge">계산만, 주문 아님</span></div><p class="basis-line" id="rsPortStatus" role="status">불러오는 중</p><div id="rsPort"></div><p class="mk-src" id="rsPortSource"></p></section>
+<section class="card heat" id="rsExportBox"><div class="heat-head"><h2>수출 모멘텀 전략</h2><span class="practice-badge">백테스트, 주문 아님</span></div><p class="basis-line" id="rsExportStatus" role="status">불러오는 중</p><div class="lab-bar" id="rsExportBar" hidden><i></i></div><div id="rsExport"></div><p class="mk-src" id="rsExportSource"></p></section>
 <h2 class="rs-part" id="labGaHead">조건 조합 전략(유전 알고리즘)</h2>
 <section class="card heat"><div class="heat-head"><h2>실행</h2><span class="practice-badge">시뮬레이션, 실제 주문 아님</span></div>
 <form id="labForm" class="lab-form">
