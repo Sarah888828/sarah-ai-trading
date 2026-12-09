@@ -141,6 +141,35 @@ const REPORT_LINKS = [
   ['서울반도체', 'components', 'LED'], ['SK하이닉스', 'semis', '메모리'], ['DB하이텍', 'semis', '시스템반도체'],
 ];
 
+// Reviewed by reading each quote (2026-12-09). drop: links taken out (moved to heldBack with the reason);
+// add: a link whose words are in the same 사업보고서 row but outside the column the parser read.
+export const REVIEW = {
+  '한국주철관': {drop: ['cosmetics'], reason: '화장품은 자회사의 도소매'},
+  'KG케미칼': {drop: ['autos'], reason: '상장 자회사 KG모빌리티와 겹침'},
+  '현대약품': {drop: ['cosmetics'], reason: '「화장품 외」는 임대 등 기타 묶음'},
+  '에스엘': {drop: ['molds'], add: [['autoparts', '자동차부품 · LAMP PARTS']], reason: '금형은 램프 부품 묶음 안의 일부, 사업부문이 자동차부품'},
+  '아이에스동서': {drop: ['battery'], reason: '폐배터리 재활용(배터리 수출 아님)'},
+  'DS단석': {drop: ['battery'], reason: '배터리 재활용 재생연(배터리 수출 아님)'},
+  '한솔케미칼': {drop: ['battery'], add: [['battery_materials', '전자 및 이차전지소재제품']], reason: '이차전지 소재'},
+  '신성이엔지': {drop: ['chemicals', 'display'], reason: '클린룸 장비 설명의 「Chemical」·「LCD」(용도)'},
+  '두산에너빌리티': {drop: ['construction_machinery'], reason: '상장 자회사 두산밥캣과 겹침'},
+  'SBS': {drop: ['computers'], reason: '「TV」 방송 광고'},
+  'LG디스플레이': {drop: ['computers'], add: [['display', 'Display · TV']], reason: 'TV용 디스플레이 패널'},
+  'LG화학': {drop: ['battery'], reason: '상장 자회사 LG에너지솔루션과 겹침'},
+  '한화에어로스페이스': {drop: ['ships'], reason: '상장 자회사 한화오션과 겹침'},
+  '한화시스템': {drop: ['ships'], reason: '「기타」 자회사 묶음'},
+  '전진건설로봇': {drop: ['machinery_other'], add: [['construction_machinery', '건설기계 · 콘크리트 펌프카']], reason: '사업부문이 건설기계'},
+  '디아이씨': {drop: ['autos'], add: [['autoparts', '자동차 부품 · Diff Case, 밋션']], reason: '완성차가 아니라 자동차 부품'},
+  '일진하이솔루스': {drop: ['autos'], add: [['autoparts', '승용수소용기']], reason: '완성차가 아니라 차량용 수소용기'},
+  '애경케미칼': {drop: ['refinery'], add: [['chemicals', '가소제, PA, 윤활기유 등']], reason: '가소제 중심의 화학 제품 묶음'},
+  '제이에스코퍼레이션': {drop: ['food'], reason: '호텔 식음료'},
+  '해성디에스': {drop: ['semis', 'steel'], add: [['components', '칩의 기판']], reason: '반도체 기판(리드프레임 등)'},
+  'HL만도': {drop: ['chemicals'], reason: '「ABS」는 브레이크 장치'},
+  '효성티앤씨': {drop: ['autoparts'], reason: '무역 부문의 타이어보강재'},
+  'F&F': {drop: ['components', 'entertainment'], reason: '「MLB」는 의류 브랜드, 음반은 기타 묶음'},
+  '동국씨엠': {drop: ['computers', 'autoparts'], reason: '가전·자동차용 강판(용도)'},
+  '태경산업': {drop: ['cosmetics'], reason: '「화장품, 인조대리석, 합성왁스 등」 묶음'},
+};
 export const HOLDING = /홀딩스|지주$|^(한화|두산|LG|SK|GS|CJ|LS|HD현대|효성|코오롱|한진칼|DL|SK스퀘어|HL홀딩스|대웅|녹십자홀딩스|SNT홀딩스|동원산업|농심홀딩스|풍산홀딩스|아모레퍼시픽홀딩스|한국앤컴퍼니|넥센|KISCO홀딩스|세아홀딩스|일진홀딩스|하림지주)$/;
 async function main() {
   const master = JSON.parse(await readFile(join(root, 'master.json'), 'utf8'));
@@ -193,6 +222,11 @@ async function main() {
     for (const [n, g, product] of REPORT_LINKS) if (n === x.name && !entry.links.some(l => l.group === g))
       entry.links.push({group: g, source: '리포트 66쪽 표 24', terms: [product], quote: `리포트 표 24 품목군 「${product}」`, revenueShare: null});
     for (const l of entry.links) if (REPORT_LINKS.some(([n, g]) => n === x.name && g === l.group)) l.alsoInReport = true;
+    const rv = REVIEW[x.name];
+    if (rv) {
+      for (const g of rv.drop || []) { const l = entry.links.find(k => k.group === g); if (l) { entry.heldBack.push({...l, reason: `검토: ${rv.reason}`}); entry.links = entry.links.filter(k => k !== l); } }
+      for (const [g, quote] of rv.add || []) if (!entry.links.some(k => k.group === g)) entry.links.push({group: g, source: '사업보고서 II-2 주요 제품(검토)', terms: [], quote, revenueShare: null, review: rv.reason});
+    }
     // 리포트 9쪽 셋째 허들: a holding company's table repeats its listed subsidiaries' sales, so the same exports
     // would count twice. Holding companies are held back unless the report itself lists them (세아베스틸지주).
     if (HOLDING.test(x.name) && !REPORT_LINKS.some(([n]) => n === x.name) && entry.links.length) { entry.heldBack.push(...entry.links.map(l => ({...l, reason: '지주회사: 자회사 수출과 겹침'}))); entry.links = []; }
