@@ -102,3 +102,13 @@ export function exportMomentumView({groups, exports, mapping, master, meta, bars
     groups: groupRows,
   };
 }
+
+// Today's bar before the close (15:30 KST, with a margin) is an intraday value, not a close: drop it.
+export const closedBars = (bars, today, hhmm) => (bars || []).filter(b => b.date < today || (b.date === today && String(hhmm) >= '1540'));
+// 키움 ka20006 gives index points × 100 (KOSPI 1,918.76 → 191876). Ratios do not care, but the saved file and the
+// screen should show the real level, so a series whose median is above 20,000 is divided by 100.
+export function indexLevel(bars) {
+  const cs = (bars || []).map(b => b.close).filter(c => c > 0).sort((a, b) => a - b);
+  const med = cs[Math.floor(cs.length / 2)];
+  return med > 20000 ? bars.map(b => ({...b, close: b.close / 100})) : bars || [];
+}

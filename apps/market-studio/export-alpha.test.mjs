@@ -151,3 +151,12 @@ test('사업보고서 mapping: only the product column, bundles held back, the s
   assert.ok(Object.keys(groupsIn(rows[1].product)).length >= 2); // a bundle: held back by the builder
   assert.deepEqual(groupsIn('PET 필름'), {}); // "PE" is a whole token only
 });
+
+test('research prices: no intraday bar of today before the close, Kiwoom index points back to the real level', async () => {
+  const {closedBars, indexLevel} = await import('./research-data.mjs');
+  const bars = [{date: '20261209', close: 1}, {date: '20261210', close: 2}];
+  assert.deepEqual(closedBars(bars, '20261210', '1100').map(b => b.date), ['20261209']);
+  assert.deepEqual(closedBars(bars, '20261210', '1545').map(b => b.date), ['20261209', '20261210']);
+  assert.deepEqual(indexLevel([{date: '20160104', close: 191876}, {date: '20160105', close: 193053}]).map(b => b.close), [1918.76, 1930.53]);
+  assert.deepEqual(indexLevel([{date: '20261208', close: 5328.41}]).map(b => b.close), [5328.41]);
+});

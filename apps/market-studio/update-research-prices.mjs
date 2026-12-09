@@ -6,7 +6,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { researchCodes } from './research-data.mjs';
+import { researchCodes, indexLevel, closedBars } from './research-data.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : d; };
@@ -15,11 +15,16 @@ const dir = join(root, 'data', 'research', 'bars');
 await mkdir(dir, {recursive: true});
 const get = async path => { const r = await fetch(from + path, {signal: AbortSignal.timeout(180000)}); const d = await r.json().catch(() => ({})); return {ok: r.ok, status: r.status, d}; };
 const save = (name, data) => writeFile(join(dir, `${name}.json`), JSON.stringify(data), 'utf8');
-const slim = bars => bars.map(b => ({date: b.date, close: b.close}));
+// today's bar before the close is an intraday value, not a close
+const kst = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false}).formatToParts(new Date());
+const part = t => kst.find(p => p.type === t).value, today = part('year') + part('month') + part('day'), hhmm = part('hour') + part('minute');
+const slim = bars => closedBars(bars, today, hhmm).map(b => ({date: b.date, close: b.close}));
+const pause = () => new Promise(r => setTimeout(r, 400)); // gentle on the source server's 키움 limit
 
 const codes = arg('codes', '') ? arg('codes').split(',') : await researchCodes(root);
 let ok = 0, failed = [];
 for (const code of codes) {
+  await pause();
   let r = await get(`/api/research/bars?code=${code}`);
   if (!r.ok) r = await get(`/api/replay-bars?code=${code}`);
   if (!r.ok || !Array.isArray(r.d.bars)) { failed.push(code); continue; }
@@ -28,7 +33,7 @@ for (const code of codes) {
   if (ok % 10 === 0) console.log(`${ok}/${codes.length}`);
 }
 let k = await get('/api/research/kospi');
-if (k.ok && Array.isArray(k.d.bars)) await save('KOSPI', {code: 'KOSPI', bars: slim(k.d.bars), source: k.d.source, copiedFrom: from, copiedAt: new Date().toISOString()});
+if (k.ok && Array.isArray(k.d.bars)) await save('KOSPI', {code: 'KOSPI', bars: slim(indexLevel(k.d.bars)), source: k.d.source, copiedFrom: from, copiedAt: new Date().toISOString()});
 else {
   k = await get('/api/index?symbol=KOSPI');
   if (k.ok && Array.isArray(k.d.bars)) {

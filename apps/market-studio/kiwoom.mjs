@@ -6,7 +6,7 @@ import { createPacer } from './ratelimit.mjs';
 // ka10081 주식일봉차트(수정주가), ka20006 업종일봉(코스피 지수) are chart reads for the research views.
 export const KIWOOM_READ_TRS = {ka20001: '/api/dostk/sect', ka10051: '/api/dostk/sect', ka90009: '/api/dostk/rkinfo', usa20540: '/api/us/rkinfo', ka10081: '/api/dostk/chart', ka20006: '/api/dostk/chart'};
 
-export function createKiwoomClient({key, secret, fetchImpl=fetch, now=()=>Date.now(), pace=createPacer(250)}={}) {
+export function createKiwoomClient({key, secret, fetchImpl=fetch, now=()=>Date.now(), pace=createPacer(250), wait=ms=>new Promise(r=>setTimeout(r,ms))}={}) {
   let token, expiresAt=0, pending;
   const base='https://api.kiwoom.com';
   async function request(path, options) {
@@ -16,7 +16,9 @@ export function createKiwoomClient({key, secret, fetchImpl=fetch, now=()=>Date.n
       if(!response.ok || Number(data.return_code)!==0) {
         // Only whether the token was refused is kept; Kiwoom's message is never passed on (it may echo request data).
         const rejected=response.status===401||/토큰|token|8005|8001/i.test(String(data.return_msg||''));
-        throw Object.assign(new Error('키움 인증 또는 시세 조회에 실패했습니다. 설정과 서비스 상태를 확인하세요.'),{tokenRejected:rejected});
+        // 1700 / 429: too many requests in a short time (Kiwoom throttles bursts); only the flag is kept, not the message
+        const throttled=response.status===429||/1700|초과/.test(String(data.return_msg||''));
+        throw Object.assign(new Error('키움 인증 또는 시세 조회에 실패했습니다. 설정과 서비스 상태를 확인하세요.'),{tokenRejected:rejected,throttled});
       }
       // continuation headers for paged chart reads (not enumerable, so the body is unchanged for every other caller)
       Object.defineProperty(data,'_next',{value:{cont:response.headers?.get?.('cont-yn')||null,key:response.headers?.get?.('next-key')||null}});
@@ -39,12 +41,17 @@ export function createKiwoomClient({key, secret, fetchImpl=fetch, now=()=>Date.n
   }
   // One read-only TR call → the response body (return_code 0 checked). The token (24h) is reused until a minute
   // before expires_dt; if Kiwoom says it is no longer valid (reissued elsewhere), it is reissued once and the call retried.
-  async function tr(apiId, body, retry=true, extra={}) {
+  async function tr(apiId, body, retry=true, extra={}, throttledTries=0) {
     const path=KIWOOM_READ_TRS[apiId];
     if(!path) throw new Error('허용되지 않은 키움 TR입니다.');
     const bearer=await accessToken();
     try { return await request(path,{method:'POST',headers:{'content-type':'application/json;charset=UTF-8','api-id':apiId,authorization:`Bearer ${bearer}`,...extra},body:JSON.stringify(body)}); }
-    catch (error) { if(retry&&error.tokenRejected){ if(token===bearer){token=null;expiresAt=0;} return tr(apiId,body,false,extra); } throw error; }
+    catch (error) {
+      if(retry&&error.tokenRejected){ if(token===bearer){token=null;expiresAt=0;} return tr(apiId,body,false,extra,throttledTries); }
+      // throttled: wait 1s, then 2s, 4s, and ask again (three times at most)
+      if(error.throttled&&throttledTries<3){ await wait(1000*2**throttledTries); return tr(apiId,body,retry,extra,throttledTries+1); }
+      throw error;
+    }
   }
   async function quote() {
     const data=await tr('ka20001',{mrkt_tp:'1',inds_cd:'101'});
