@@ -124,3 +124,17 @@ export function mockKiwoom(apiId) {
   if (apiId === 'usa20540') return {return_code: 0, result_list: Array.from({length: 10}, (_, i) => ({rank: String(i + 1), stk_cd: `MOCK${i}`, stk_nm: `[모의] 미국 ${i + 1}`, cur_prc: String((i % 2 ? -1 : 1) * (100 + i * 7.5)), flu_rt: String((i % 2 ? -1 : 1) * (0.5 + i / 10)), trde_prica: String(30000000 - i * 2500000)}))};
   throw new Error('키움 모의 응답이 없는 TR입니다.');
 }
+// 리서치 화면용 가짜 일봉: 코드마다 같은 값이 나오는 무작위 걸음(2016-12부터 평일). 실제 시세가 아님.
+export function mockResearchBars(code) {
+  let seed = [...String(code)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) || 1;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const bars = [], end = Date.now();
+  let price = 10000 + rnd() * 90000;
+  for (let t = Date.UTC(2016, 11, 1); t <= end; t += 86400000) {
+    const d = new Date(t), wd = d.getUTCDay();
+    if (wd === 0 || wd === 6) continue;
+    price *= 1 + (rnd() - 0.49) * 0.04;
+    bars.push({date: d.toISOString().slice(0, 10).replaceAll('-', ''), close: Math.round(price)});
+  }
+  return bars;
+}

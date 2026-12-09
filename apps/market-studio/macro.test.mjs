@@ -71,7 +71,7 @@ test('US trade-value top keeps rank order, strips the sign from the price and co
 });
 
 test('the Kiwoom client only calls read TRs, on its own queue', async () => {
-  assert.deepEqual(Object.keys(KIWOOM_READ_TRS).sort(), ['ka10051', 'ka20001', 'ka90009', 'usa20540']);
+  assert.deepEqual(Object.keys(KIWOOM_READ_TRS).sort(), ['ka10051', 'ka10081', 'ka20001', 'ka20006', 'ka90009', 'usa20540']); // ka10081·ka20006: daily charts for the research views
   for (const path of Object.values(KIWOOM_READ_TRS)) assert.doesNotMatch(path, /ordr|acnt|crdordr/);
   const calls = [];
   const fetchImpl = async (url, opts) => { calls.push({url, opts}); return {ok: true, json: async () => url.endsWith('/oauth2/token') ? {return_code: 0, token: 'dummy', expires_dt: '20261229120000'} : {return_code: 0, result_list: []}}; };

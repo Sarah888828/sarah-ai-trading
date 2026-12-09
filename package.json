@@ -5,7 +5,7 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "node --test apps/market-studio/kiwoom.test.mjs apps/market-studio/portfolio.test.mjs apps/market-studio/market.test.mjs apps/market-studio/screener.test.mjs apps/market-studio/site.test.mjs apps/market-studio/access.test.mjs apps/market-studio/store.test.mjs apps/market-studio/macro.test.mjs apps/market-studio/refresh.test.mjs apps/market-studio/news.test.mjs apps/market-studio/practice.test.mjs apps/market-studio/lab.test.mjs apps/worker/test/auth.test.js apps/store/test/store.test.js .claude/hooks/guard.test.mjs"
+    "test": "node --test apps/market-studio/kiwoom.test.mjs apps/market-studio/portfolio.test.mjs apps/market-studio/market.test.mjs apps/market-studio/screener.test.mjs apps/market-studio/site.test.mjs apps/market-studio/access.test.mjs apps/market-studio/store.test.mjs apps/market-studio/macro.test.mjs apps/market-studio/refresh.test.mjs apps/market-studio/news.test.mjs apps/market-studio/practice.test.mjs apps/market-studio/lab.test.mjs apps/market-studio/export-alpha.test.mjs apps/worker/test/auth.test.js apps/store/test/store.test.js .claude/hooks/guard.test.mjs"
   },
   "repository": {
     "type": "git",

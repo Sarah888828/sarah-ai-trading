@@ -424,6 +424,14 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 .lab-adv p{font-size:var(--text-sm);color:var(--on-surface-muted);margin:4px 0}
 .lab-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .lab-chips button{border:1px solid var(--primary);background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:3px 10px;font-size:var(--text-sm)}
+.rs-jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}.rs-jump a{border:1px solid var(--outline-strong);border-radius:999px;padding:4px 12px;font-size:var(--text-sm);color:var(--on-surface);text-decoration:none}.rs-jump a:hover{border-color:var(--primary);color:var(--primary)}
+.rs-part{font-size:var(--text-title);margin:28px 0 0}
+.rs-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}.rs-kpis div{background:var(--surface-low);border-radius:var(--radius-sm);padding:10px 12px}.rs-kpis b{display:block;font-size:var(--text-figure);font-variant-numeric:tabular-nums}.rs-kpis span{font-size:var(--text-sm);color:var(--on-surface-muted)}
+.rs-chart{width:100%;height:auto;display:block;margin:6px 0}.rs-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:var(--text-sm);color:var(--on-surface-muted)}.rs-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.rs-bars{display:grid;grid-template-columns:minmax(80px,120px) 1fr 52px;gap:6px 10px;align-items:center;font-size:var(--text-body);margin:8px 0}.rs-bars .bar{height:12px;background:var(--surface-low);border-radius:4px;overflow:hidden}.rs-bars .bar i{display:block;height:100%;background:var(--primary)}
+.rs-note{font-size:var(--text-sm);color:var(--on-surface-muted);margin:6px 0}.rs-warn{font-size:var(--text-sm);color:var(--warn);background:var(--warn-soft);border-radius:var(--radius-sm);padding:8px 10px;margin:8px 0}
+.rs-sub{font-size:var(--text-body);font-weight:700;margin:18px 0 4px}
+.rs-quote{white-space:normal!important;max-width:420px;font-size:var(--text-sm);color:var(--on-surface-muted)}
 .lab-bar{height:8px;background:var(--surface-low);border-radius:99px;overflow:hidden;margin:6px 0}
 .lab-bar i{display:block;height:100%;background:var(--primary);width:0}
 .lab-funnel{list-style:none;margin:8px 0 0;padding:0}
@@ -572,7 +580,11 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 <div class="table-wrap" id="jrByCode"></div><div class="table-wrap" id="jrList"></div></section>
 </div>
 <div data-tab="lab" hidden>
-<div class="heading"><div><h1>전략 연구소</h1><p class="sub">진입 조건을 조합한 전략을 유전 알고리즘으로 만들고, 과적합 검사를 차례로 통과한 것만 보여 줍니다. 과거 일봉 시뮬레이션이며 주문과 연결되지 않습니다. 미래 수익을 보장하지 않습니다.</p></div></div>
+<div class="heading"><div><h1>전략 연구소</h1><p class="sub">증권사 리서치의 배분·규칙을 실제 가격으로 따라가 보고, 진입 조건을 조합한 전략을 유전 알고리즘으로 만들고, 과적합 검사를 차례로 통과한 것만 보여 줍니다. 과거 일봉 시뮬레이션이며 주문과 연결되지 않습니다. 미래 수익을 보장하지 않습니다.</p></div></div>
+<nav class="rs-jump" aria-label="전략 연구소 안 바로가기"><a href="#lab" data-rs-jump="rsPortBox">리서치 포트폴리오</a><a href="#lab" data-rs-jump="rsExportBox">수출 모멘텀 전략</a><a href="#lab" data-rs-jump="labGaHead">조건 조합 전략</a></nav>
+<section class="card heat" id="rsPortBox"><div class="heat-head"><h2 id="rsPortTitle">리서치 포트폴리오</h2><span class="practice-badge">리포트 배분을 그대로 들고 있을 때의 계산, 주문 아님</span></div><p class="basis-line" id="rsPortStatus" role="status">불러오는 중</p><div id="rsPort"></div><p class="mk-src" id="rsPortSource"></p></section>
+<section class="card heat" id="rsExportBox"><div class="heat-head"><h2>수출 모멘텀 전략</h2><span class="practice-badge">규칙 백테스트, 주문 아님</span></div><p class="basis-line" id="rsExportStatus" role="status">불러오는 중</p><div class="lab-bar" id="rsExportBar" hidden><i></i></div><div id="rsExport"></div><p class="mk-src" id="rsExportSource"></p></section>
+<h2 class="rs-part" id="labGaHead">조건 조합 전략(유전 알고리즘)</h2>
 <section class="card heat"><div class="heat-head"><h2>실행</h2><span class="practice-badge">시뮬레이션, 실제 주문 아님</span></div>
 <form id="labForm" class="lab-form">
 <label class="lab-wide">종목(최대 3개, 묶음이면 자금을 똑같이 나눔) <input id="labStock" list="labStocks" placeholder="삼성전자 또는 005930 입력 후 Enter" autocomplete="off"><span class="lab-chips" id="labChips"></span></label><datalist id="labStocks"></datalist>
@@ -622,4 +634,4 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 <section class="card heat"><h2>그로스업 ② 복리 성장 시뮬레이션</h2><p>월복리, 적립금은 매월 말 납입입니다. 미래 수익을 보장하지 않습니다.</p>
 <form id="cgForm" class="form-row"><label>시작 금액 <input id="cgStart" type="text" inputmode="numeric" autocomplete="off" required></label><label>연수익률(%) <input id="cgRate" type="number" step="0.1" value="7" required></label><label>월 적립금 <input id="cgMonthly" type="text" inputmode="numeric" autocomplete="off" value="50만" required></label><label>기간(년) <input id="cgYears" type="number" min="1" max="60" value="10" required></label><button class="small-btn primary" type="submit">계산</button></form><div id="cgOut" class="chart-box"></div></section>
 </div>
-</div></div></main><div class="toast" id="toast" role="status"></div><script src="/app.js"></script><script type="module" src="/portfolio-view.mjs"></script><script type="module" src="/news-view.mjs"></script><script type="module" src="/practice-view.mjs"></script><script type="module" src="/lab-view.mjs"></script><script type="module" src="/market-view.mjs"></script><script type="module" src="/screener-view.mjs"></script></body></html>
+</div></div></main><div class="toast" id="toast" role="status"></div><script src="/app.js"></script><script type="module" src="/portfolio-view.mjs"></script><script type="module" src="/news-view.mjs"></script><script type="module" src="/practice-view.mjs"></script><script type="module" src="/lab-view.mjs"></script><script type="module" src="/research-view.mjs"></script><script type="module" src="/market-view.mjs"></script><script type="module" src="/screener-view.mjs"></script></body></html>
