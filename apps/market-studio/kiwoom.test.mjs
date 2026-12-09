@@ -40,3 +40,17 @@ test('a refused token is reissued once and the call retried; the token never app
  const always=createKiwoomClient({key:'dummy',secret:'dummy',now,pace:fn=>fn(),fetchImpl:async url=>url.endsWith('/oauth2/token')?response({return_code:0,token:'secret-token',expires_dt:'20261129120000'}):{ok:false,status:401,json:async()=>({return_code:3,return_msg:'token expired'})}});
  await assert.rejects(always(),e=>!e.message.includes('secret-token')&&/키움 인증/.test(e.message)); // gives up after one retry
 });
+test('daily chart reads follow cont-yn/next-key, stop at the start date and drop the price sign',async()=>{
+ const pages=[{rows:[{dt:'20261209',cur_prc:'-1000'},{dt:'20261208',cur_prc:'+990'}],next:'K1'},{rows:[{dt:'20261205',cur_prc:'980'},{dt:'20261204',cur_prc:'970'}],next:'K2'},{rows:[{dt:'20261203',cur_prc:'960'}],next:null}];
+ const sent=[];
+ const fetchImpl=async(url,opts)=>{
+  if(url.endsWith('/oauth2/token'))return response({return_code:0,token:'t',expires_dt:'20261129120000'});
+  sent.push(opts.headers);const i=opts.headers['next-key']==='K1'?1:opts.headers['next-key']==='K2'?2:0;
+  return {ok:true,json:async()=>({return_code:0,stk_dt_pole_chart_qry:pages[i].rows}),headers:{get:k=>k==='cont-yn'?(pages[i].next?'Y':'N'):k==='next-key'?pages[i].next:null}};
+ };
+ const q=createKiwoomClient({key:'dummy',secret:'dummy',fetchImpl,now,pace:fn=>fn()});
+ const bars=await q.chart('ka10081',{stk_cd:'005930',base_dt:'20261209',upd_stkpc_tp:'1'},{since:'20261205'});
+ assert.deepEqual(bars.map(b=>[b.date,b.close]),[['20261205',980],['20261208',990],['20261209',1000]]);
+ assert.equal(sent.length,2); assert.equal(sent[1]['cont-yn'],'Y'); assert.equal(sent[1]['next-key'],'K1');
+ await assert.rejects(q.tr('kt10000',{}),/허용되지 않은/);
+});

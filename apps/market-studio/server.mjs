@@ -24,6 +24,9 @@ import { mkdir, writeFile as writeFileAsync, readdir, unlink } from 'node:fs/pro
 import { sectorRanking } from './market-stats.mjs';
 import { createStoreClient, createBatcher, quoteRow, portfolioPayload } from './store.mjs';
 import { createDailyRecorder } from './daily-record.mjs';
+import { checkPortfolio, stockWeights, performance } from './research-portfolio.mjs';
+import { loadPortfolios, loadGroups, loadExports, loadMapping, linksOf, closeMap, capOn, masterCloseDate, exportMomentumView } from './research-data.mjs';
+import { mockResearchBars } from './mock.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
 // MOCK_DELAY_MS delays each fake 나무 request, like the real network (a /api/snap makes two requests).
 const mock=process.env.MOCK==='1', mockDelay=Number(process.env.MOCK_DELAY_MS)||0, port=Number(process.env.PORT||8766);
@@ -279,6 +282,77 @@ async function labList(){
     return await Promise.all(files.map(async f=>{const d=JSON.parse(await readFile(join(labDir,f),'utf8'));return {id:d.id,createdAt:d.createdAt,names:d.names,codes:d.codes,passed:d.passed.length,seed:d.settings.seed};}));}
   catch{return [];}
 }
+// --- 리서치 (리서치 포트폴리오·수출 모멘텀). Prices: 키움 수정주가 일봉 when a Kiwoom key is set, else 나무 longBars,
+// else (no keys) the files update-research-prices.mjs copied into data/research/bars. One file per code, refreshed once
+// a day. Simulation and display only; nothing here can place an order.
+const researchDir=join(root,mock?'data/mock/research':'data/research');
+const researchBarsDir=join(researchDir,'bars');
+async function savedResearch(name){try{return JSON.parse(await readFile(join(researchBarsDir,`${name}.json`),'utf8'));}catch{return null;}}
+async function keepResearch(name,data){await mkdir(researchBarsDir,{recursive:true});await writeFileAsync(join(researchBarsDir,`${name}.json`),JSON.stringify(data),'utf8');return data;}
+async function researchBars(code){
+  if(!/^[0-9A-Z]{6}$/.test(code))throw new Error('종목 코드 형식이 틀렸습니다.');
+  const saved=await savedResearch(code), today=kstDate();
+  if(saved?.savedDate===today||mock&&saved)return saved;
+  if(mock)return keepResearch(code,{code,bars:mockResearchBars(code),source:'[모의] 가짜 일봉',adjusted:true,savedDate:today});
+  try{
+    if(kiwoomReady){const bars=await kiwoomQuote.chart('ka10081',{stk_cd:code,base_dt:today,upd_stkpc_tp:'1'},{since:'20160101',maxPages:8});
+      if(bars.length)return keepResearch(code,{code,bars:bars.map(b=>({date:b.date,close:b.close})),source:'키움 ka10081 주식일봉(수정주가)',adjusted:true,savedDate:today});}
+    if(configured()){const d=await longBars(code);return keepResearch(code,{code,bars:d.bars.map(b=>({date:b.date,close:b.close})),source:d.source,adjusted:false,cut:d.cut,savedDate:today});}
+  }catch(err){if(!saved)throw err;}
+  if(saved)return saved;
+  throw new Error('가격이 없습니다. 키를 설정하거나 update-research-prices.mjs로 가격 파일을 받으세요.');
+}
+async function researchKospi(){
+  const saved=await savedResearch('KOSPI'), today=kstDate();
+  if(saved?.savedDate===today||mock&&saved)return saved;
+  if(mock)return keepResearch('KOSPI',{code:'KOSPI',bars:mockResearchBars('KOSPI'),source:'[모의] 가짜 지수',savedDate:today});
+  try{
+    if(kiwoomReady){const bars=await kiwoomQuote.chart('ka20006',{inds_cd:'001',base_dt:today},{since:'20160101',maxPages:8});
+      if(bars.length)return keepResearch('KOSPI',{code:'KOSPI',bars:bars.map(b=>({date:b.date,close:b.close})),source:'키움 ka20006 업종일봉(코스피)',savedDate:today});}
+    if(configured()){const q=await indexCache.KOSPI();const merged=[...new Map([...(saved?.bars||[]),...q.bars].map(b=>[b.date,{date:b.date,close:b.close}])).values()].sort((a,b)=>a.date.localeCompare(b.date));
+      return keepResearch('KOSPI',{code:'KOSPI',bars:merged,source:'나무 지수 기간별 시세(코스피, 최근 30거래일씩 누적)',savedDate:today});}
+  }catch(err){if(!saved)throw err;}
+  if(saved)return saved;
+  throw new Error('코스피 일봉이 없습니다.');
+}
+const researchMaster=()=>readFile(join(root,'master.json'),'utf8').then(JSON.parse);
+const researchMeta=()=>readFile(join(root,'master-meta.json'),'utf8').then(JSON.parse).catch(()=>({}));
+async function researchPortfolio(id){
+  const list=await loadPortfolios(root), cfg=id?list.find(p=>p.id===id):list[0];
+  if(!cfg)throw new Error('리서치 포트폴리오를 찾지 못했습니다.');
+  const errors=checkPortfolio(cfg);if(errors.length)throw new Error(errors.join(' '));
+  const master=await researchMaster(), meta=await researchMeta(), items=new Map(master.map(x=>[x.code,x]));
+  const kospi=await researchKospi(), closes={}, failed=[], sources=new Set();
+  for(const s of cfg.sectors)for(const st of s.stocks){try{const d=await researchBars(st.code);closes[st.code]=closeMap(d.bars);sources.add(d.source);}catch{failed.push(st.code);}}
+  const mDate=masterCloseDate(meta), caps=Object.fromEntries(Object.entries(closes).map(([c,m])=>[c,capOn(items.get(c),m,cfg.baseDate,mDate)]));
+  const weights=stockWeights(cfg,caps), perf=performance(cfg,weights,closes,closeMap(kospi.bars));
+  return {id:cfg.id,title:cfg.title,source:cfg.source,note:cfg.note,baseDate:cfg.baseDate,portfolios:list.map(p=>({id:p.id,title:p.title,date:p.source?.date})),
+    weights:weights.map(w=>({...w,market:items.get(w.code)?.market||null})),perf,failed,priceSources:[...sources],kospiSource:kospi.source,mock,receivedAt:new Date().toISOString()};
+}
+// 수출 모멘텀: about 120 stocks of daily bars, so it runs as a job (one at a time) and the screen polls.
+let exportJob=null;
+function exportMomentum(fresh){
+  const today=kstDate();
+  if(exportJob&&(exportJob.status==='running'||exportJob.day===today&&!fresh&&exportJob.status==='done'))return exportJob;
+  const job={status:'running',day:today,progress:{done:0,total:0}};exportJob=job;
+  (async()=>{
+    try{
+      const [groups,exports,mapping,master,meta]=await Promise.all([loadGroups(root),loadExports(root),loadMapping(root),researchMaster(),researchMeta()]);
+      if(!exports)throw new Error('수출 통계 파일(research/exports-monthly.json)이 없습니다. update-export-data.mjs를 실행하세요.');
+      if(!mapping)throw new Error('종목 매핑 파일(research/export-mapping.json)이 없습니다.');
+      const codes=Object.keys(linksOf(mapping,master)), bars={};job.progress.total=codes.length;
+      const sources=new Set();
+      for(const code of codes){try{const d=await researchBars(code);bars[code]=d.bars;sources.add(d.source);}catch{} job.progress.done++;}
+      let benchmark;
+      const k=await researchKospi().catch(()=>null);
+      const first=Object.values(bars).flatMap(b=>b.slice(0,1).map(x=>x.date)).sort()[0]||'99999999';
+      if(k&&k.bars[0]?.date<=first)benchmark={name:'코스피',bars:k.bars,source:k.source};
+      else{const proxy=await researchBars('069500');benchmark={name:'코스피 200 ETF(KODEX 200) 가격',bars:proxy.bars,note:'긴 코스피 일봉이 없어 KODEX 200 가격으로 대신했습니다(배당 제외). 키움 키가 있는 서버에서는 코스피 지수 일봉을 씁니다.'};}
+      Object.assign(job,{status:'done',result:{...exportMomentumView({groups,exports,mapping,master,meta,bars,benchmark}),priceSources:[...sources],mock,receivedAt:new Date().toISOString()}});
+    }catch(err){Object.assign(job,{status:'error',error:/^(수출|종목|가격|코스피|나무|키움|백테스트)/.test(err.message)?err.message:'계산하지 못했습니다.'});}
+  })();
+  return job;
+}
 // --- 매매일지 (4번): D1 when the store has the journal table, otherwise data/journal.json on this server.
 const journal=createJournalStore({store,file:join(root,mock?'data/mock/journal.json':'data/journal.json')});
 const macro={wti:cacheFor(60000,wti),gold:cacheFor(60000,gold),rates:cacheFor(3600000,rates)};
@@ -314,7 +388,7 @@ async function snap(code) {
   return entry;
 }
 const js='text/javascript; charset=utf-8';
-const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/news-view.mjs':js,'/replay.mjs':js,'/journal.mjs':js,'/practice-view.mjs':js,'/lab-view.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
+const types = {'/':'text/html; charset=utf-8','/app.js':js,'/portfolio-view.mjs':js,'/growup.mjs':js,'/trend.mjs':js,'/format.mjs':js,'/treemap.mjs':js,'/market-view.mjs':js,'/market-stats.mjs':js,'/macro.mjs':js,'/refresh.mjs':js,'/news-view.mjs':js,'/replay.mjs':js,'/journal.mjs':js,'/practice-view.mjs':js,'/lab-view.mjs':js,'/research-view.mjs':js,'/screener.mjs':js,'/screener-view.mjs':js,'/master.json':'application/json; charset=utf-8','/master-meta.json':'application/json; charset=utf-8'};
 const server = http.createServer((req,res) => req.headers['x-ms-auto']==='1' ? collecting.run('auto',()=>handle(req,res)) : handle(req,res));
 async function handle(req,res) {
   res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
@@ -409,6 +483,20 @@ async function handle(req,res) {
     const id=url.searchParams.get('id')||'';
     if (!/^\d{8}-[0-9a-z]{4,12}$/.test(id)) { send(400,{error:'잘못된 결과 번호입니다.'}); return; }
     try { send(200,JSON.parse(await readFile(join(labDir,`${id}.json`),'utf8'))); } catch { send(404,{error:'결과를 찾지 못했습니다.'}); }
+    return;
+  }
+  if (url.pathname.startsWith('/api/research/')) {
+    const send=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
+    const known=/^(리서치|가격|코스피|종목|나무|키움|업종|baseDate)/;
+    try{
+      if(url.pathname==='/api/research/portfolio'){send(200,await researchPortfolio(url.searchParams.get('id')||''));return;}
+      if(url.pathname==='/api/research/export-momentum'){const j=exportMomentum(url.searchParams.has('fresh'));send(200,{status:j.status,progress:j.progress,error:j.error,result:j.status==='done'?j.result:undefined});return;}
+      if(url.pathname==='/api/research/export-mapping'){const [m,g]=await Promise.all([loadMapping(root),loadGroups(root)]);send(200,{mapping:m,groups:g});return;}
+      // Read endpoints other Market Studio copies use to fill their price files (update-research-prices.mjs).
+      if(url.pathname==='/api/research/bars'){const d=await researchBars(url.searchParams.get('code')||'');send(200,{...d,mock});return;}
+      if(url.pathname==='/api/research/kospi'){send(200,{...await researchKospi(),mock});return;}
+      send(404,{error:'없는 경로입니다.'});
+    }catch(err){if(process.env.DEBUG_RESEARCH)console.error(err);send(502,{error:known.test(err.message)?err.message:'불러오지 못했습니다.'});}
     return;
   }
   if (url.pathname === '/api/replay-bars') {

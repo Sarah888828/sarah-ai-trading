@@ -1,0 +1,7858 @@
+{
+ "about": "코스피 기업 → 수출 품목군 연결. 근거는 각 기업의 최근 사업보고서 「II. 사업의 내용 2. 주요 제품 및 서비스」 표의 품목명(OpenProxy MCP business_details로 읽음)과, 미래에셋증권 리포트(2026-11-16) 66쪽 표 24. quote는 그 표의 행을 그대로 옮긴 것입니다. 수출 금액이 0인 기업은 빼고, 수출 금액이 없는(\"-\"·미기재) 기업은 exportKrw=null로 남겼습니다.",
+ "generatedAt": "2026-12-09T00:16:55.981Z",
+ "candidates": 328,
+ "mapped": 150,
+ "minCapEok": 1000,
+ "rules": {
+  "verbatim": "품목 열에서 품목군 용어를 그대로 찾음(용도 열 제외)",
+  "bundle": "한 행이 두 품목군에 걸리면 보류",
+  "materiality": "매출 비중 5% 미만 보류",
+  "exportZero": "수출 0이면 제외, 미기재는 표시 후 포함"
+ },
+ "companies": [
+  {
+   "code": "000020",
+   "name": "동화약품",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001027",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품"
+     ],
+     "quote": "의약품 등 · 제품 · 의약품, 의약외품 등 · 활명수류 · 까스활명수큐액, 미인활명수, 까스활액 등 / 의약품 등 · 제품 · 의약품, 의약외품 등 · 후시딘류 · 후시딘연고, 후시딘겔, 후시딘밴드 등 / 의약품 등 · 제품 · 의약품, 의약외품 등 · 판콜류 · 판콜에이, 판콜에스 / 의약품 등 · 제품 · 의약품, 의약외품 등 · 잇치류 · 잇치",
+     "revenueShare": 1.187
+    },
+    {
+     "group": "medical_devices",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "임플란트"
+     ],
+     "quote": "의료기기 등 · 제품 · 정형외과용 임플란트 · 소 계 · ILIAD, ZENIUS 등",
+     "revenueShare": 0.053
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 110393000000,
+   "exportShare": 0.222,
+   "productRows": 10
+  },
+  {
+   "code": "000080",
+   "name": "하이트진로",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318000752",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "맥주",
+      "소주",
+      "주류"
+     ],
+     "quote": "맥주 · 맥주 외 · 테라 외 / 소주 · 소주 외 · 참이슬 외 / 기타 · 기타주류 외 · 막걸리 외 / 제품 · 맥주 · 테라 외",
+     "revenueShare": 1.804
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "상품 · 소주 외 · 참이슬 외",
+     "groups": [
+      "food"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 192043930000,
+   "exportShare": 0.086,
+   "productRows": 9
+  },
+  {
+   "code": "000100",
+   "name": "유한양행",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260312001236",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 386541000000,
+   "exportShare": 0.177,
+   "productRows": 0
+  },
+  {
+   "code": "000150",
+   "name": "두산",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260323000945",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "construction_machinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "건설기계"
+     ],
+     "quote": "두산밥캣㈜ · 두산밥캣㈜ · 제품 · Compact 건설기계, Portable Power, Material Handling등 · Bobcat",
+     "revenueShare": 0.444,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": 14772507000000,
+   "exportShare": 0.747,
+   "productRows": 9
+  },
+  {
+   "code": "000210",
+   "name": "DL",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000970",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "폴리",
+      "에틸렌",
+      "PE"
+     ],
+     "quote": "제조부문 · 유화사업,소재사업 · DL케미칼㈜DL에프엔씨㈜디렉스폴리머(유)해외 현지법인(35개사) - Cariflex PTE.LTD. 및 그 종속회사(3개) - 이편세(상해)무역유한공사 - Kraton Corporation 및 그 종속회사(31개) · 폴리에틸렌(HDPE, LLDPE), / PE, PB 등 · 내수 · D.XPOLY 등 / PE, PB 등 · 수출 · D.XPOLY 등",
+     "revenueShare": null,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    },
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차부품",
+      "변속기"
+     ],
+     "quote": "제조부문 · 자동차부품 제조업 · DL모터스㈜ · 엔진부품, 전기차부품,조향부품, 변속기부품",
+     "revenueShare": 0.063,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 28
+  },
+  {
+   "code": "000270",
+   "name": "기아",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260312001224",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "autos",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "승용",
+      "RV"
+     ],
+     "quote": "총매출액 · 승용, RV, 상용 등 / 내부매출액 · 승용, RV, 상용 등 / 순매출액 · 승용, RV, 상용 등 / 영업이익 · 승용, RV, 상용 등",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 44743966000000,
+   "exportShare": 0.687,
+   "productRows": 11
+  },
+  {
+   "code": "000300",
+   "name": "DH오토넥스",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260619000548",
+    "name": "[기재정정]사업보고서 (2024.12)",
+    "date": "20260619"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "000390",
+   "name": "SP삼화",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000462",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "computers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "컴퓨터"
+     ],
+     "quote": "IT · 상품매출 · 컴퓨터 및 주변기기",
+     "revenueShare": 0.006,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 0,
+   "exportShare": 0,
+   "productRows": 4
+  },
+  {
+   "code": "000430",
+   "name": "대원강업",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318001323",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "000480",
+   "name": "CR홀딩스",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260319000043",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "기계부품제조업 · 상   품 · 자동차 부품 · 20,042(2.4%)",
+     "groups": [
+      "autoparts"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "group": "computers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "가전"
+     ],
+     "quote": "기계부품제조업 · 제   품 · 가전부품외 · 6,686(0.8%)",
+     "revenueShare": 0.008,
+     "reason": "매출 비중 5% 미만"
+    },
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차 부품"
+     ],
+     "quote": "기계부품제조업 · 제   품 · 자동차 부품 · 210,984(25.5%)",
+     "revenueShare": 0.255,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 9
+  },
+  {
+   "code": "000490",
+   "name": "대동",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260318001552",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 1140755000000,
+   "exportShare": 0.78,
+   "productRows": 3
+  },
+  {
+   "code": "000500",
+   "name": "가온전선",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260316000969",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "케이블"
+     ],
+     "quote": "통신사업부 · 제   품 · LAN케이블 및부품, 광케이블 등 / 통신사업부 · 제   품 · LAN케이블 및부품, 광케이블 등 / 특수케이블사업부 · 제   품 · 특수케이블 / 특수케이블사업부 · 제   품 · 특수케이블",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "전력사업부 · 상   품 · 절연선, 전력선케이블 류",
+     "groups": [
+      "transformers"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "전력사업부 · 상   품 · 절연선, 전력선케이블 류",
+     "groups": [
+      "transformers"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "통신사업부 · 상   품 · LAN케이블 및부품, 광케이블 등",
+     "groups": [
+      "transformers"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "통신사업부 · 상   품 · LAN케이블 및부품, 광케이블 등",
+     "groups": [
+      "transformers"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "특수케이블사업부 · 상   품 · 특수케이블",
+     "groups": [
+      "transformers"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "특수케이블사업부 · 상   품 · 특수케이블",
+     "groups": [
+      "transformers"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 651076000000,
+   "exportShare": 0.256,
+   "productRows": 33
+  },
+  {
+   "code": "000520",
+   "name": "삼일제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001625",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 665000000,
+   "exportShare": 0.003,
+   "productRows": 13
+  },
+  {
+   "code": "000660",
+   "name": "SK하이닉스",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260317000635",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [
+    {
+     "group": "semis",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "DRAM",
+      "NAND"
+     ],
+     "quote": "반도체 부문 · 제품 외 · DRAM, NAND Flash 등 · SK하이닉스 · 97,146,675(100%)",
+     "revenueShare": 1,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 1
+  },
+  {
+   "code": "000670",
+   "name": "영풍",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260317000753",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [
+    {
+     "group": "nonferrous",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "아연",
+      "연괴"
+     ],
+     "quote": "제련 부문 · 제품 및 상품 · 아연괴",
+     "revenueShare": 0.317
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "semis",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "메모리",
+      "비메모리"
+     ],
+     "quote": "반도체 부문 · 제품 및 상품 · 메모리 / 반도체 부문 · 제품 및 상품 · 비메모리",
+     "revenueShare": 0.036,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 2299113000000,
+   "exportShare": 0.79,
+   "productRows": 8
+  },
+  {
+   "code": "000860",
+   "name": "강남제비스코",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001400",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "합성수지"
+     ],
+     "quote": "합성 수지 · 합성수지부문 계 · 합성수지부문 계",
+     "revenueShare": 0.42
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 104946000000,
+   "exportShare": 0.175,
+   "productRows": 14
+  },
+  {
+   "code": "000880",
+   "name": "한화",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260331003871",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260331"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "화약   제조업 · 방산 · 한화에어로스페이스㈜ 방산부문 · 화력체계(자주포, 장갑차),   무인화체계(국방로봇, 원격사격통제체계),   기동체계(자주도하장비, 한국형 상륙돌격장갑차),   전투용 차량, 대공ㆍ유도무기 등",
+     "groups": [
+      "robots",
+      "aerospace_defense"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "quote": "화약   제조업 · 산업용 기계 · 한화모멘텀㈜ · 이차전지, 디스플레이, 로지스틱스, 신재생에너지 등",
+     "groups": [
+      "display",
+      "battery",
+      "aerospace_defense"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "quote": "화학   제조업 · 가공 · 한화첨단소재㈜,   한화컴파운드㈜, Hanwha Advanced Materials Europe, s.r.o., Hanwha Advanced Materials Germany GmbH · 자동차 부품, 산업용 소재,   전자소재, 태양광소재, 건축자재 등",
+     "groups": [
+      "solar",
+      "autoparts"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "quote": "태양광   사업 · 태양광 발전 · 한화솔루션㈜ 큐셀부문,   Hanwha Q CELLS Co., Ltd., Hanwha Q CELLS Americas Holdings. Corp.,   Hanwha Q CELLS Malaysia Sdn. Bhd.,   Hanwha Q CELLS Inve",
+     "groups": [
+      "solar",
+      "semis"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음료",
+      "식품"
+     ],
+     "quote": "레저/   서비스업 · 식음료/식품유통 · ㈜아워홈 · 단체급식, 식품브랜드 제품 및 식자재 유통 등",
+     "revenueShare": 0.02,
+     "reason": "매출 비중 5% 미만"
+    },
+    {
+     "group": "solar",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "태양광"
+     ],
+     "quote": "태양광   사업 · 비주요종속회사 · 비주요종속회사",
+     "revenueShare": 0.01,
+     "reason": "매출 비중 5% 미만"
+    },
+    {
+     "group": "aerospace_defense",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화약",
+      "방산",
+      "항공엔진"
+     ],
+     "quote": "화약   제조업 · 산업용 화약 · ㈜한화 글로벌부문 · 화약원료(암모니아, 질산, 초안),   화약(폭약, 화공품),   화약응용(발파해체, D&B, 불꽃프로모션) / 화약   제조업 · 방산 · 한화시스템㈜ 방산부문 · 레이더, 전자광학장비, 전술통신시스템,   전투지휘체계, 사격통제장비 등 / 화약   제조업 · 항공엔진 · 한화에어로스페이스㈜ 항공엔진부문 · 항공기용 엔진(부품, 모듈, RSP, 장비ㆍ조립) 등 / 화약   제조업 · 시큐리티 · 한화비전㈜(舊(구)한화인더스트리얼솔루션즈㈜) · 영상보안감시장비 등",
+     "revenueShare": null,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    },
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "석유화학",
+      "PVC",
+      "Chemical"
+     ],
+     "quote": "도소매업 · 무역 · ㈜한화 글로벌부문,   Hanwha Japan CO.,LTD, . Hanwha Europe GmbH · 석유/석유화학 제품, 철강/비철 제품, 기계류,   농ㆍ축ㆍ수산물, 광물자원 등 / 화학   제조업 · 원료 · 한화솔루션㈜ 케미칼부문,   Hanwha Chemical (Ningbo) Co., Ltd. · LDPE, 가성소다, PVC 등 / 화학제조업 · 한화솔루션㈜케미칼 부문 · PVC(천원/톤) · PVC(천원/톤) · 국제가격의 평균가격으로산출",
+     "revenueShare": null,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    },
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "조선",
+      "컨테이너선",
+      "상선"
+     ],
+     "quote": "조선업 · 상선 · 한화오션㈜ 상선부문,   한화해양공정(산동)유한공사,   한화오션에코텍㈜ · LNG, LPG, 원유 운반선, 컨테이너선 등 / 조선업 · 해양 및 특수선 · 한화오션㈜ 해양 및 특수선부문,   DSME Kazakhstan LLP · 원유, 가스 생산ㆍ시추 설비,   해상풍력설치선, 잠수함, 수상함 등 / 조선업 · 비주요종속회사 · 비주요종속회사 / 조선업 · 한화오션㈜ · VLCC · 200K+ DWT · 출처: Clarksons, \"ClarksonsShipping Intelligence Network\"('25.12월말 기준)",
+     "revenueShare": null,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 56
+  },
+  {
+   "code": "000970",
+   "name": "한국주철관",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260814000666",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260814"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "강관"
+     ],
+     "quote": "진방스틸㈜ 한국강재㈜ 에이스스틸㈜ · 강관제조 · 제품 · 강관 · 진방스틸 외",
+     "revenueShare": 0.82
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "엔프라니㈜ · 화장품 · 도소매 · 화장품 · 홀리카홀리카",
+     "revenueShare": 0.998,
+     "reason": "검토: 화장품은 자회사의 도소매"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "000990",
+   "name": "DB하이텍",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260601001661",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260601"
+   },
+   "links": [
+    {
+     "group": "semis",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "시스템반도체"
+     ],
+     "quote": "리포트 표 24 품목군 「시스템반도체」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "001060",
+   "name": "JW중외제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001544",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 8835000000,
+   "exportShare": 0.012,
+   "productRows": 10
+  },
+  {
+   "code": "001080",
+   "name": "MH머트리얼즈",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260910000496",
+    "name": "사업보고서 (2026.06)",
+    "date": "20260910"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 44955000000,
+   "exportShare": 0.301,
+   "productRows": 0
+  },
+  {
+   "code": "001130",
+   "name": "대한제분",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260319001278",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 24560000000,
+   "exportShare": 0.009000000000000001,
+   "productRows": 1
+  },
+  {
+   "code": "001340",
+   "name": "PKC",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260320000740",
+    "name": "[첨부정정]사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "001360",
+   "name": "삼성제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001547",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "supplements",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "건강기능식품"
+     ],
+     "quote": "건강기능식품 · 건강기능식품",
+     "revenueShare": 0.03,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 13
+  },
+  {
+   "code": "001390",
+   "name": "KG케미칼",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260323001613",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "냉연",
+      "강판",
+      "강관"
+     ],
+     "quote": "철강 · 냉연강판, 강관 등",
+     "revenueShare": 0.003,
+     "reason": "매출 비중 5% 미만"
+    },
+    {
+     "group": "autos",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "완성차"
+     ],
+     "quote": "자동차 제조 및 판매 · 완성차 / 자동차 제조업(KGM) · 내수 완성차(주3) / 자동차 제조업(KGM) · 수출 완성차(주3)",
+     "revenueShare": null,
+     "reason": "검토: 상장 자회사 KG모빌리티와 겹침"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 23
+  },
+  {
+   "code": "001430",
+   "name": "세아베스틸지주",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260316001503",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "봉강",
+      "특수강",
+      "형강",
+      "선재",
+      "강관"
+     ],
+     "quote": "특수강봉강 / 특수강 · 제품 · [특수강봉강 등] ○ 압연재 봉강 및 각재 ○ 단조재 봉강 및 각재 ○ 공구강, 스프링강 등 ○ INGOT, 단조품 금형강 등 · BESTEEL,ShineMold / 기타 · 상품,기타 · [특수강],[단강품],[기타] / STS선재",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 43
+  },
+  {
+   "code": "001440",
+   "name": "대한전선",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001418",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "케이블",
+      "전력기기",
+      "전선"
+     ],
+     "quote": "전선부문 · 대한전선(주) · 통신케이블 / 전선부문 · 대한전선(주) · 기타 (전력기기, 수탁가공료, 사옥임대 등) / 전선부문 · TCV Co., Ltd. · 전선제조 및 판매 / 전선부문 · Malesela T.E.C, Ltd · 전선제조 및 판매",
+     "revenueShare": 0.259
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 19
+  },
+  {
+   "code": "001460",
+   "name": "BYC",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260319001175",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 2853000000,
+   "exportShare": 0.017,
+   "productRows": 2
+  },
+  {
+   "code": "001520",
+   "name": "동양",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260318001406",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 15
+  },
+  {
+   "code": "001570",
+   "name": "금양",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260608000226",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260608"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 91579000000,
+   "exportShare": 0.8909999999999999,
+   "productRows": 1
+  },
+  {
+   "code": "001630",
+   "name": "종근당홀딩스",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001530",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "supplements",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "건강기능식품"
+     ],
+     "quote": "종근당건강 · 건강기능식품 · 제품상품 · 건강기능식품",
+     "revenueShare": 0.431,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    },
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "식품"
+     ],
+     "quote": "종근당건강 · 건강기능식품 · 제품상품 · 일반식품",
+     "revenueShare": 0.05,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": 197229000000,
+   "exportShare": 0.21,
+   "productRows": 55
+  },
+  {
+   "code": "001680",
+   "name": "대상",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260327000936",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260327"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "장류",
+      "냉동식품",
+      "식품"
+     ],
+     "quote": "식품 · 대상(주) · 제품상품 · 조미료류, 장류, 종합양념류, 냉동식품류, 육가공류, 건강식품류, 신선식품류, 물류 외 · 청정원, 미원, 종가 등 · 3,817,220(86.7%)",
+     "revenueShare": 0.867
+    },
+    {
+     "group": "amino",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "라이신"
+     ],
+     "quote": "소재 · 대상(주) PT DAESANG INGREDIENTS INDONESIA, DAESANG VIETNAM, DAESANG AMERICA INC. 외 · 제품 · 전분, 당, 라이신, 바이오류 · 1,460,452(33.2%)",
+     "revenueShare": 0.332
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 923362000000,
+   "exportShare": 0.204,
+   "productRows": 3
+  },
+  {
+   "code": "001780",
+   "name": "알루코",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260318001554",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 193733000000,
+   "exportShare": 0.337,
+   "productRows": 30
+  },
+  {
+   "code": "001790",
+   "name": "대한제당",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260319000542",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 7
+  },
+  {
+   "code": "001820",
+   "name": "삼화콘덴서",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260319001054",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "콘덴서"
+     ],
+     "quote": "콘덴서 외 · MLCC · 콘덴서 · 삼화콘덴서",
+     "revenueShare": 0.461
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 194032000000,
+   "exportShare": 0.659,
+   "productRows": 6
+  },
+  {
+   "code": "001940",
+   "name": "KISCO홀딩스",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260319001343",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "철근"
+     ],
+     "quote": "제강/압연/산소 · 제품 · 철근 · 340,021(90.13) / 제강/압연/산소 · 기타 · 철근(상품) 외 · 30,916(8.20)",
+     "revenueShare": null,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "002100",
+   "name": "경농",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001176",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 1968000000,
+   "exportShare": 0.006,
+   "productRows": 22
+  },
+  {
+   "code": "002170",
+   "name": "SYTS",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260319000873",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 40719000000,
+   "exportShare": 0.233,
+   "productRows": 1
+  },
+  {
+   "code": "002240",
+   "name": "고려제강",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260319001226",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "강선"
+     ],
+     "quote": "리포트 표 24 품목군 「강선」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1753907000000,
+   "exportShare": 0.8390000000000001,
+   "productRows": 3
+  },
+  {
+   "code": "002310",
+   "name": "아세아제지",
+   "sector": "코스피 종이·목재",
+   "report": {
+    "rcept_no": "20260318001362",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 8
+  },
+  {
+   "code": "002350",
+   "name": "넥센타이어",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001435",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "타이어"
+     ],
+     "quote": "타이어 · 제품 · 타이어 · N'FERA Supreme S, Supreme, Primus, Sport, Sport RN'BLUE S, N'BLUE 4Season 2N'Priz AH8, N'PRIZ SROADIAN GTX, HTX 2, ATX, MTX, CTXWINGUARD Sport ",
+     "revenueShare": 0.951,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "molds",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "금형"
+     ],
+     "quote": "비타이어 · 기타 · 금형",
+     "revenueShare": 0,
+     "reason": "매출 비중 5% 미만"
+    },
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "제과"
+     ],
+     "quote": "비타이어 · 기타 · 제과제빵 외",
+     "revenueShare": 0,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "002380",
+   "name": "KCC",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260309001896",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260309"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "solar",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "태양광"
+     ],
+     "quote": "기타 · 케이씨씨 · 케이씨씨 · 기타 · 태양광발전",
+     "revenueShare": 0.001,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 46
+  },
+  {
+   "code": "002390",
+   "name": "한독",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318000762",
+    "name": "[첨부추가]사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 16
+  },
+  {
+   "code": "002710",
+   "name": "TCC스틸",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260318000366",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "표면처리강판사업부문 · 제품 · 주석도금강판전해크롬산처리강판니켈도금강판동도금강판 등 · 414,769 (99.86) · 438,070 (99.80) · 471,044 (99.89)",
+     "groups": [
+      "nonferrous",
+      "steel"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": 254943000000,
+   "exportShare": 0.614,
+   "productRows": 2
+  },
+  {
+   "code": "002790",
+   "name": "아모레퍼시픽홀딩스",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000825",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "00279K",
+   "name": "아모레퍼시픽홀딩스3우C",
+   "sector": "코스피 화학",
+   "report": null,
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "002840",
+   "name": "미원상사",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260316000483",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 252201942000,
+   "exportShare": 0.5720000000000001,
+   "productRows": 0
+  },
+  {
+   "code": "002900",
+   "name": "TYM",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260318001226",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 498371280000,
+   "exportShare": 0.672,
+   "productRows": 3
+  },
+  {
+   "code": "002960",
+   "name": "한국쉘석유",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319000588",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "refinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "윤활유"
+     ],
+     "quote": "제품 · 윤활유 · Shell",
+     "revenueShare": 0.8,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "상품 · 윤활유,그리스 · Shell",
+     "groups": [
+      "refinery"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 97765000000,
+   "exportShare": 0.28300000000000003,
+   "productRows": 3
+  },
+  {
+   "code": "003000",
+   "name": "부광약품",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260316001273",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 67000000,
+   "exportShare": 0,
+   "productRows": 15
+  },
+  {
+   "code": "003090",
+   "name": "대웅",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001178",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 228707000000,
+   "exportShare": 0.16399999999999998,
+   "productRows": 17
+  },
+  {
+   "code": "003120",
+   "name": "일성아이에스",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001342",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 0,
+   "exportShare": 0,
+   "productRows": 9
+  },
+  {
+   "code": "003160",
+   "name": "디아이",
+   "sector": "코스피 의료·정밀기기",
+   "report": {
+    "rcept_no": "20260605000334",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260605"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "반도체 장비 · 상품 · 반도체 장비관련 부품 등",
+     "groups": [
+      "semis"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 88956000000,
+   "exportShare": 0.20600000000000002,
+   "productRows": 8
+  },
+  {
+   "code": "003200",
+   "name": "일신방직",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260318001204",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 217882000000,
+   "exportShare": 0.42100000000000004,
+   "productRows": 5
+  },
+  {
+   "code": "003220",
+   "name": "대원제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001398",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 9
+  },
+  {
+   "code": "003230",
+   "name": "삼양식품",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001082",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "스낵",
+      "식품",
+      "소스",
+      "만두",
+      "라면"
+     ],
+     "quote": "식품의 제조 및 판매 등 · 면스낵 · 봉지면, 용기면, 스낵류 등 · 내수) 유통점 할인편의점 등 해외) 중국 미주 지역 등 / 식품의 제조 및 판매 등 · 뉴트리션 · 백색우유, 원료, 가공우유, 기능성식품 등 · 내수) 유통점 할인편의점 등 해외) 중국 미주 지역 등 / 식품의 제조 및 판매 등 · 소스조미소재 · 용기소스, 벌크소스, 소재원료 등 · 내수) 유통점 할인편의점 등 해외) 중국 미주 지역 등 / 식품의 제조 및 판매 등 · 냉동 · 만두류, 떡갈비류, 커틀릿류 등 · 내수) 유통점 할인편의점 등 해외) 중국 미주 지역 등",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1883803000000,
+   "exportShare": 0.84,
+   "productRows": 19
+  },
+  {
+   "code": "003240",
+   "name": "태광산업",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260323001584",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "석유화학"
+     ],
+     "quote": "제조 및 임대 · 태광산업㈜ · 제품,상품 · 석유화학제품",
+     "revenueShare": 0.841
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 742507000000,
+   "exportShare": 0.402,
+   "productRows": 10
+  },
+  {
+   "code": "003300",
+   "name": "한일홀딩스",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260318001536",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 140623248000,
+   "exportShare": 0.073,
+   "productRows": 12
+  },
+  {
+   "code": "003350",
+   "name": "한국화장품제조",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260813000488",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260813"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 1758000000,
+   "exportShare": 0.01,
+   "productRows": 2
+  },
+  {
+   "code": "003520",
+   "name": "영진약품",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260312000801",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 22708000000,
+   "exportShare": 0.08900000000000001,
+   "productRows": 0
+  },
+  {
+   "code": "003570",
+   "name": "SNT다이내믹스",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260219002133",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260219"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "운수장비 · 제품, 상품 등 · 차축, 변속기, 방산품, 기타부품 · OEM생산",
+     "groups": [
+      "autoparts",
+      "aerospace_defense"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": 283436000000,
+   "exportShare": 0.39799999999999996,
+   "productRows": 9
+  },
+  {
+   "code": "003610",
+   "name": "방림",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20251222000124",
+    "name": "사업보고서 (2025.09)",
+    "date": "20251222"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 14376000000,
+   "exportShare": 0.8009999999999999,
+   "productRows": 3
+  },
+  {
+   "code": "003620",
+   "name": "KG모빌리티",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318000964",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "autos",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "완성차"
+     ],
+     "quote": "자동차제조업 · 완성차 · 티볼리, 코란도, 코란도EV, 토레스, 토레스EVX, 토레스하이브리드, 액티언, 액티언하이브리드, 무쏘, 렉스턴, 무쏘EV, 무쏘 스포츠, 무쏘칸, 전기차 버스 등",
+     "revenueShare": 0.823
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "003650",
+   "name": "미창석유",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260320001114",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 150059000000,
+   "exportShare": 0.6459999999999999,
+   "productRows": 5
+  },
+  {
+   "code": "003670",
+   "name": "포스코퓨처엠",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260312000826",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "battery_materials",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "양극재",
+      "음극재"
+     ],
+     "quote": "에너지소재사업 · 에너지소재사업 · 양극재, 음극재",
+     "revenueShare": 0.536
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1536785000000,
+   "exportShare": 0.523,
+   "productRows": 6
+  },
+  {
+   "code": "003720",
+   "name": "삼영",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260323000789",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "커패시터"
+     ],
+     "quote": "필름부문 · 한국 · PPC · 제품 · 커패시터필름 · 삼 영",
+     "revenueShare": 0.346
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 8
+  },
+  {
+   "code": "003830",
+   "name": "대한화섬",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001465",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 58738000000,
+   "exportShare": 0.5429999999999999,
+   "productRows": 2
+  },
+  {
+   "code": "003850",
+   "name": "보령",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260709000536",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260709"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 13503000000,
+   "exportShare": 0.013000000000000001,
+   "productRows": 30
+  },
+  {
+   "code": "003920",
+   "name": "남양유업",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260319001235",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 39643573000,
+   "exportShare": 0.043,
+   "productRows": 3
+  },
+  {
+   "code": "003960",
+   "name": "사조대림",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001283",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "식품"
+     ],
+     "quote": "식품 · 상   품 · OEM 식품",
+     "revenueShare": 0.214
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 13
+  },
+  {
+   "code": "004000",
+   "name": "롯데정밀화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260814002211",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260814"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 888079509085,
+   "exportShare": 0.48,
+   "productRows": 5
+  },
+  {
+   "code": "004020",
+   "name": "현대제철",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260319000771",
+    "name": "[첨부정정]사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "판재"
+     ],
+     "quote": "리포트 표 24 품목군 「판재」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "004090",
+   "name": "한국석유",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260319001351",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "refinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "아스팔트"
+     ],
+     "quote": "아스팔트 · 제품 / 아스팔트 · 상품 / 아스팔트 · 기타",
+     "revenueShare": 0.53
+    },
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "합성수지"
+     ],
+     "quote": "합성수지 · 제품 / 합성수지 · 상품 / 합성수지 · 기타",
+     "revenueShare": 0.207
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 133718000000,
+   "exportShare": 0.192,
+   "productRows": 9
+  },
+  {
+   "code": "004100",
+   "name": "태양금속",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260324000742",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260324"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "선재"
+     ],
+     "quote": "자동차 및전자부품용냉간단조제품 제조업 · 냉간단조용 선재류 및취부와샤 · 12,701(2.0%)",
+     "revenueShare": 0.02,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 190899105000,
+   "exportShare": 0.547,
+   "productRows": 5
+  },
+  {
+   "code": "004310",
+   "name": "현대약품",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260213002543",
+    "name": "사업보고서 (2025.11)",
+    "date": "20260213"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품"
+     ],
+     "quote": "의약품 · 제품 및 상품 · 완제 의약품 · 테놀민, 레보투스,설포라제 등 / 의약품 · 제품 및 상품 · 완제 의약품 · 테놀민, 레보투스,설포라제 등",
+     "revenueShare": null
+    },
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음료"
+     ],
+     "quote": "식품 · 제품 및 상품 · 음료 · 미에로화이바 등 / 식품 · 제품 및 상품 · 음료 · 미에로화이바 등",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "기 타(화장품, 임대 외) · 제품 및 상품 임대 등 · 화장품 외 · 랩클 등 / 기 타(화장품, 임대 외) · 제품 및 상품 임대 등 · 화장품 외 · 랩클 등",
+     "revenueShare": null,
+     "reason": "검토: 「화장품 외」는 임대 등 기타 묶음"
+    }
+   ],
+   "exportKrw": 149663000,
+   "exportShare": 0.001,
+   "productRows": 6
+  },
+  {
+   "code": "004370",
+   "name": "농심",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260311003892",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음료"
+     ],
+     "quote": "식 품 제 조및판   매  등 · 제품, 상품 및 기타 · 기 타(상품+반제품등+식음료+기타) · 켈로그, 츄파춥스 외",
+     "revenueShare": 0.138
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 676758000000,
+   "exportShare": 0.096,
+   "productRows": 5
+  },
+  {
+   "code": "004380",
+   "name": "삼익THK",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260319001288",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 27001013808,
+   "exportShare": 0.122,
+   "productRows": 4
+  },
+  {
+   "code": "004430",
+   "name": "송원산업",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260602000117",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260602"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 7
+  },
+  {
+   "code": "004490",
+   "name": "세방전지",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260319001105",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "납축전지"
+     ],
+     "quote": "리포트 표 24 품목군 「납축전지」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1297411000000,
+   "exportShare": 0.606,
+   "productRows": 14
+  },
+  {
+   "code": "004560",
+   "name": "현대비앤지스틸",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260316001374",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "스테인리스"
+     ],
+     "quote": "스테인리스 · 제품 · 스테인리스강        판 / 스테인리스 · 가공수입 · 스테인리스강        판",
+     "revenueShare": 0.912
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "스테인리스 · 상품 · 스테인리스강        판",
+     "groups": [
+      "steel"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차 부품"
+     ],
+     "quote": "기 타 · 제품 등 · 자동차 부품 등",
+     "revenueShare": 0.012,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 108625000000,
+   "exportShare": 0.147,
+   "productRows": 4
+  },
+  {
+   "code": "004700",
+   "name": "조광피혁",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260319000650",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 675000000,
+   "exportShare": 0.006999999999999999,
+   "productRows": 3
+  },
+  {
+   "code": "004710",
+   "name": "한솔테크닉스",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260311004024",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [
+    {
+     "group": "phones",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "스마트폰"
+     ],
+     "quote": "EMS(스마트폰 등) · 스마트폰 등 · HANSOL,IONES 등",
+     "revenueShare": 0.285
+    },
+    {
+     "group": "semis",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "반도체 장비"
+     ],
+     "quote": "반도체 · 반도체 장비 등 · HANSOL,IONES 등",
+     "revenueShare": 0.159
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "solar",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "태양광"
+     ],
+     "quote": "태양광 · 태양광모듈 등 · HANSOL,IONES 등",
+     "revenueShare": 0.045,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "004980",
+   "name": "성신양회",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260318001369",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 398569000000,
+   "exportShare": 0.32799999999999996,
+   "productRows": 4
+  },
+  {
+   "code": "005010",
+   "name": "휴스틸",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260602000398",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260602"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 406786000000,
+   "exportShare": 0.664,
+   "productRows": 3
+  },
+  {
+   "code": "005070",
+   "name": "코스모신소재",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260602000342",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260602"
+   },
+   "links": [
+    {
+     "group": "battery_materials",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "양극활물질"
+     ],
+     "quote": "제품/상품 · 양극활물질 · 코스모신소재",
+     "revenueShare": 0.718,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 190159000000,
+   "exportShare": 0.41700000000000004,
+   "productRows": 7
+  },
+  {
+   "code": "005180",
+   "name": "빙그레",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001526",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음료"
+     ],
+     "quote": "냉장 품목군 · 제품및상품 · 우유 및유음료 외 · 바나나맛우유,요플레 등 · 588,268(39.49%)",
+     "revenueShare": 0.395
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 172157000000,
+   "exportShare": 0.131,
+   "productRows": 9
+  },
+  {
+   "code": "005300",
+   "name": "롯데칠성",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260311004566",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음료",
+      "소주",
+      "맥주"
+     ],
+     "quote": "음료제조판매제/상품 · 탄산음료 · 칠성사이다, 펩시콜라 등 / 주류제조판매제/상품 · 소주 · 처음처럼, 새로 등 / 주류제조판매제/상품 · 맥주 · 클라우드,클라우드 크러시 / 주류제조판매제/상품 · 수제맥주 OEM · 제주위트에일 등",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 18479000000,
+   "exportShare": 0.065,
+   "productRows": 16
+  },
+  {
+   "code": "005380",
+   "name": "현대차",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318001394",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "autos",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "승용",
+      "완성차",
+      "RV"
+     ],
+     "quote": "차량부문 · 국내완성차 · 승용 / 차량부문 · 국내완성차 · RV / 차량부문 · 국내완성차 · 소형상용 / 차량부문 · 국내완성차 · 대형상용",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 46363893000000,
+   "exportShare": 0.589,
+   "productRows": 18
+  },
+  {
+   "code": "005420",
+   "name": "코스모화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260602000269",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260602"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 79706000000,
+   "exportShare": 0.599,
+   "productRows": 1
+  },
+  {
+   "code": "005490",
+   "name": "POSCO홀딩스",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260311004517",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "열연",
+      "냉연"
+     ],
+     "quote": "철강부문 · 열연 / 철강부문 · 냉연 / 철강부문 · 열연제품 / 철강부문 · 냉연제품",
+     "revenueShare": null,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 24
+  },
+  {
+   "code": "005500",
+   "name": "삼진제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260316001338",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "주사제"
+     ],
+     "quote": "제약 · 제품 · 주사제 · 타우로린,페르본 등",
+     "revenueShare": 0.151
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 7256000000,
+   "exportShare": 0.023,
+   "productRows": 5
+  },
+  {
+   "code": "005610",
+   "name": "삼립",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001066",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "005680",
+   "name": "삼영전자",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260319001319",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "콘덴서"
+     ],
+     "quote": "콘덴서 · 제품상품 · 콘덴서 · SAMYOUNG / 콘덴서 · 제품상품 · 콘덴서자재 · SAMYOUNG",
+     "revenueShare": 1
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "005690",
+   "name": "파미셀",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318000243",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "바이오메디컬사업부 · 제품 · 화장품 · 스템씨 리바이탈라이징4종 외",
+     "revenueShare": 0.009,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 34604000000,
+   "exportShare": 0.303,
+   "productRows": 7
+  },
+  {
+   "code": "005720",
+   "name": "넥센",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000932",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "타이어"
+     ],
+     "quote": "고무사업 · 내수수출 · 타이어 · MILECAP2i.Q series1WINGUARD SPORT2ROADIAN GTX,HTX,MTX,CTXROADIAN CT8N'priz AH8N'blue S,HD plus,4SEASONN'FERA Supreme,SU1,SUR4GN'FERA SPORTNE",
+     "revenueShare": 0.902,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 2
+  },
+  {
+   "code": "005800",
+   "name": "신영와코루",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260312001122",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "apparel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의류"
+     ],
+     "quote": "제   품   매   출 · 여성내의류 / 상   품   매   출 · 여성내의류",
+     "revenueShare": 0.97
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "005850",
+   "name": "에스엘",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318000781",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품(검토)",
+     "terms": [],
+     "quote": "자동차부품 · LAMP PARTS",
+     "revenueShare": null,
+     "review": "금형은 램프 부품 묶음 안의 일부, 사업부문이 자동차부품"
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "molds",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "금형"
+     ],
+     "quote": "자동차부품 · 제품및상품 · LAMP PARTS 및 기타Electrification PARTS 외 및 기타미러, 금형, 전자 및 기타 · 에스엘OEM · 4,100,285,790(78.2%)637,624,969(12.2%)502,028,586(9.6%)",
+     "revenueShare": 0.096,
+     "reason": "검토: 금형은 램프 부품 묶음 안의 일부, 사업부문이 자동차부품"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 1
+  },
+  {
+   "code": "005930",
+   "name": "삼성전자",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260310002820",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260310"
+   },
+   "links": [
+    {
+     "group": "semis",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "DRAM",
+      "NAND"
+     ],
+     "quote": "DS 부문 · DRAM, NAND Flash, 모바일AP 등",
+     "revenueShare": 0.39
+    },
+    {
+     "group": "display",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "OLED"
+     ],
+     "quote": "SDC · 스마트폰용 OLED패널 등",
+     "revenueShare": 0.089
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "DX 부문 · TV, 모니터, 냉장고, 세탁기, 에어컨,스마트폰, 네트워크시스템, PC 등",
+     "groups": [
+      "phones",
+      "computers"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 7
+  },
+  {
+   "code": "005950",
+   "name": "이수화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319001212",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 14
+  },
+  {
+   "code": "006110",
+   "name": "삼아알미늄",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260318000860",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 133267557000,
+   "exportShare": 0.491,
+   "productRows": 4
+  },
+  {
+   "code": "006280",
+   "name": "녹십자",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001316",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "백신"
+     ],
+     "quote": "제/상품 · 백신제제류 · 독감백신, 수두박스, 싱그릭스 외",
+     "revenueShare": 0.206
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 2007000000,
+   "exportShare": 0.013000000000000001,
+   "productRows": 4
+  },
+  {
+   "code": "006340",
+   "name": "대원전선",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260331003244",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260331"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "전선"
+     ],
+     "quote": "전선부문 · 제품및상품 · 절연전선 · 대원전선 · 294,723  (56%) / 전선부문 · 제품및상품 · 전력전선 · 대원전선 · 183,346  (35%) / 전선부문 · 제품및상품 · 통신전선 · 대원전선 · 13,397    (2%)",
+     "revenueShare": 0.93
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "합성수지"
+     ],
+     "quote": "전선부문 · 가공및기타 · 합성수지외 · 6,211    (1%)",
+     "revenueShare": 0.01,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 114768000000,
+   "exportShare": 0.073,
+   "productRows": 8
+  },
+  {
+   "code": "006400",
+   "name": "삼성SDI",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260310002954",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260310"
+   },
+   "links": [
+    {
+     "group": "battery",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "리튬이온전지"
+     ],
+     "quote": "리포트 표 24 품목군 「리튬이온전지」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 11656800000000,
+   "exportShare": 0.879,
+   "productRows": 2
+  },
+  {
+   "code": "006650",
+   "name": "대한유화",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260305001191",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260305"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "기초유분",
+      "폴리"
+     ],
+     "quote": "석유화학 · 기초유분 및 모노머 · C2, C3, BD, BTX, EO/EG 등 / 석유화학 · 폴리머 · PP, HDPE 등",
+     "revenueShare": 0.838
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "007160",
+   "name": "사조산업",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318000986",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "장류"
+     ],
+     "quote": "식 품 · 식품제조 · 장류",
+     "revenueShare": 0.077
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 10
+  },
+  {
+   "code": "007310",
+   "name": "오뚜기",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318000621",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "식품",
+      "소스",
+      "냉동식품"
+     ],
+     "quote": "건조식품류 / 양념소스류 / 소스(KG) / 냉동식품(EA)",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 20
+  },
+  {
+   "code": "007340",
+   "name": "DN오토모티브",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260312001285",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "battery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "배터리"
+     ],
+     "quote": "자동차용 축전지 · 제품 및 상품 · 배터리 · X-PRO",
+     "revenueShare": 0.093
+    },
+    {
+     "group": "machine_tools",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "공작기계"
+     ],
+     "quote": "공작기계 · 제품 및 상품 · 공작기계 · PUMA 외",
+     "revenueShare": 0.531
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "007570",
+   "name": "일양약품",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318000595",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품"
+     ],
+     "quote": "일양약품 · 전문의약품 · 놀텍 외 · 116,053(42.60%) / 일양약품 · 일반의약품 · 원비디 외 · 51,401(18.87%) / 일양바이오팜 · 전문의약품 외 · 아세클로페낙 외 · 2,784(1.02%)",
+     "revenueShare": 0.625
+    },
+    {
+     "group": "ginseng",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "홍삼"
+     ],
+     "quote": "일양약품 · 기     타 · 데일리홍삼정 외 · 48,723(17.89%)",
+     "revenueShare": 0.179
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 13
+  },
+  {
+   "code": "007660",
+   "name": "이수페타시스",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260323000847",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "PCB",
+      "인쇄회로"
+     ],
+     "quote": "PCB사업 · 제품 · PCB(인쇄회로기판) · 1,034,652 (95.09) / PCB사업 · 기타 · PCB(인쇄회로기판) · 53,373(4.91) / PCB사업 · 제품 · PCB(인쇄회로기판) · 914,570(98.38) / PCB사업 · 기타 · PCB(인쇄회로기판) · 15,095(1.62)",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 909693000000,
+   "exportShare": 0.9790000000000001,
+   "productRows": 5
+  },
+  {
+   "code": "007690",
+   "name": "국도화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260305001586",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260305"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "에폭시수지"
+     ],
+     "quote": "리포트 표 24 품목군 「에폭시수지」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1442059000000,
+   "exportShare": 0.835,
+   "productRows": 5
+  },
+  {
+   "code": "007810",
+   "name": "코리아써키트",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260319000865",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "PCB"
+     ],
+     "quote": "PCB 제조 · 제품 · PCB",
+     "revenueShare": 0.621
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 787348000000,
+   "exportShare": 0.522,
+   "productRows": 4
+  },
+  {
+   "code": "008040",
+   "name": "사조동아원",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001588",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 6036132000,
+   "exportShare": 0.009000000000000001,
+   "productRows": 5
+  },
+  {
+   "code": "008350",
+   "name": "남선알미늄",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260323001569",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 123072841000,
+   "exportShare": 0.475,
+   "productRows": 8
+  },
+  {
+   "code": "008490",
+   "name": "서흥",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319001055",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품"
+     ],
+     "quote": "캡슐 부문 · 의약품 / 의약품 (원/EA) · 의약품 (원/EA)",
+     "revenueShare": 0.62
+    },
+    {
+     "group": "supplements",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "건강기능식품"
+     ],
+     "quote": "캡슐 부문 · 건강기능식품 / 건강기능식품 (원/EA) · 건강기능식품 (원/EA)",
+     "revenueShare": null
+    },
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "화장품 부문 · 화장품 / ※ 수출용 하드캡슐의 가격은 구매자 및 판매법인 국가별로 상이하므로 그 평균치가 의미가 없기에 기재하지 않았습니다.※ 화장품의 가격은 제품별, 수주유형별로 차이가 심하므로 그 평균치가 의미가 없기에 기재하지 않았습니다.※ 산출기준은 단순평균 판매가입니다.",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 314434000000,
+   "exportShare": 0.435,
+   "productRows": 13
+  },
+  {
+   "code": "008700",
+   "name": "아남전자",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260312001247",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "008730",
+   "name": "율촌화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20261113001266",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20261113"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "008970",
+   "name": "KBI동양철관",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260318001380",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 84795000000,
+   "exportShare": 0.47100000000000003,
+   "productRows": 11
+  },
+  {
+   "code": "009150",
+   "name": "삼성전기",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260310003071",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260310"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "MLCC",
+      "패키지기판",
+      "카메라모듈"
+     ],
+     "quote": "컴포넌트 · 수동소자(MLCC, Inductor, Chip Resistor 등) / 패키지솔루션 · 반도체패키지기판 / 광학솔루션 · 카메라모듈",
+     "revenueShare": 1
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 10888950000000,
+   "exportShare": 0.9620000000000001,
+   "productRows": 3
+  },
+  {
+   "code": "009160",
+   "name": "SIMPAC",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260318001274",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차 부품"
+     ],
+     "quote": "자동차 부품, 산업기계 · 제품 · 자동차 부품,산업기계 · (주)SIMPAC KDA(주)SIMPAC INDUSTRIES / 자동차 부품, 산업기계 · 기타 · 자동차 부품,산업기계 · (주)SIMPAC KDA(주)SIMPAC INDUSTRIES",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "자동차 부품, 산업기계 · 상품 · 자동차 부품,산업기계 · (주)SIMPAC KDA(주)SIMPAC INDUSTRIES",
+     "groups": [
+      "autoparts"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 457135000000,
+   "exportShare": 0.38799999999999996,
+   "productRows": 10
+  },
+  {
+   "code": "009270",
+   "name": "신원",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260814002718",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260814"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 12
+  },
+  {
+   "code": "009290",
+   "name": "광동제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001573",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 17889000000,
+   "exportShare": 0.013000000000000001,
+   "productRows": 34
+  },
+  {
+   "code": "009420",
+   "name": "한올바이오파마",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001637",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "hair",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "헤어"
+     ],
+     "quote": "의약품 · 제품 · 헤어그로정 · 헤어그로정",
+     "revenueShare": 0.04,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 7797000000,
+   "exportShare": 0.05,
+   "productRows": 6
+  },
+  {
+   "code": "009450",
+   "name": "경동나비엔",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001570",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "009470",
+   "name": "삼화전기",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260319000867",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "콘덴서"
+     ],
+     "quote": "콘덴서 외 · 제   품 · 전해콘덴서 · SAMWHA",
+     "revenueShare": 0.515
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "콘덴서 외 · 상   품 · 콘덴서 및 자재외 · 〃",
+     "groups": [
+      "components"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 141810419000,
+   "exportShare": 0.616,
+   "productRows": 9
+  },
+  {
+   "code": "009680",
+   "name": "모토닉",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318000984",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "009830",
+   "name": "한화솔루션",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20261112000461",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20261112"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "PVC"
+     ],
+     "quote": "기초소재 · 한화솔루션(주) 케미칼 부문 Hanwha Chemical (Ningbo) Co., Ltd. 등 · LDPE, 가성소다, PVC 등",
+     "revenueShare": 0.321
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "가공소재 · 한화첨단소재 주식회사,Hanwha Advanced Materials Beijing Co., Ltd. 등 · 자동차 부품,태양광소재,산업용 소재 등",
+     "groups": [
+      "solar",
+      "autoparts"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 14
+  },
+  {
+   "code": "009900",
+   "name": "명신산업",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260323000909",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "차체"
+     ],
+     "quote": "자동차 차체부품 / 자동차 차체부품",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "010120",
+   "name": "LS ELECTRIC",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001243",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "배전반"
+     ],
+     "quote": "전력 · 저압기기,고압기기,계량기,계전기,초고압,배전반,철도시스템,EV-Relay",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 2492164000000,
+   "exportShare": 0.502,
+   "productRows": 5
+  },
+  {
+   "code": "010130",
+   "name": "고려아연",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260813001726",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260813"
+   },
+   "links": [
+    {
+     "group": "nonferrous",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "아연",
+      "연괴",
+      "귀금속",
+      "니켈"
+     ],
+     "quote": "비철금속제조 및 판매 · 제품 · 아연 / 아연 · - 국제시장(LME)가격은 2025년 평균 USD 2,867.05/MT로 전년 대비 약 3%(USD 89.71/MT) 상승- 글로벌 산업 경기침체로 건설, 토목, 전기/전자 실수요 감소로 하락했던 가격이, 공급 과잉 환경에도 불구하고 LME 가용 재고 감소, 정광 부족 및 제련 / 금, 은 · - 금 가격(LBMA)은 2025년 평균 USD 3,435.38/OZ로 전년 대비 약 44%(USD 1,048.20/OZ) 상승- 은 가격(LBMA)은 2025년 평균 USD 39.94/OZ로 전년 대비 약 41%(USD 11.70/OZ) 상승- 지정학적, 경제적 불확실성  / 비철금속제조 및 판매 · 제품 · 아연",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "비철금속수출입 · 상품 · 알루미늄괴,아연괴, 연괴 등",
+     "groups": [
+      "nonferrous"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "기타 · 상품 · 니켈(Ni)",
+     "groups": [
+      "nonferrous"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 6631548000000,
+   "exportShare": 0.63,
+   "productRows": 72
+  },
+  {
+   "code": "010140",
+   "name": "삼성중공업",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260312001037",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "컨테이너선",
+      "LNG선",
+      "FPSO"
+     ],
+     "quote": "조선해양 · 제품 · 초대형컨테이너선LNG선, 원유운반선 LNG-FPSO, FPU 등 · 해외선주 · 102,268(96.03)",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 10348600000000,
+   "exportShare": 0.951,
+   "productRows": 2
+  },
+  {
+   "code": "010580",
+   "name": "에스엠벡셀",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260320000787",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "battery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "2차전지"
+     ],
+     "quote": "배터리 · 제품 및 상품 · 2차전지 · 코리아디펜스인더스트리한별서브원쿠팡국군복지단이마트 등",
+     "revenueShare": 0.012,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 22
+  },
+  {
+   "code": "010690",
+   "name": "화신",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260316000461",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "010780",
+   "name": "아이에스동서",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260318001565",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "battery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "배터리"
+     ],
+     "quote": "환      경 · 폐배터리 재활용사업",
+     "revenueShare": 0.103,
+     "reason": "검토: 폐배터리 재활용(배터리 수출 아님)"
+    }
+   ],
+   "exportKrw": 76236000000,
+   "exportShare": 0.095,
+   "productRows": 6
+  },
+  {
+   "code": "010820",
+   "name": "퍼스텍",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260312000931",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 0,
+   "exportShare": 0,
+   "productRows": 0
+  },
+  {
+   "code": "010950",
+   "name": "S-Oil",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260320000559",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [
+    {
+     "group": "refinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "휘발유",
+      "납사",
+      "등유",
+      "항공유",
+      "경유",
+      "Bunker",
+      "아스팔트",
+      "윤활기유",
+      "윤활유"
+     ],
+     "quote": "정유 · 제품 및 상품 · 휘발유 / 정유 · 제품 및 상품 · 납사 / 정유 · 제품 및 상품 · 등유 / 정유 · 제품 및 상품 · 항공유",
+     "revenueShare": 0.79,
+     "alsoInReport": true
+    },
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "Chemical",
+      "Polymer"
+     ],
+     "quote": "석유화학 · 제품 및 상품 · Basic Chemical/Polymer",
+     "revenueShare": 0.124
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 18921786000000,
+   "exportShare": 0.5529999999999999,
+   "productRows": 12
+  },
+  {
+   "code": "011070",
+   "name": "LG이노텍",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260312001270",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "반도체기판"
+     ],
+     "quote": "패키지솔루션 · 제품/상품/기타 등 · 반도체기판, Tape Substrate, Photomask 등",
+     "revenueShare": 0.079,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "011170",
+   "name": "롯데케미칼",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260312001296",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 13476614000000,
+   "exportShare": 0.674,
+   "productRows": 0
+  },
+  {
+   "code": "011210",
+   "name": "현대위아",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260317000785",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "모듈부품"
+     ],
+     "quote": "차량부품 · 현대위아, 강소현대위아유한공사Hyundai-Wia India PVT LTD. Hyundai Wia Mexico, S.de R.L. de C.V.Hyundai Wia Rus. LLC산동현대위아기차발동기유한공사Hyundai-Wia Alabama, IncWia Slovakia s",
+     "revenueShare": 0.923
+    },
+    {
+     "group": "aerospace_defense",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "방산"
+     ],
+     "quote": "기타 · 현대위아(주) · \" · 공장자동화설비,방산제품 등 · 현대위아",
+     "revenueShare": 0.077
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 10
+  },
+  {
+   "code": "011500",
+   "name": "한농화성",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319000612",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 31379000000,
+   "exportShare": 0.349,
+   "productRows": 0
+  },
+  {
+   "code": "011780",
+   "name": "금호석유화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001268",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "ABS"
+     ],
+     "quote": "합성수지 · 제품 · PS, ABS, EPS,PPG 등 · KUMHO · 1,173,028 (25.7%)",
+     "revenueShare": 0.257
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 3136311000000,
+   "exportShare": 0.6859999999999999,
+   "productRows": 23
+  },
+  {
+   "code": "011790",
+   "name": "SKC",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260610000521",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260610"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 1430010788573,
+   "exportShare": 0.777,
+   "productRows": 12
+  },
+  {
+   "code": "011930",
+   "name": "신성이엔지",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318000940",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "solar",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "태양광"
+     ],
+     "quote": "2. 재생에너지 사업 · 제품 및 상품/공사용역 · 태양광 관련 제품, 시스템 및 상품 / m31_c1_img1.jpg 태양광 모듈 · 고출력·고효율 성능과 엄격한 품질 기준인‘고내구성·친환경 KS인증’을 취득한 Pb-free(납 함유량 0%) 모듈. / bipv_1.jpg BIPV '솔라스킨' · 건물 외장재를 대체하여 건물 전력소비 효율성 향상 및 다양한 색상으로 심미적 효과 극대화하는 태양광 모듈.",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "Chemical"
+     ],
+     "quote": "icf.jpg ICF(Internal Chemical Filter FFU) · 케미컬 필터를 내장한 FFU(Fan Filter Unit)로 설치 유연성을 높이고, 기외정압 감소를 통한 에너지 효율 개선 및 작업자 동선 확보가 가능한 장비.",
+     "revenueShare": null,
+     "reason": "검토: 클린룸 장비 설명의 「Chemical」·「LCD」(용도)"
+    },
+    {
+     "group": "display",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "LCD"
+     ],
+     "quote": "m21_t6_img1.jpg OAC(Outdoor Air Control Unit) · 반도체, LCD 및 클린룸 내부에 일정한 양압과 온·습도를 유지하고 외부에서 유입되는 오염된 공기를 청정하게 공급해주는 장비.",
+     "revenueShare": null,
+     "reason": "검토: 클린룸 장비 설명의 「Chemical」·「LCD」(용도)"
+    }
+   ],
+   "exportKrw": 51209000000,
+   "exportShare": 0.161,
+   "productRows": 15
+  },
+  {
+   "code": "0120G0",
+   "name": "삼양바이오팜",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260313000827",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [
+    {
+     "group": "medical_devices",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의료기기"
+     ],
+     "quote": "※ · 의료기기 부문의 주요 품목은 객관적인 시장점유율에 관한 추정이 어렵습니다.",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 16767000000,
+   "exportShare": 0.586,
+   "productRows": 8
+  },
+  {
+   "code": "012330",
+   "name": "현대모비스",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260309001878",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260309"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "샤시"
+     ],
+     "quote": "모듈 및 부품제조 사업부문 · 샤시, 칵핏모듈 등",
+     "revenueShare": 0.782
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 8
+  },
+  {
+   "code": "012450",
+   "name": "한화에어로스페이스",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260316001112",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "aerospace_defense",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "항공기",
+      "자주포",
+      "유도무기",
+      "기체",
+      "화약"
+     ],
+     "quote": "항공 · 한화에어로스페이스㈜항공부문 · 상     품제     품용     역기타매출등 · 가스터빈엔진 및 엔진부품ㆍ정비, 항공기계 등 · T50ㆍFA50, F100, LM2500, KUH, KF-X, KT-1, LPT모듈, Blade, Case, Vane 등 / 방산 · 한화에어로스페이스㈜방산부문,한화시스템㈜ 방산부문 · 상     품제     품용     역기타매출등 · 자주포, 장갑차, 발사대, 지상무기체계, 해양무기체계, 항공우주체계, 정밀유도무기, 재래식 화약, 레이저, 종합군수지원 등 · K9, K10, 천무, KM-SAM MRF, T",
+     "revenueShare": 0.483
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "FPSO"
+     ],
+     "quote": "해양 · 한화오션㈜ 및 종속회사,Hanwha Offshore Solutions Singapore Pte. Ltd.,Hanwha Philly Shipyard Inc. 등 · 제     품기타매출등 · LNGC, LPGC, VLCC, 해상철구조물, FPSOㆍFLNG, 화공 및 발전시설, 기",
+     "revenueShare": 0.545,
+     "reason": "검토: 상장 자회사 한화오션과 겹침"
+    }
+   ],
+   "exportKrw": 17634493000000,
+   "exportShare": 0.66,
+   "productRows": 5
+  },
+  {
+   "code": "012610",
+   "name": "경인양행",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319000395",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "013520",
+   "name": "화승코퍼레이션",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260323001005",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 10
+  },
+  {
+   "code": "013890",
+   "name": "지누스",
+   "sector": "코스피 제조",
+   "report": {
+    "rcept_no": "20260313000634",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 12
+  },
+  {
+   "code": "014280",
+   "name": "금강공업",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260312000935",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "선박"
+     ],
+     "quote": "제조/임대 · 제품 · 선박엔진 · 케이에스피",
+     "revenueShare": 0.08
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "도 매 · 상품 · 선박엔진 · 케이에스피",
+     "groups": [
+      "ships"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 15
+  },
+  {
+   "code": "014530",
+   "name": "극동유화",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260323001025",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 619740000000,
+   "exportShare": 0.41,
+   "productRows": 8
+  },
+  {
+   "code": "014680",
+   "name": "한솔케미칼",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001424",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "battery_materials",
+     "source": "사업보고서 II-2 주요 제품(검토)",
+     "terms": [],
+     "quote": "전자 및 이차전지소재제품",
+     "revenueShare": null,
+     "review": "이차전지 소재"
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "battery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "이차전지"
+     ],
+     "quote": "제 품 · 전자 및 이차전지소재제품 · QR-1000 등 · 324,714(47.5%)",
+     "revenueShare": 0.475,
+     "reason": "검토: 이차전지 소재"
+    }
+   ],
+   "exportKrw": 193836000000,
+   "exportShare": 0.284,
+   "productRows": 7
+  },
+  {
+   "code": "014710",
+   "name": "사조씨푸드",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260317000763",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "014820",
+   "name": "동원시스템즈",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260514000698",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260514"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 427873000000,
+   "exportShare": 0.312,
+   "productRows": 4
+  },
+  {
+   "code": "014830",
+   "name": "유니드",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260310002923",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260310"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "015230",
+   "name": "대창단조",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260319000402",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "015590",
+   "name": "DKME",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260528000864",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260528"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 129541000000,
+   "exportShare": 0.971,
+   "productRows": 1
+  },
+  {
+   "code": "015890",
+   "name": "태경산업",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260323001550",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "nonferrous",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "아연"
+     ],
+     "quote": "비철금속사업부 · 제품, 상품등 · 합금철,산화아연등",
+     "revenueShare": 0.155
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "고속도로 휴게소 및 주유소 · 제품, 상품등 · 식품류,휘발유등",
+     "groups": [
+      "refinery",
+      "food"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "LED"
+     ],
+     "quote": "전구 · 제품, 상품등 · LED전구등",
+     "revenueShare": 0.031,
+     "reason": "매출 비중 5% 미만"
+    },
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "기타 · 제품, 상품등 · 화장품,인조대리석,합성왁스 등",
+     "revenueShare": 0.196,
+     "reason": "검토: 「화장품, 인조대리석, 합성왁스 등」 묶음"
+    }
+   ],
+   "exportKrw": 172462000000,
+   "exportShare": 0.222,
+   "productRows": 7
+  },
+  {
+   "code": "016380",
+   "name": "KG스틸",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260316001588",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "판재"
+     ],
+     "quote": "리포트 표 24 품목군 「판재」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "철강부문 · 제품/상품 · 냉연강판아연도강판X-TONE 강판석도강판",
+     "groups": [
+      "nonferrous",
+      "steel"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": 453525800000000,
+   "exportShare": 0.6,
+   "productRows": 6
+  },
+  {
+   "code": "016450",
+   "name": "한세예스24홀딩스",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260318001537",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "apparel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의류"
+     ],
+     "quote": "OEM/ODM부문 · 제품/상품 · 의류 · TARGET,GAP,OLD NAVY",
+     "revenueShare": 0.877,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": 1824242000000,
+   "exportShare": 0.998,
+   "productRows": 15
+  },
+  {
+   "code": "016580",
+   "name": "환인제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260312001200",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "치료제"
+     ],
+     "quote": "의약품부문 · 제품및상품 · 순환기질환치료제 · 로바스로정, 아토르스타정 등 / 의약품부문 · 제품및상품 · 소화성궤양치료제 · 라베모어정, 환인라베프라졸 등 / 의약품부문 · 제품및상품 · 골다공증치료제 · 프로이반 등",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 4557000000,
+   "exportShare": 0.018000000000000002,
+   "productRows": 5
+  },
+  {
+   "code": "016590",
+   "name": "신대양제지",
+   "sector": "코스피 종이·목재",
+   "report": {
+    "rcept_no": "20260319001044",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 3296000000,
+   "exportShare": 0.011000000000000001,
+   "productRows": 11
+  },
+  {
+   "code": "016740",
+   "name": "두올",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318001456",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "016800",
+   "name": "퍼시스",
+   "sector": "코스피 제조",
+   "report": {
+    "rcept_no": "20260407003277",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260407"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "017550",
+   "name": "수산세보틱스",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260323001435",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 2
+  },
+  {
+   "code": "017800",
+   "name": "현대엘리베이터",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260318001372",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 475232000000,
+   "exportShare": 0.175,
+   "productRows": 17
+  },
+  {
+   "code": "017810",
+   "name": "풀무원",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260323001547",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "라면",
+      "음료",
+      "식품",
+      "소스"
+     ],
+     "quote": "국내식품제조유통 · 면/Ready Meal · 생라면, 생면, Ready Meal 등 / 국내식품제조유통 · 음료/발효유/생수 · 생과일착즙음료, 발효유, 먹는샘물 등 / 국내식품제조유통 · 기타 · 기타 품목 및 서비스, 신선식품 물류대행 / 해외식품제조유통 · 해외식품제조유통 · 두가공, 파스타, 소스 등",
+     "revenueShare": 0.334
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "건강케어제조유통 · 건강케어제조유통 · 건강기능식품, 화장품, 생활가전, 건강음료 등",
+     "groups": [
+      "cosmetics",
+      "supplements",
+      "computers"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": 11558000000,
+   "exportShare": 0.003,
+   "productRows": 22
+  },
+  {
+   "code": "017860",
+   "name": "DS단석",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260323000702",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "(주1) · 상기 품목별 제품에 대한 설명은 다음과 같습니다. 품목 구분 내용 바이오에너지 바이오디젤 - 경유와 유사한 연료성능으로 기존의 디젤자동차와 완벽한 호환성 및 우수한 윤활 특성을 보유한 차세대 에너지 - 산성비의 주범인 SO2를 배출하지 않고 발암 물질인 미세먼지, CO, H",
+     "groups": [
+      "refinery",
+      "autoparts",
+      "chemicals",
+      "nonferrous",
+      "transformers",
+      "ships"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "group": "battery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "배터리"
+     ],
+     "quote": "제품 매출 · 배터리 리사이클 · 2011.06.01 · (주1) / 배터리 리사이클 · 재생연 / 배터리 리사이클 · 합금연 / 배터리 리사이클 · 구리",
+     "revenueShare": null,
+     "reason": "검토: 배터리 재활용 재생연(배터리 수출 아님)"
+    }
+   ],
+   "exportKrw": 405360000000,
+   "exportShare": 0.425,
+   "productRows": 16
+  },
+  {
+   "code": "017900",
+   "name": "광전자",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260319000424",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 102657000000,
+   "exportShare": 0.774,
+   "productRows": 2
+  },
+  {
+   "code": "017960",
+   "name": "한국카본",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260319001272",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 768278000000,
+   "exportShare": 0.845,
+   "productRows": 2
+  },
+  {
+   "code": "018250",
+   "name": "애경산업",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001405",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "색조"
+     ],
+     "quote": "화장품 · 제품 및 상품 · 기초 및 색조 · AGE20'S, 루나, 포인트앤, 에이솔루션 등",
+     "revenueShare": 0.33
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "018470",
+   "name": "조일알미늄",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260312000761",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "알미늄 압연 · 각종 Foil재, Fin재, 2차전지 양극박재, Condenser Case재, 명판, P.P Cap, 건축내ㆍ외장재, 자동차용 소재, 방음벽재인쇄판, 보온재, 화장품 Cap, 전자부품, 주방용기 등의 소재",
+     "groups": [
+      "cosmetics",
+      "battery"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": 94302434000,
+   "exportShare": 0.19399999999999998,
+   "productRows": 3
+  },
+  {
+   "code": "018880",
+   "name": "한온시스템",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260318000645",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "019170",
+   "name": "신풍제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260320000611",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 43483000000,
+   "exportShare": 0.205,
+   "productRows": 12
+  },
+  {
+   "code": "020000",
+   "name": "한섬",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260313001074",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "020150",
+   "name": "롯데에너지머티리얼즈",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260310002974",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260310"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "023450",
+   "name": "동남합성",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000382",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 58793000000,
+   "exportShare": 0.303,
+   "productRows": 0
+  },
+  {
+   "code": "024090",
+   "name": "디씨엠",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260724000315",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260724"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "강판"
+     ],
+     "quote": "표면처리강재제조,기타 · 국 내 · LAMINATED 칼라강판 / 표면처리강재제조,기타 · 해 외 · LAMINATED 칼라강판",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "025000",
+   "name": "KPX케미칼",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260312001374",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "025540",
+   "name": "한국단자",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260317000756",
+    "name": "[첨부정정]사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "025560",
+   "name": "미래산업",
+   "sector": "코스피 의료·정밀기기",
+   "report": {
+    "rcept_no": "20260319001166",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 40685000000,
+   "exportShare": 0.8009999999999999,
+   "productRows": 2
+  },
+  {
+   "code": "025820",
+   "name": "이구산업",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260316001242",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 84256000000,
+   "exportShare": 0.166,
+   "productRows": 7
+  },
+  {
+   "code": "025860",
+   "name": "남해화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319000635",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 653000000,
+   "exportShare": 0.306,
+   "productRows": 5
+  },
+  {
+   "code": "029460",
+   "name": "케이씨",
+   "sector": "코스피 의료·정밀기기",
+   "report": {
+    "rcept_no": "20260316001307",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "029530",
+   "name": "신도리코",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260311003722",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 142500000000,
+   "exportShare": 0.462,
+   "productRows": 5
+  },
+  {
+   "code": "033240",
+   "name": "자화전자",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318000870",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 784125884000,
+   "exportShare": 0.924,
+   "productRows": 2
+  },
+  {
+   "code": "033270",
+   "name": "유나이티드제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260319001196",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "033530",
+   "name": "SJG세종",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260316000994",
+    "name": "[첨부추가]사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "차체"
+     ],
+     "quote": "자동차부  품제  조 · 제품상품 · D/BEAM등(차체부품) · SEJONG · 1(0.0%)",
+     "revenueShare": 0,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 1635970000000,
+   "exportShare": 0.862,
+   "productRows": 3
+  },
+  {
+   "code": "033780",
+   "name": "KT&G",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001422",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "기타 · 화장품 · 꽃을든남자, 다나한 등",
+     "revenueShare": 0.055
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "건강기능식품 · 홍삼 · 홍삼정류, 에브리타임, 홍삼톤 등",
+     "groups": [
+      "food",
+      "ginseng"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "quote": "건강기능식품 · 비홍삼 · 알파프로젝트, 천녹, 굿베이스 등",
+     "groups": [
+      "food",
+      "ginseng"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": 1441492000000,
+   "exportShare": 0.396,
+   "productRows": 10
+  },
+  {
+   "code": "033920",
+   "name": "무학",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318000658",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "소주"
+     ],
+     "quote": "제품 · 희석식소주외 · 깔끔한좋은데이청춘, 화이트좋은데이 컬러주가을국화톡소다, 매실마을 · 139,567(100.0%)",
+     "revenueShare": 1
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 13520000000,
+   "exportShare": 0.09699999999999999,
+   "productRows": 1
+  },
+  {
+   "code": "034020",
+   "name": "두산에너빌리티",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260320001246",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "construction_machinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "건설기계"
+     ],
+     "quote": "두산밥캣 · 제품 · Compact 건설기계, Portable Power, 산업차량 등 · Bobcat",
+     "revenueShare": 0.515,
+     "reason": "검토: 상장 자회사 두산밥캣과 겹침"
+    }
+   ],
+   "exportKrw": 13497123000000,
+   "exportShare": 0.7909999999999999,
+   "productRows": 4
+  },
+  {
+   "code": "034120",
+   "name": "SBS",
+   "sector": "코스피 오락·문화",
+   "report": {
+    "rcept_no": "20260319001224",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "computers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "TV"
+     ],
+     "quote": "지상파 TV  광고 · 방송광고",
+     "revenueShare": 0.313,
+     "reason": "검토: 「TV」 방송 광고"
+    }
+   ],
+   "exportKrw": 177174000000,
+   "exportShare": 0.17600000000000002,
+   "productRows": 4
+  },
+  {
+   "code": "034220",
+   "name": "LG디스플레이",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260311003822",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [
+    {
+     "group": "display",
+     "source": "사업보고서 II-2 주요 제품(검토)",
+     "terms": [],
+     "quote": "Display · TV",
+     "revenueShare": null,
+     "review": "TV용 디스플레이 패널"
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "computers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "TV"
+     ],
+     "quote": "Display · 상품/제품/용역/기타매출 · TV · LG Display",
+     "revenueShare": 0.186,
+     "reason": "검토: TV용 디스플레이 패널"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "034230",
+   "name": "파라다이스",
+   "sector": "코스피 오락·문화",
+   "report": {
+    "rcept_no": "20260319001270",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "035150",
+   "name": "백산",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319000754",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 7
+  },
+  {
+   "code": "035250",
+   "name": "강원랜드",
+   "sector": "코스피 오락·문화",
+   "report": {
+    "rcept_no": "20260323000917",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "037560",
+   "name": "LG헬로비전",
+   "sector": "코스피 오락·문화",
+   "report": {
+    "rcept_no": "20260316000756",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "케이블TV · 뉴베이직(舊 프리미엄) · 월정액 : 24,200원 이하 · 월정액 : 24,200원 이하 · 월정액 : 24,200원 이하",
+     "groups": [
+      "computers",
+      "transformers"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "quote": "케이블TV · 묶음3(가족형) · 월정액 : 11,000원 이하 · 월정액 : 11,000원 이하 · 월정액 : 11,000원 이하",
+     "groups": [
+      "computers",
+      "transformers"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 14
+  },
+  {
+   "code": "042660",
+   "name": "한화오션",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260317000644",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "FPSO"
+     ],
+     "quote": "해양 및특수선 · 제품 · FPSO/FPU/FLNG · HanwhaOcean",
+     "revenueShare": 0.156
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 11327954000000,
+   "exportShare": 0.902,
+   "productRows": 11
+  },
+  {
+   "code": "042700",
+   "name": "한미반도체",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260312001230",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 465299000000,
+   "exportShare": 0.807,
+   "productRows": 2
+  },
+  {
+   "code": "047810",
+   "name": "한국항공우주",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318001461",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "aerospace_defense",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "방산",
+      "기체",
+      "항공기"
+     ],
+     "quote": "고정익부문 · 정부방산 기타 등 · `99.07 / 회전익부문 · 정부방산 기타 등 · `05.04 / 기체부문 · 기체부품 및 민수, 수출 기타 · `99.12 / 기타 · 정부방산 기타 등 · `05.04",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1869914000000,
+   "exportShare": 0.516,
+   "productRows": 16
+  },
+  {
+   "code": "051900",
+   "name": "LG생활건강",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260316000985",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "051910",
+   "name": "LG화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260313001195",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품",
+      "백신",
+      "치료제"
+     ],
+     "quote": "생명과학사업부문 · 항암치료제, 당뇨치료제, 성장호르몬제,백신 등 · 국내 및 해외 · 병의원 및 의약품,농업 관련 업체 등 · 임상허가",
+     "revenueShare": null
+    },
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "PVC",
+      "석유화학",
+      "PE",
+      "ABS",
+      "합성고무"
+     ],
+     "quote": "석유화학사업부문 · PVC · 1,052천/톤 · 1,059천/톤 / 석유화학사업부문 · PE(LDPE) · 1,492천/톤 · 1,297천/톤 / 석유화학사업부문 · 알코올(2EH) · 1,738천/톤 · 1,660천/톤 / 석유화학사업부문 · 아크릴 · 1,782천/톤 · 1,660천/톤",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "석유화학사업부문 · 에틸렌, 프로필렌, PE, PP, PVC,PC, ABS, 아크릴, 알코올, SAP,합성고무, 특수수지(NBL 등), CNT 등 · 국내 및 해외 · 합성수지, 플라스틱 가공업체,가전제품 생산업체 · 경기변동",
+     "groups": [
+      "computers",
+      "chemicals"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "quote": "첨단소재사업부문 · 양극재, 분리막, 기타 전지소재,EPC, OLED재료, 반도체소재 등 · 국내 및 해외 · 2차전지업체,정보통신업체,가전제품 생산업체 · 경기변동",
+     "groups": [
+      "display",
+      "computers",
+      "battery_materials"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "group": "battery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "배터리",
+      "ESS"
+     ],
+     "quote": "LG에너지솔루션 · EV용 배터리, ESS용 배터리,소형 Application용 배터리 등 · 국내 및 해외 · 자동차 관련 업체 및정보통신업체 · 경기변동,정부정책 / 에너지솔루션 · 소형 Application 배터리",
+     "revenueShare": null,
+     "reason": "검토: 상장 자회사 LG에너지솔루션과 겹침"
+    }
+   ],
+   "exportKrw": 21570470000000,
+   "exportShare": 0.47,
+   "productRows": 25
+  },
+  {
+   "code": "053210",
+   "name": "스카이라이프",
+   "sector": "코스피 오락·문화",
+   "report": {
+    "rcept_no": "20260318001593",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 7
+  },
+  {
+   "code": "058430",
+   "name": "포스코스틸리온",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260317000684",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "강판",
+      "도금강",
+      "컬러강판"
+     ],
+     "quote": "단일사업 · 제품 · 도금강판 · ALCOSTA,ALZASTA 등 · 490,657(43.6) / 단일사업 · 제품 · 컬러강판 · PGS,PCS 등 · 587,256(52.2)",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 552090000000,
+   "exportShare": 0.491,
+   "productRows": 3
+  },
+  {
+   "code": "062040",
+   "name": "산일전기",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260403003697",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260403"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "변압기"
+     ],
+     "quote": "전기사업 · 변압기, 리액터 등 / 전력 변압기(Power Transformers) · 최대70MVA · 최대72.5kV / 배전 변압기(Distribution Transformers) · 최대10MVA · 최대72.5kV / 주상 변압기(Pole-mounted Transformers) · 최대333kVA · 최대33kV",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 488339000000,
+   "exportShare": 0.973,
+   "productRows": 12
+  },
+  {
+   "code": "064350",
+   "name": "현대로템",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260319001275",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "aerospace_defense",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "방산"
+     ],
+     "quote": "디펜스솔루션 부문 · 제품 · 방산물자",
+     "revenueShare": 0.55
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "064960",
+   "name": "SNT모티브",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260219002256",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260219"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 773149000000,
+   "exportShare": 0.768,
+   "productRows": 9
+  },
+  {
+   "code": "066570",
+   "name": "LG전자",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260706000276",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260706"
+   },
+   "links": [
+    {
+     "group": "computers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "냉장고",
+      "세탁기",
+      "TV",
+      "에어컨"
+     ],
+     "quote": "HS · 제품/상품/기타 · 냉장고, 세탁기, 청소기 등 · LG, DIOS, TROMM, LG SIGNATURE, SIGNATURE KITCHEN SUITE, CordZero, 오브제컬렉션, 등 / MS · 제품/상품/기타 · TV, 모니터, PC, 사이니지, 오디오 등 · LG SIGNATURE, xboom, LG, 그램 등 / ES · 제품/상품/기타 · 에어컨, HVAC 등 · LG SIGNATURE, WHISEN, PuriCare, 에어로타워 등",
+     "revenueShare": 0.616
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "066970",
+   "name": "엘앤에프",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260814000818",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260814"
+   },
+   "links": [
+    {
+     "group": "battery_materials",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "양극활물질"
+     ],
+     "quote": "(주)엘앤에프 및 종속회사 · 제품외 · 양극활물질외",
+     "revenueShare": 1,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 1
+  },
+  {
+   "code": "068270",
+   "name": "셀트리온",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260316001415",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품"
+     ],
+     "quote": "바이오의약품 · 제품 및 상품 등 · 바이오의약품 등 / 케미컬의약품 · 제품 및 상품 등 · 케미컬의약품 등",
+     "revenueShare": 0.997
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "069260",
+   "name": "TKG휴켐스",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260402002347",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260402"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 212643000000,
+   "exportShare": 0.18899999999999997,
+   "productRows": 3
+  },
+  {
+   "code": "069620",
+   "name": "대웅제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001528",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "hair",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "헤어"
+     ],
+     "quote": "의약품 · 제품 · 헤어그로정 · 헤어그로정",
+     "revenueShare": 0.04,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 228707000000,
+   "exportShare": 0.16399999999999998,
+   "productRows": 16
+  },
+  {
+   "code": "071970",
+   "name": "HD현대마린엔진",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260316001327",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "선박"
+     ],
+     "quote": "주) 상기표는 연결재무제표 기준으로 작성되었으며, 전기에 청산 완료된 STX에너지솔루션㈜, 전전기에 청산 완료된 한국해양선박데크하우스㈜와 한국해양서비스㈜의 매출은 중단사업으로 분류하여 제외하였습니다.",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 230135000000,
+   "exportShare": 0.5720000000000001,
+   "productRows": 7
+  },
+  {
+   "code": "073240",
+   "name": "금호타이어",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260317000836",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "타이어"
+     ],
+     "quote": "리포트 표 24 품목군 「타이어」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "075580",
+   "name": "세진중공업",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260323001183",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "조선"
+     ],
+     "quote": "조선 · 선 실 / 조선 · 선 체",
+     "revenueShare": 0.992
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 27881000000,
+   "exportShare": 0.069,
+   "productRows": 4
+  },
+  {
+   "code": "077970",
+   "name": "STX엔진",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260323000690",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 373485000000,
+   "exportShare": 0.473,
+   "productRows": 3
+  },
+  {
+   "code": "078520",
+   "name": "에이블씨엔씨",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260320000406",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [
+    {
+     "group": "hair",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "헤어"
+     ],
+     "quote": "화장품 · 제    품 · 바디&헤어 · 미샤 프리미엄 알로에 수딩젤 등어퓨 라즈베리 헤어식초,셀라피 에이리페어 바디워시 외 · 수 출 / 화장품 · 제    품 · 바디&헤어 · 미샤 프리미엄 알로에 수딩젤 등어퓨 라즈베리 헤어식초,셀라피 에이리페어 바디워시 외 · 내 수 / 화장품 · 제    품 · 바디&헤어 · 미샤 프리미엄 알로에 수딩젤 등어퓨 라즈베리 헤어식초,셀라피 에이리페어 바디워시 외 · 합 계",
+     "revenueShare": 0.072
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 192848356000,
+   "exportShare": 0.536,
+   "productRows": 18
+  },
+  {
+   "code": "079160",
+   "name": "CJ CGV",
+   "sector": "코스피 오락·문화",
+   "report": {
+    "rcept_no": "20260318001114",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 7
+  },
+  {
+   "code": "079430",
+   "name": "현대리바트",
+   "sector": "코스피 제조",
+   "report": {
+    "rcept_no": "20260316001287",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "079550",
+   "name": "LIG디펜스앤에어로스페이스",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260323001211",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "079900",
+   "name": "전진건설로봇",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260605000456",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260605"
+   },
+   "links": [
+    {
+     "group": "construction_machinery",
+     "source": "사업보고서 II-2 주요 제품(검토)",
+     "terms": [],
+     "quote": "건설기계 · 콘크리트 펌프카",
+     "revenueShare": null,
+     "review": "사업부문이 건설기계"
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "machinery_other",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "펌프"
+     ],
+     "quote": "건설기계 · 상품 판매 · 콘크리트 펌프/펌프카 / 건설기계 · 부품,정비, 임대 및 기타 · 콘크리트 펌프카",
+     "revenueShare": 0.868,
+     "reason": "검토: 사업부문이 건설기계"
+    }
+   ],
+   "exportKrw": 144534230376,
+   "exportShare": 0.758,
+   "productRows": 4
+  },
+  {
+   "code": "081000",
+   "name": "일진다이아",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260311004300",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 2
+  },
+  {
+   "code": "082740",
+   "name": "한화엔진",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260318000939",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 2
+  },
+  {
+   "code": "083420",
+   "name": "그린케미칼",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260317000822",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 120353000000,
+   "exportShare": 0.726,
+   "productRows": 3
+  },
+  {
+   "code": "084010",
+   "name": "대한제강",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260318000780",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "철근"
+     ],
+     "quote": "대한제강(주) · 철강 · 제품 및 상품 · 철근 등 / 와이케이스틸(주) · 철강 · 제품 및 상품 · 철근 등",
+     "revenueShare": 1.989
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 2
+  },
+  {
+   "code": "089470",
+   "name": "HDC현대EP",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260814001252",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260814"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "PE",
+      "PP"
+     ],
+     "quote": "PO부문 · 제품 · 복합PP/PE · 복합PP/PE · SUPOL 외 · 639,652(64.4%)",
+     "revenueShare": 0.644
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 8
+  },
+  {
+   "code": "090350",
+   "name": "노루페인트",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260312000811",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 133494000000,
+   "exportShare": 0.154,
+   "productRows": 7
+  },
+  {
+   "code": "090430",
+   "name": "아모레퍼시픽",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000785",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "기초화장품"
+     ],
+     "quote": "리포트 표 24 품목군 「기초화장품」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "090460",
+   "name": "비에이치",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260323001134",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "quote": "전장사업부 · 상품 · 차량용 휴대폰 무선충전기 · 345,835(19.29%)",
+     "groups": [
+      "phones"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 1774391128000,
+   "exportShare": 0.99,
+   "productRows": 6
+  },
+  {
+   "code": "092200",
+   "name": "디아이씨",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260320001046",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품(검토)",
+     "terms": [],
+     "quote": "자동차 부품 · Diff Case, 밋션",
+     "revenueShare": null,
+     "review": "완성차가 아니라 자동차 부품"
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "자동차 부품 · 상품 · Diff Case, 경승용차 밋션 Ass'y, 7DCT, 6단 Gear류 등",
+     "groups": [
+      "autos"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "group": "autos",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "승용"
+     ],
+     "quote": "자동차 부품 · 제품 · Diff Case, 경승용차 밋션 Ass'y, 7DCT, 6단 Gear류 등",
+     "revenueShare": 0.826,
+     "reason": "검토: 완성차가 아니라 자동차 부품"
+    }
+   ],
+   "exportKrw": 403443000000,
+   "exportShare": 0.5329999999999999,
+   "productRows": 4
+  },
+  {
+   "code": "092230",
+   "name": "KPX홀딩스",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260320001194",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "폴리"
+     ],
+     "quote": "진양산업㈜ · (단위 : 원) 품 목 제63기 제62기 제61기 폴리우레탄 폼 172 167 165 -. 산출기준 : 제품 종류의 다양성으로 인한 평균단가임. -. 주요 가격변동원인 : 제품의 구성비 차이로 인함. · (단위 : 원) · 품 목 · 제63기 · 제62기 · 제61기 ·  / 폴리우레탄 폼 / 진양폴리우레탄㈜ · (단위 : ㎥/원, m/원) 품 목 제51기 제50기 제49기 PU FOAM외 170,369 178,357 180,989 -. 산출기준 : 가격산출방법은 단순평균으로 산출하였음. · (단위 : ㎥/원, m/원) · 품 목 · 제51기 · 제50기 · 제49기 · PU",
+     "revenueShare": null,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": 13736000000,
+   "exportShare": 0.136,
+   "productRows": 65
+  },
+  {
+   "code": "092790",
+   "name": "넥스틸",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260414002511",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260414"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 369694000000,
+   "exportShare": 0.679,
+   "productRows": 2
+  },
+  {
+   "code": "093050",
+   "name": "LF",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260601001924",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260601"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "093370",
+   "name": "후성",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001491",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "096770",
+   "name": "SK이노베이션",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260316000827",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "battery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "배터리"
+     ],
+     "quote": "배터리사업 · 제품 · 중대형 배터리",
+     "revenueShare": 0.152
+    },
+    {
+     "group": "refinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "윤활유",
+      "휘발유",
+      "등유",
+      "경유"
+     ],
+     "quote": "기유 및 윤활유사업 · 제품 · 윤활유 / 석유  사업 · 제품 · 무연휘발유 · 엔크린 / 석유  사업 · 제품 · 등유 · 100등유 / 석유  사업 · 제품 · 경유 · 파워디젤",
+     "revenueShare": 0.563
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "석유사업 · 상품 · 경유",
+     "groups": [
+      "refinery"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 3792085000000,
+   "exportShare": 0.846,
+   "productRows": 15
+  },
+  {
+   "code": "097520",
+   "name": "엠씨넥스",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001219",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 1030235000000,
+   "exportShare": 0.805,
+   "productRows": 10
+  },
+  {
+   "code": "097950",
+   "name": "CJ제일제당",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260316001116",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "amino",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "아미노산",
+      "핵산"
+     ],
+     "quote": "BIO사업부문 · 제   품상   품 · 핵산, 아미노산,식물성 단백원 등 · 4,123,004(15%)",
+     "revenueShare": 0.15
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "100090",
+   "name": "SK오션플랜트",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260323000486",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "강관"
+     ],
+     "quote": "후육강관",
+     "revenueShare": 0.028,
+     "reason": "매출 비중 5% 미만"
+    },
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "조선"
+     ],
+     "quote": "조선",
+     "revenueShare": 0.001,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "100250",
+   "name": "진양홀딩스",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260312001025",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "폴리",
+      "합성수지"
+     ],
+     "quote": "상장회사 · 진양폴리우레탄㈜ · 플라스틱제품제조 / 제조업 · 합성수지제조 · 진양화학(주) · (단위 : 백만원) 사업부문 매출유형 품   목 구체적용도 주요상표등 매출액(비율) 합성수지 제(상)품 매출 레쟈류 인조피혁, 천막지 등 - 18,136(97.69%) · (단위 : 백만원) · 사업부문 · 매출유형 · 품   목 · 구체적용 / 제조업 · 합성수지제조 · (단위 : 백만원)",
+     "revenueShare": 1.482,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    },
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차부품"
+     ],
+     "quote": "비상장회사 · 진양오토모티브㈜ · 자동차부품제조 / 비상장회사 · 진양에너지유틸리티㈜ · 자동차부품제조 / 자동차부품 · (단위 : 백만원)",
+     "revenueShare": 1.664,
+     "reason": "지주회사: 자회사 수출과 겹침"
+    }
+   ],
+   "exportKrw": 3983000000,
+   "exportShare": 0.151,
+   "productRows": 26
+  },
+  {
+   "code": "100840",
+   "name": "SNT에너지",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260220002472",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260220"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "101530",
+   "name": "해태제과식품",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001023",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "과자",
+      "냉동식품",
+      "식품"
+     ],
+     "quote": "식품제조 · 해태제과식품(주) · 제품매출 · 과자류,냉동식품 · 홈런볼, 오예스 등 · 546,379(85.2%) / 식품제조 · 해태제과식품(주) · 상품매출 · 과자류,냉동식품 · 자가비, 고향만두 등 · 163,952(25.6%)",
+     "revenueShare": 1.108
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 53631000000,
+   "exportShare": 0.076,
+   "productRows": 4
+  },
+  {
+   "code": "102260",
+   "name": "동성케미컬",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001381",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "102460",
+   "name": "이연제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260320001314",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 1614000000,
+   "exportShare": 0.011000000000000001,
+   "productRows": 6
+  },
+  {
+   "code": "103140",
+   "name": "풍산",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260312001327",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 103951000000,
+   "exportShare": 0.5670000000000001,
+   "productRows": 25
+  },
+  {
+   "code": "103590",
+   "name": "일진전기",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260311004216",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "전선"
+     ],
+     "quote": "전선부문 · 전선 계 · 전선 계 · 1,541,941(75.42%)",
+     "revenueShare": 0.754
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 788195000000,
+   "exportShare": 0.386,
+   "productRows": 9
+  },
+  {
+   "code": "104700",
+   "name": "한국철강",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260319001021",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 0,
+   "exportShare": 0,
+   "productRows": 8
+  },
+  {
+   "code": "105630",
+   "name": "한세실업",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260318001459",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "apparel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의류"
+     ],
+     "quote": "OEM/ODM부문 · 제품/상품 · 의류 · TARGET,GAP,OLD NAVY",
+     "revenueShare": 0.877
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1824242000000,
+   "exportShare": 0.998,
+   "productRows": 3
+  },
+  {
+   "code": "105840",
+   "name": "우진",
+   "sector": "코스피 의료·정밀기기",
+   "report": {
+    "rcept_no": "20260316000450",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 30051000000,
+   "exportShare": 0.2,
+   "productRows": 0
+  },
+  {
+   "code": "108320",
+   "name": "LX세미콘",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001308",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 1624400000000,
+   "exportShare": 0.991,
+   "productRows": 2
+  },
+  {
+   "code": "108670",
+   "name": "LX하우시스",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260316001555",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차 부품"
+     ],
+     "quote": "자동차소재/산업용필름 · 고광택시트, 데코시트,자동차 부품 및 원단 등 · 뉴트렉스베니프",
+     "revenueShare": 0.329
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1241406000000,
+   "exportShare": 0.391,
+   "productRows": 2
+  },
+  {
+   "code": "112610",
+   "name": "씨에스윈드",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260318001110",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "114090",
+   "name": "GKL",
+   "sector": "코스피 오락·문화",
+   "report": {
+    "rcept_no": "20260608000223",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260608"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "119650",
+   "name": "KC코트렐",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260423000742",
+    "name": "[기재정정]사업보고서 (2024.12)",
+    "date": "20260423"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 9
+  },
+  {
+   "code": "120110",
+   "name": "코오롱인더",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260331001900",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260331"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "타이어"
+     ],
+     "quote": "산업자재군 · 타이어코오드, 아라미드 등",
+     "revenueShare": 0.472
+    },
+    {
+     "group": "apparel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의류"
+     ],
+     "quote": "패션군 · 의류, 잡화 등",
+     "revenueShare": 0.239
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 7
+  },
+  {
+   "code": "128940",
+   "name": "한미약품",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260320001130",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 213509000000,
+   "exportShare": 0.13,
+   "productRows": 0
+  },
+  {
+   "code": "134380",
+   "name": "미원화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260309001317",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260309"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 184844000000,
+   "exportShare": 0.65,
+   "productRows": 0
+  },
+  {
+   "code": "136490",
+   "name": "선진",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260320000571",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 0,
+   "exportShare": 0,
+   "productRows": 6
+  },
+  {
+   "code": "137310",
+   "name": "에스디바이오센서",
+   "sector": "코스피 의료·정밀기기",
+   "report": {
+    "rcept_no": "20260318001064",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 0
+  },
+  {
+   "code": "145720",
+   "name": "덴티움",
+   "sector": "코스피 의료·정밀기기",
+   "report": {
+    "rcept_no": "20260928000355",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260928"
+   },
+   "links": [
+    {
+     "group": "medical_devices",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "임플란트"
+     ],
+     "quote": "제품 · 임플란트 · Implantium 등",
+     "revenueShare": 0.791,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 6
+  },
+  {
+   "code": "145990",
+   "name": "삼양사",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001585",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "폴리"
+     ],
+     "quote": "화학 · 제품 등 · 엔지니어링 플라스틱PET BottlePET Flake, R-Chip이온교환수지 퍼스널케어용 폴리머 및계면활성제 등 · TRIBITTRIREXRecopetTRILITEPOLYQUTA 400KC 등",
+     "revenueShare": 0.417
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 558263000000,
+   "exportShare": 0.218,
+   "productRows": 14
+  },
+  {
+   "code": "161000",
+   "name": "애경케미칼",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000074",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품(검토)",
+     "terms": [],
+     "quote": "가소제, PA, 윤활기유 등",
+     "revenueShare": null,
+     "review": "가소제 중심의 화학 제품 묶음"
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "refinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "윤활기유"
+     ],
+     "quote": "가소제사업부문 · 제품상품 · 가소제, PA, 윤활기유 등 · 무수프탈산,가소제 등",
+     "revenueShare": 0.431,
+     "reason": "검토: 가소제 중심의 화학 제품 묶음"
+    }
+   ],
+   "exportKrw": 710792000000,
+   "exportShare": 0.489,
+   "productRows": 10
+  },
+  {
+   "code": "161390",
+   "name": "한국타이어앤테크놀로지",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000959",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "타이어"
+     ],
+     "quote": "타이어 등 · 제  품 · 타이어 · HANKOOK VENTUSDynaproOPTIMOAuroraLaufenniON 등",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 89219000000,
+   "exportShare": 0.7,
+   "productRows": 36
+  },
+  {
+   "code": "161890",
+   "name": "한국콜마",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318001196",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "색조",
+      "화장품"
+     ],
+     "quote": "화장품 · 제품 및 상품 · 색조 · 애터미, 카버코리아, 씨제이올리브영,엘앤피코스메틱, 고운세상코스메틱 등 / 패키징 · 제품 및 상품 · 화장품 용기 · 엘지생활건강, 아모레퍼시픽 등",
+     "revenueShare": 0.228
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 255800000000,
+   "exportShare": 0.092,
+   "productRows": 9
+  },
+  {
+   "code": "170900",
+   "name": "동아에스티",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001313",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 19
+  },
+  {
+   "code": "178920",
+   "name": "PI첨단소재",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260312000098",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 2797000000,
+   "exportShare": 0.7290000000000001,
+   "productRows": 7
+  },
+  {
+   "code": "183190",
+   "name": "아세아시멘트",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260318001310",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 12
+  },
+  {
+   "code": "185750",
+   "name": "종근당",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001376",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 69409000000,
+   "exportShare": 0.040999999999999995,
+   "productRows": 66
+  },
+  {
+   "code": "192650",
+   "name": "드림텍",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001215",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "192820",
+   "name": "코스맥스",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260318000694",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "색조"
+     ],
+     "quote": "화장품사업 · 제품 · 색조제품류 · 롬앤 쥬시 래스팅 틴트 외 / 화장품 · 제품 · 색조제품류 · UDO 파운데이션 외",
+     "revenueShare": 0.915
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 450528949000,
+   "exportShare": 0.17,
+   "productRows": 6
+  },
+  {
+   "code": "194370",
+   "name": "제이에스코퍼레이션",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260318001652",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "apparel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의류"
+     ],
+     "quote": "※ 당사의 주요 제품은 해외 핸드백 및 의류 브랜드의 OEM/ODM 생산에 의한 제품으로, 당사의 주요 매출처 현황은 다음과 같습니다.",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음료"
+     ],
+     "quote": "호텔(*) · 식음료 · 식음료",
+     "revenueShare": 0.056,
+     "reason": "검토: 호텔 식음료"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 10
+  },
+  {
+   "code": "195870",
+   "name": "해성디에스",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001527",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품(검토)",
+     "terms": [],
+     "quote": "칩의 기판",
+     "revenueShare": null,
+     "review": "반도체 기판(리드프레임 등)"
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "semis",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "웨이퍼"
+     ],
+     "quote": "전공정(Front-EndProcess) · 웨이퍼재료 · 기능재료 · 웨이퍼 · 칩의 기판",
+     "revenueShare": null,
+     "reason": "검토: 반도체 기판(리드프레임 등)"
+    },
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "선재"
+     ],
+     "quote": "전공정(Front-EndProcess) · 웨이퍼재료 · 공정재료 · 배선재료 · 웨이퍼 상에 주입되어 회로로 사용",
+     "revenueShare": null,
+     "reason": "검토: 반도체 기판(리드프레임 등)"
+    }
+   ],
+   "exportKrw": 634665000000,
+   "exportShare": 0.971,
+   "productRows": 26
+  },
+  {
+   "code": "200880",
+   "name": "서연이화",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318001250",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차 부품"
+     ],
+     "quote": "자동차 부품 · 한국 / 자동차 부품 · 유럽 / 자동차 부품 · 중국 / 자동차 부품 · 인도",
+     "revenueShare": 1
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 12
+  },
+  {
+   "code": "204320",
+   "name": "HL만도",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260318000883",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차부품",
+      "자동차 부품",
+      "제동"
+     ],
+     "quote": "자동차부품및 기타 · 한국 · 1. 매출액 / 자동차부품및 기타 · 한국 · 2. 당기손익 / 자동차부품및 기타 · 한국 · 3. 유무형자산,투자부동산 / 자동차부품및 기타 · 한국 · (감가상각비)",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "Automotive Electronics 솔루션 · TOS/TAS/AOS(토크/토크앵글/앵글 센서), EPS(전자제어 조향) 제어기, EMB(전자식 제동) 제어기, AVAS(가상 엔진 사운드 시스템), SCR(선택적 촉매 제어기), FPC(연료 펌프 제어기) · 자동차 전동화 핵심 부품",
+     "groups": [
+      "autoparts",
+      "machinery_other"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "ABS"
+     ],
+     "quote": "MDS · Brake (제동)제품군 · · ABS (Anti-lock Braking System)· ESC (Electric Stability Control)· AHB (Active Hydraulic Booster)· IDB ((Integrated Dynamic Brake)· Wheel",
+     "revenueShare": null,
+     "reason": "검토: 「ABS」는 브레이크 장치"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 53
+  },
+  {
+   "code": "207940",
+   "name": "삼성바이오로직스",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260515001658",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260515"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품",
+      "항체"
+     ],
+     "quote": "CDMO · 제품 등 · 항체의약품 등",
+     "revenueShare": 0.956
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 1
+  },
+  {
+   "code": "210540",
+   "name": "디와이파워",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260316001465",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 320744000000,
+   "exportShare": 0.812,
+   "productRows": 4
+  },
+  {
+   "code": "213500",
+   "name": "한솔제지",
+   "sector": "코스피 종이·목재",
+   "report": {
+    "rcept_no": "20260313001328",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 0,
+   "exportShare": 0,
+   "productRows": 7
+  },
+  {
+   "code": "214390",
+   "name": "경보제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001475",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 8
+  },
+  {
+   "code": "214420",
+   "name": "토니모리",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260323001192",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "제상품 · 화장품사업부문 · 본셉, 바이오EX, 골드24K, 기미야, 프리미엄 RX 제비집* OEM/ODM 방식: 더파운더즈 아누아 어성초 토너, 메디큐브 PDRN 핑크 콜라겐 토닝 겔 토너 패드 외 / 제상품 · 화장품사업부문 · 더쇼킹, 퍼펙트아이즈,백젤라이너, 겟잇틴트* OEM/ODM 방식: 엘로엘 블랑커버스틱 파운데이션바세린 립 테라피 로지 립스 립밤 외",
+     "revenueShare": 0.981
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "제상품 · 화장품사업부문 · 튠나인, 아베뜨, 샤이니풋* OEM/ODM 방식: 포맨트 시그니처 헤어 퍼퓸",
+     "groups": [
+      "cosmetics",
+      "hair"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": 49494000000,
+   "exportShare": 0.225,
+   "productRows": 5
+  },
+  {
+   "code": "217590",
+   "name": "티엠씨",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318000642",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "케이블"
+     ],
+     "quote": "제품 · 선박용케이블(주1) / 제품 · 해양용케이블(주2) / 제품 · 기타 케이블 (주3) / 제품 · 광 케이블(주4)",
+     "revenueShare": 0.92
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 109498000000,
+   "exportShare": 0.321,
+   "productRows": 12
+  },
+  {
+   "code": "226320",
+   "name": "잇츠한불",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260814002486",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260814"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "화장품 제조 및 판매업 · 화장품",
+     "revenueShare": 0.994
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "supplements",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "건강기능식품"
+     ],
+     "quote": "화장품 제조 및 판매업 · 건강기능식품",
+     "revenueShare": 0,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "234080",
+   "name": "JW생명과학",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001371",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 15042000000,
+   "exportShare": 0.064,
+   "productRows": 22
+  },
+  {
+   "code": "241560",
+   "name": "두산밥캣",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260319001265",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "construction_machinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "건설기계",
+      "지게차"
+     ],
+     "quote": "Compact Equipment · 제품 · 소형 건설기계,농업/조경용 소형 장비 / Material Handling · 제품 · 지게차 등",
+     "revenueShare": 0.922
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "241590",
+   "name": "화승엔터프라이즈",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260312000443",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "248070",
+   "name": "솔루엠",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260325001187",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260325"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 2
+  },
+  {
+   "code": "248170",
+   "name": "샘표식품",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260515000077",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260515"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 17
+  },
+  {
+   "code": "249420",
+   "name": "일동제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318000787",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품"
+     ],
+     "quote": "의약품제조 · 제 품 · 의약품 · 아로나민류 / 의약품제조 · 제 품 · 의약품 · 후루마린 / 의약품제조 · 제 품 · 의약품 · 엑세라민 / 의약품제조 · 제 품 · 의약품 · 라비에트",
+     "revenueShare": 0.241
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "의약품제조 · 상 품 · 의약품 · 모티리톤",
+     "groups": [
+      "pharma"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "의약품제조 · 상 품 · 의약품 · 피레스파",
+     "groups": [
+      "pharma"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "의약품제조 · 상 품 · 의약품 · 콤비글라이즈",
+     "groups": [
+      "pharma"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "quote": "의약품제조 · 상 품 · 의약품 · 넥시움",
+     "groups": [
+      "pharma"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    }
+   ],
+   "exportKrw": 9955000000,
+   "exportShare": 0.018000000000000002,
+   "productRows": 10
+  },
+  {
+   "code": "267260",
+   "name": "HD현대일렉트릭",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260316000940",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "전력기기"
+     ],
+     "quote": "전 기 전 자부    문 · 제품,기타 · 전력기기 · 2,835,195(69.5%)",
+     "revenueShare": 0.695
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 3147338000000,
+   "exportShare": 0.772,
+   "productRows": 3
+  },
+  {
+   "code": "267270",
+   "name": "HD건설기계",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260602000456",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260602"
+   },
+   "links": [
+    {
+     "group": "construction_machinery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "건설기계"
+     ],
+     "quote": "건설기계 · 제품 · 건설기계 · HYUNDAI · 2,991,084 (79.20%)",
+     "revenueShare": 0.792
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 3450392000000,
+   "exportShare": 0.914,
+   "productRows": 3
+  },
+  {
+   "code": "268280",
+   "name": "미원에스씨",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260311003661",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 440105000,
+   "exportShare": 0.8270000000000001,
+   "productRows": 0
+  },
+  {
+   "code": "271560",
+   "name": "오리온",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260318001320",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 398680000000,
+   "exportShare": 0.094,
+   "productRows": 8
+  },
+  {
+   "code": "271940",
+   "name": "일진하이솔루스",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260311004292",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품(검토)",
+     "terms": [],
+     "quote": "승용수소용기",
+     "revenueShare": null,
+     "review": "완성차가 아니라 차량용 수소용기"
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "autos",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "승용"
+     ],
+     "quote": "수소 · 승용수소용기 · 30,582 (37.48%) · 8,616(10.87%) · 34,574(43.91%) · 2018년",
+     "revenueShare": 0.375,
+     "reason": "검토: 완성차가 아니라 차량용 수소용기"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 5
+  },
+  {
+   "code": "271980",
+   "name": "제일약품",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260316000872",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 25404550000,
+   "exportShare": 0.045,
+   "productRows": 23
+  },
+  {
+   "code": "272210",
+   "name": "한화시스템",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260513000644",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260513"
+   },
+   "links": [
+    {
+     "group": "aerospace_defense",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "기체"
+     ],
+     "quote": "방산 · 한화시스템 · 제품용역기타매출등 · 지상무기체계,해양무기체계,항공우주체계,종합군수지원",
+     "revenueShare": 0.666
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "상선"
+     ],
+     "quote": "기타 · H FOUNDATION PTE. LTD.주식회사 엔터프라이즈블록체인Hanwha Systems USA Corporation바닐라스튜디오 주식회사Hanwha Systems UK LTDVANI STUDIO VIETNAM JOINT STOCK COMPANYENTERPRISE BLOCK",
+     "revenueShare": 0.157,
+     "reason": "검토: 「기타」 자회사 묶음"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "272550",
+   "name": "삼양패키징",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260313001090",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음료"
+     ],
+     "quote": "제품 · PET용기, 아셉틱 음료 · 광동 옥수수수염차 외",
+     "revenueShare": 0.995
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "278470",
+   "name": "에이피알",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260323001257",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품",
+      "색조"
+     ],
+     "quote": "화장품/뷰티 · 메디큐브: 더마코스메틱에이프릴스킨: 기초 화장품 및 색조 화장품포맨트: 향수 등글램디바이오: 효소, 쉐이크 등",
+     "revenueShare": 0.705
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "apparel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의류"
+     ],
+     "quote": "기타 · 널디: 의류포토그레이: 셀프 포토 스튜디오",
+     "revenueShare": 0.028,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": 1225759000000,
+   "exportShare": 0.8029999999999999,
+   "productRows": 3
+  },
+  {
+   "code": "280360",
+   "name": "롯데웰푸드",
+   "sector": "코스피 음식료·담배",
+   "report": {
+    "rcept_no": "20260312000907",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "food",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "식품"
+     ],
+     "quote": "식품제조  및 판매업 · 제 품 · 유지식품 등 · 그랜드 마아가린 등 · 717,750(21.9%) / 식품제조  및 판매업 · 상 품 기 타 · 유지식품 등 · 팜스테아린 탈색유 등 · 163,043(5.0%)",
+     "revenueShare": 0.269
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 4080000000,
+   "exportShare": 0.9159999999999999,
+   "productRows": 31
+  },
+  {
+   "code": "281820",
+   "name": "케이씨텍",
+   "sector": "코스피 의료·정밀기기",
+   "report": {
+    "rcept_no": "20260313001174",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [
+    {
+     "group": "semis",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "반도체 장비"
+     ],
+     "quote": "반도체부문 · 상품/제품 · 반도체 장비 및소재의 제조/판매",
+     "revenueShare": 0.903
+    },
+    {
+     "group": "display",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "디스플레이"
+     ],
+     "quote": "디스플레이부문 · 상품/제품 · 디스플레이 장비 및소재의 제조/판매",
+     "revenueShare": 0.097
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "285130",
+   "name": "SK케미칼",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319000495",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "폴리"
+     ],
+     "quote": "Green Chemicals Biz. · Green Chemicals Biz. · 고기능성 Copolyester 수지, DMT, 코팅, 접착용 Polyester 수지, 바이오폴리올(PO3G), 화학적 재활용 PET(CR-PET) 및 원료(r-BHET) 등",
+     "revenueShare": 0.656
+    },
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품",
+      "치료제",
+      "백신",
+      "CDMO"
+     ],
+     "quote": "Life Science Biz. · Pharma사업부문 · 천연물/합성의약품 (관절염 치료제, 혈액순환개선제 등) 등 / Life Science Biz. · SK바이오사이언스 · 자체 백신, 부스트릭스, 수액제, CDMO등 / CDMO · CDMO · 용역 매출 등 · CDMO 외",
+     "revenueShare": 1.197
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 10
+  },
+  {
+   "code": "293480",
+   "name": "하나제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260320001014",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품"
+     ],
+     "quote": "제품 · 순환기 의약품 · 로스토린정 등 / 제품 · 마취 마약 의약품 · 하나구연산펜타닐주 등 / 제품 · 소화기 의약품 · 파라메트정 등 / 제품 · 진통제 의약품 · 네큐팜주사액 등",
+     "revenueShare": 0.996
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 13
+  },
+  {
+   "code": "298000",
+   "name": "효성화학",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260311004423",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "PP"
+     ],
+     "quote": "화학 · TOPILENE,Filmore,POKETONE · PP, Nylon Film,PET Film, TAC Flim 등 / 화학 · PP · 670 ~ 1,812 $/T · 776 ~ 1,852 $/T · 801 ~ 1,827 $/T",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 979359000000,
+   "exportShare": 0.731,
+   "productRows": 6
+  },
+  {
+   "code": "298020",
+   "name": "효성티앤씨",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260311004548",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260311"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "폴리"
+     ],
+     "quote": "섬유 · CREORA,regen · 스판덱스, 나이론원사,폴리에스터원사,직물/염색, PTMG 생산 등 / 섬유 · 폴리에스터원사 · 1.9~2.1 $/Kg · 2.0~2.2 $/Kg · 2.0~2.2 $/Kg",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "타이어"
+     ],
+     "quote": "무역 등 · NEOCHEM · 철강 및 화학제품 Trading,NF3가스, 타이어보강재 생산 등",
+     "revenueShare": 0.615,
+     "reason": "검토: 무역 부문의 타이어보강재"
+    }
+   ],
+   "exportKrw": 3931947000000,
+   "exportShare": 0.909,
+   "productRows": 6
+  },
+  {
+   "code": "298040",
+   "name": "효성중공업",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260323001004",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "transformers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "변압기",
+      "차단기"
+     ],
+     "quote": "중공업 · HICO 등 · 변압기, 차단기,전동기, 감속기 등",
+     "revenueShare": 0.695
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1636051000000,
+   "exportShare": 0.39899999999999997,
+   "productRows": 3
+  },
+  {
+   "code": "298050",
+   "name": "HS효성첨단소재",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260312001146",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "타이어"
+     ],
+     "quote": "산업자재 · ALKEX®,TANSOME® · 타이어코드, 스틸코드,산업용원사, 카페트, 카매트, 에어백원단 및 쿠션, 탄소섬유, 아라미드 등 / 산업자재 · 타이어코드 및 산업용원사 등 · 1,388~4,620$/톤 · 2,079~4,370$/톤 · 1,820~3,875$/톤",
+     "revenueShare": null
+    },
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "폴리"
+     ],
+     "quote": "섬유 · CREORA,Aerocool · 스판덱스 원사,폴리에스터 원사 / 섬유 · 폴리에스터원사 · 1.9~2.1$/kg · 2.0~2.2$/kg · 2.0~2.2$/kg",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 408309000000,
+   "exportShare": 0.8370000000000001,
+   "productRows": 10
+  },
+  {
+   "code": "300720",
+   "name": "한일시멘트",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260317000863",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 402523000,
+   "exportShare": 0,
+   "productRows": 7
+  },
+  {
+   "code": "302440",
+   "name": "SK바이오사이언스",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260313000936",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "CDMO"
+     ],
+     "quote": "CDMO · CDMO · 용역 매출 등 · CDMO 외",
+     "revenueShare": 0.715
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "306200",
+   "name": "세아제강",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260312000989",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "리포트 66쪽 표 24",
+     "terms": [
+      "강관"
+     ],
+     "quote": "리포트 표 24 품목군 「강관」",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "317450",
+   "name": "명인제약",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260325001031",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260325"
+   },
+   "links": [
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "의약품",
+      "치료제"
+     ],
+     "quote": "제품 · 전문의약품 · 정신신경용제 / 제품 · 전문의약품 · 순환계용제 / 제품 · 전문의약품 · 기타 / 제품 · 일반의약품 · 소화계용제",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "제품 · 일반의약품 · 치과구강용제",
+     "groups": [
+      "pharma",
+      "medical_devices"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    },
+    {
+     "quote": "제품 · 일반의약품 · 치과구강용제 · 치주질환치료제",
+     "groups": [
+      "pharma",
+      "medical_devices"
+     ],
+     "reason": "한 품목이 여러 품목군에 걸침(묶음)"
+    }
+   ],
+   "exportKrw": 775000000,
+   "exportShare": 0.003,
+   "productRows": 30
+  },
+  {
+   "code": "322000",
+   "name": "HD현대에너지솔루션",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260313001045",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [
+    {
+     "group": "solar",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "태양광"
+     ],
+     "quote": "그린 에너지 · 제품판매 및 수주계약 · 태양광모듈 · 374,156 (75.9%)",
+     "revenueShare": 0.759
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 194672000000,
+   "exportShare": 0.395,
+   "productRows": 4
+  },
+  {
+   "code": "329180",
+   "name": "HD현대중공업",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260320000859",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "336260",
+   "name": "두산퓨얼셀",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001264",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 2
+  },
+  {
+   "code": "336370",
+   "name": "솔루스첨단소재",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260319000659",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [
+    {
+     "group": "display",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "OLED"
+     ],
+     "quote": "OLED사업부문 · 제품/상품및 기타매출 · OLED",
+     "revenueShare": 0.186
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "344820",
+   "name": "KCC글라스",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260319000948",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 395143000000,
+   "exportShare": 0.20800000000000002,
+   "productRows": 8
+  },
+  {
+   "code": "352820",
+   "name": "하이브",
+   "sector": "코스피 오락·문화",
+   "report": {
+    "rcept_no": "20260320000802",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [
+    {
+     "group": "entertainment",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음반"
+     ],
+     "quote": "음반/음원 · 음반, 음원 등",
+     "revenueShare": 0.292
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 8
+  },
+  {
+   "code": "353200",
+   "name": "대덕전자",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260318001514",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "인쇄회로"
+     ],
+     "quote": "PCB사업부문 · 제품 · 인쇄회로기판",
+     "revenueShare": null,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 2
+  },
+  {
+   "code": "361610",
+   "name": "SK아이이테크놀로지",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260316001149",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "battery_materials",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "분리막"
+     ],
+     "quote": "LiBS · 제품 등 · 분리막 등",
+     "revenueShare": 1
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 73646000000,
+   "exportShare": 0.7,
+   "productRows": 2
+  },
+  {
+   "code": "373220",
+   "name": "LG에너지솔루션",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260312000217",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260312"
+   },
+   "links": [
+    {
+     "group": "battery",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "배터리",
+      "ESS"
+     ],
+     "quote": "에너지솔루션 · EV용 배터리, ESS용 배터리,소형 Application용 배터리 등 · 국내 및 해외 · 자동차 관련 업체 및정보통신업체 · 경기변동,정부정책",
+     "revenueShare": 1,
+     "alsoInReport": true
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 9858277000000,
+   "exportShare": 0.41600000000000004,
+   "productRows": 1
+  },
+  {
+   "code": "377740",
+   "name": "바이오노트",
+   "sector": "코스피 제약",
+   "report": {
+    "rcept_no": "20260318001576",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "medical_devices",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "진단"
+     ],
+     "quote": "[진단 질환별 Rapid 반제품]",
+     "revenueShare": null
+    },
+    {
+     "group": "pharma",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "백신"
+     ],
+     "quote": "[CaniFlu-max 백신 제품]",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 82182000000,
+   "exportShare": 0.695,
+   "productRows": 18
+  },
+  {
+   "code": "383220",
+   "name": "F&F",
+   "sector": "코스피 섬유·의류",
+   "report": {
+    "rcept_no": "20260318001512",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [
+    {
+     "group": "components",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "MLB"
+     ],
+     "quote": "패션부문 · 국내 패션 · DISCOVERY, MLB, MLB KIDS,DUVETICA, SUPRA, SERGIO TACCHINI / 패션부문 · 해외 패션 · DISCOVERY, MLB, MLB KIDS,DUVETICA, SUPRA, SERGIO TACCHINI",
+     "revenueShare": 1,
+     "reason": "검토: 「MLB」는 의류 브랜드, 음반은 기타 묶음"
+    },
+    {
+     "group": "entertainment",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "음반"
+     ],
+     "quote": "기타부문 · 기타부문 · 매니지먼트, 음반, 음원 등",
+     "revenueShare": null,
+     "reason": "검토: 「MLB」는 의류 브랜드, 음반은 기타 묶음"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 4
+  },
+  {
+   "code": "439260",
+   "name": "대한조선",
+   "sector": "코스피 운송장비·부품",
+   "report": {
+    "rcept_no": "20260323000620",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260323"
+   },
+   "links": [
+    {
+     "group": "ships",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "선박"
+     ],
+     "quote": "선박 · 원유운반선(*1) / 선박 · 정유운반선(*2) / 선박 · 컨테이너선(*3)",
+     "revenueShare": 1.178
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 11
+  },
+  {
+   "code": "450080",
+   "name": "에코프로머티",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260320000475",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260320"
+   },
+   "links": [
+    {
+     "group": "battery_materials",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "전구체"
+     ],
+     "quote": "전구체 등 · P-NCM, P-NC 등",
+     "revenueShare": 0.861
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 251957000000,
+   "exportShare": 0.642,
+   "productRows": 2
+  },
+  {
+   "code": "454910",
+   "name": "두산로보틱스",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260318001562",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [
+    {
+     "group": "robots",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "로봇"
+     ],
+     "quote": "협동로봇 · 로봇 Arm · 2018년",
+     "revenueShare": 0.603
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 16
+  },
+  {
+   "code": "456040",
+   "name": "OCI",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260313000943",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [
+    {
+     "group": "chemicals",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "폴리"
+     ],
+     "quote": "베이직케미컬 · 제품 · 반도체용 폴리실리콘,과산화수소 등",
+     "revenueShare": 0.28
+    }
+   ],
+   "heldBack": [
+    {
+     "quote": "기타 · 상품 · 식음료 판매 등",
+     "groups": [
+      "food"
+     ],
+     "reason": "매출유형이 상품(사서 파는 것)"
+    },
+    {
+     "group": "solar",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "태양광"
+     ],
+     "quote": "에너지솔루션 · 제품 · 태양광 발전",
+     "revenueShare": 0,
+     "reason": "매출 비중 5% 미만"
+    }
+   ],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 9
+  },
+  {
+   "code": "457190",
+   "name": "이수스페셜티케미컬",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260319001027",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 316426323000,
+   "exportShare": 0.769,
+   "productRows": 3
+  },
+  {
+   "code": "460850",
+   "name": "동국씨엠",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260317000766",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260317"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "강판",
+      "컬러강판",
+      "냉연",
+      "도금강"
+     ],
+     "quote": "철강부문 · 동국씨엠(주) · 컬러강판 / 철강부문 · 동국씨엠(주) · 냉연도금강판 / 철강부문 · 동국씨엠(주) · 컬러강판 / 철강부문 · 동국씨엠(주) · 컬러강판",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [
+    {
+     "group": "computers",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "가전"
+     ],
+     "quote": "철강부문 · 아주스틸(주) · 영상가전 / 철강부문 · 아주스틸(주) · 생활가전 / 철강부문 · Aju Steel USA, Inc. · 영상가전 / 철강부문 · Aju Steel USA, Inc. · 생활가전",
+     "revenueShare": null,
+     "reason": "검토: 가전·자동차용 강판(용도)"
+    },
+    {
+     "group": "autoparts",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "자동차 부품"
+     ],
+     "quote": "철강부문 · 아주스틸(주) · 자동차 부품 / 철강부문 · Aju Steel USA, Inc. · 자동차 부품 / 철강부문 · 아주스틸(주) · 자동차 부품 / 철강부문 · 아주스틸(주) · 자동차 부품",
+     "revenueShare": null,
+     "reason": "검토: 가전·자동차용 강판(용도)"
+    }
+   ],
+   "exportKrw": 1589841000000,
+   "exportShare": 0.5479999999999999,
+   "productRows": 42
+  },
+  {
+   "code": "460860",
+   "name": "동국제강",
+   "sector": "코스피 금속",
+   "report": {
+    "rcept_no": "20260313000519",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260313"
+   },
+   "links": [
+    {
+     "group": "steel",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "형강",
+      "후판"
+     ],
+     "quote": "철강부문 · 봉형강 / 철강부문 · 후판 / 철강부문 · 봉형강 / 철강부문 · 봉형강",
+     "revenueShare": null
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 399992000000,
+   "exportShare": 0.125,
+   "productRows": 10
+  },
+  {
+   "code": "462520",
+   "name": "조선내화",
+   "sector": "코스피 비금속",
+   "report": {
+    "rcept_no": "20260319000141",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260319"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 3
+  },
+  {
+   "code": "483650",
+   "name": "달바글로벌",
+   "sector": "코스피 화학",
+   "report": {
+    "rcept_no": "20260407001978",
+    "name": "[기재정정]사업보고서 (2025.12)",
+    "date": "20260407"
+   },
+   "links": [
+    {
+     "group": "cosmetics",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "화장품"
+     ],
+     "quote": "화장품 · d'Alba · 미스트 / 화장품 · d'Alba · 선케어 / 화장품 · d'Alba · 크림 / 화장품 · d'Alba · 마스크팩",
+     "revenueShare": 0.985
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": null,
+   "exportShare": null,
+   "productRows": 11
+  },
+  {
+   "code": "484870",
+   "name": "엠앤씨솔루션",
+   "sector": "코스피 기계·장비",
+   "report": {
+    "rcept_no": "20260318000447",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260318"
+   },
+   "links": [],
+   "heldBack": [],
+   "exportKrw": 190538000000,
+   "exportShare": 0.47200000000000003,
+   "productRows": 0
+  },
+  {
+   "code": "489790",
+   "name": "한화비전",
+   "sector": "코스피 전기·전자",
+   "report": {
+    "rcept_no": "20260316001204",
+    "name": "사업보고서 (2025.12)",
+    "date": "20260316"
+   },
+   "links": [
+    {
+     "group": "semis",
+     "source": "사업보고서 II-2 주요 제품",
+     "terms": [
+      "본더"
+     ],
+     "quote": "산업용장비 · 한화세미텍(주)및해외판매법인 · 상     품제     품용     역기타매출등 · 반도체 · 플립칩본더, 다이본더 등 · DECAN Series, SM Series 등",
+     "revenueShare": 0.062
+    }
+   ],
+   "heldBack": [],
+   "exportKrw": 1840000,
+   "exportShare": 0.56,
+   "productRows": 6
+  }
+ ]
+}
