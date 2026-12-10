@@ -112,3 +112,6 @@ export function indexLevel(bars) {
   const med = cs[Math.floor(cs.length / 2)];
   return med > 20000 ? bars.map(b => ({...b, close: b.close / 100})) : bars || [];
 }
+// A file saved today is reused, except one saved before the close once the close has passed (it lacks today's close).
+// Files without savedTime (older versions) count as saved before the close.
+export const savedIsFresh = (saved, today, hhmm) => Boolean(saved) && saved.savedDate === today && (String(hhmm) < '1540' || String(saved.savedTime || '0000') >= '1540');

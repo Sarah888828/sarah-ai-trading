@@ -160,3 +160,15 @@ test('research prices: no intraday bar of today before the close, Kiwoom index p
   assert.deepEqual(indexLevel([{date: '20160104', close: 191876}, {date: '20160105', close: 193053}]).map(b => b.close), [1918.76, 1930.53]);
   assert.deepEqual(indexLevel([{date: '20261208', close: 5328.41}]).map(b => b.close), [5328.41]);
 });
+
+test('a price file saved before the close is reused only until the close', async () => {
+  const {savedIsFresh, closedBars, indexLevel} = await import('./research-data.mjs');
+  assert.equal(savedIsFresh({savedDate: '20261210', savedTime: '0840'}, '20261210', '1306'), true);
+  assert.equal(savedIsFresh({savedDate: '20261210', savedTime: '0840'}, '20261210', '1600'), false); // refetch for today's close
+  assert.equal(savedIsFresh({savedDate: '20261210'}, '20261210', '1600'), false); // older file without a time
+  assert.equal(savedIsFresh({savedDate: '20261210', savedTime: '1545'}, '20261210', '1600'), true);
+  assert.equal(savedIsFresh({savedDate: '20261209', savedTime: '1600'}, '20261210', '0900'), false);
+  // the 2026-12-10 08:40 file: today's bar carries 12/09's close, KOSPI in points × 100 → cleaned when served
+  const file = [{date: '20261209', close: 526088}, {date: '20261210', close: 526088}];
+  assert.deepEqual(indexLevel(closedBars(file, '20261210', '1306')), [{date: '20261209', close: 5260.88}]);
+});
