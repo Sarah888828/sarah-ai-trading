@@ -54,3 +54,13 @@ test('daily chart reads follow cont-yn/next-key, stop at the start date and drop
  assert.equal(sent.length,2); assert.equal(sent[1]['cont-yn'],'Y'); assert.equal(sent[1]['next-key'],'K1');
  await assert.rejects(q.tr('kt10000',{}),/허용되지 않은/);
 });
+test('a throttled call (1700, too many requests) waits and is asked again, at most three times',async()=>{
+ let calls=0;const waits=[];
+ const fetchImpl=async url=>{if(url.endsWith('/oauth2/token'))return response({return_code:0,token:'t',expires_dt:'20261129120000'});calls++;
+  return calls<3?{ok:true,status:200,json:async()=>({return_code:5,return_msg:'[1700:허용된 요청 개수를 초과하였습니다]'})}:response({return_code:0,stk_dt_pole_chart_qry:[{dt:'20261209',cur_prc:'100'}]});};
+ const q=createKiwoomClient({key:'dummy',secret:'dummy',fetchImpl,now,pace:fn=>fn(),wait:async ms=>{waits.push(ms)}});
+ assert.equal((await q.chart('ka10081',{stk_cd:'005930'},{})).length,1);
+ assert.deepEqual(waits,[1000,2000]);
+ const always=createKiwoomClient({key:'dummy',secret:'dummy',now,pace:fn=>fn(),wait:async()=>{},fetchImpl:async url=>url.endsWith('/oauth2/token')?response({return_code:0,token:'t',expires_dt:'20261129120000'}):{ok:true,status:200,json:async()=>({return_code:5,return_msg:'1700'})}});
+ await assert.rejects(always.tr('ka10081',{}),e=>!/1700/.test(e.message));
+});

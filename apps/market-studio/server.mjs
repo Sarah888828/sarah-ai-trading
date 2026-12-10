@@ -25,7 +25,8 @@ import { sectorRanking } from './market-stats.mjs';
 import { createStoreClient, createBatcher, quoteRow, portfolioPayload } from './store.mjs';
 import { createDailyRecorder } from './daily-record.mjs';
 import { checkPortfolio, stockWeights, performance } from './research-portfolio.mjs';
-import { loadPortfolios, loadGroups, loadExports, loadMapping, linksOf, closeMap, capOn, masterCloseDate, exportMomentumView } from './research-data.mjs';
+import { loadPortfolios, loadGroups, loadExports, loadMapping, linksOf, closeMap, capOn, masterCloseDate, exportMomentumView, closedBars, indexLevel } from './research-data.mjs';
+const kstTime=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).replace(':','');
 import { mockResearchBars } from './mock.mjs';
 // MOCK=1 answers every 나무 request with fake data from mock.mjs (no key, no network); PORT lets a test server avoid 8766.
 // MOCK_DELAY_MS delays each fake 나무 request, like the real network (a /api/snap makes two requests).
@@ -289,31 +290,36 @@ const researchDir=join(root,mock?'data/mock/research':'data/research');
 const researchBarsDir=join(researchDir,'bars');
 async function savedResearch(name){try{return JSON.parse(await readFile(join(researchBarsDir,`${name}.json`),'utf8'));}catch{return null;}}
 async function keepResearch(name,data){await mkdir(researchBarsDir,{recursive:true});await writeFileAsync(join(researchBarsDir,`${name}.json`),JSON.stringify(data),'utf8');return data;}
+// The first price source that answers wins; one that fails or returns nothing hands over to the next
+// (키움 → 나무 → the saved file). The last error is thrown only when every source failed and nothing is saved.
+async function firstSource(steps,saved){
+  let last=null;
+  for(const step of steps){try{const d=await step();if(d)return d;}catch(err){last=err;}}
+  if(saved)return saved;
+  throw last||new Error('가격이 없습니다. 키를 설정하거나 update-research-prices.mjs로 가격 파일을 받으세요.');
+}
 async function researchBars(code){
   if(!/^[0-9A-Z]{6}$/.test(code))throw new Error('종목 코드 형식이 틀렸습니다.');
   const saved=await savedResearch(code), today=kstDate();
   if(saved?.savedDate===today||mock&&saved)return saved;
   if(mock)return keepResearch(code,{code,bars:mockResearchBars(code),source:'[모의] 가짜 일봉',adjusted:true,savedDate:today});
-  try{
-    if(kiwoomReady){const bars=await kiwoomQuote.chart('ka10081',{stk_cd:code,base_dt:today,upd_stkpc_tp:'1'},{since:'20160101',maxPages:8});
-      if(bars.length)return keepResearch(code,{code,bars:bars.map(b=>({date:b.date,close:b.close})),source:'키움 ka10081 주식일봉(수정주가)',adjusted:true,savedDate:today});}
-    if(configured()){const d=await longBars(code);return keepResearch(code,{code,bars:d.bars.map(b=>({date:b.date,close:b.close})),source:d.source,adjusted:false,cut:d.cut,savedDate:today});}
-  }catch(err){if(!saved)throw err;}
-  if(saved)return saved;
-  throw new Error('가격이 없습니다. 키를 설정하거나 update-research-prices.mjs로 가격 파일을 받으세요.');
+  return firstSource([
+    async()=>{if(!kiwoomReady)return null;const bars=closedBars(await kiwoomQuote.chart('ka10081',{stk_cd:code,base_dt:today,upd_stkpc_tp:'1'},{since:'20160101',maxPages:10}),today,kstTime());
+      return bars.length?keepResearch(code,{code,bars:bars.map(b=>({date:b.date,close:b.close})),source:'키움 ka10081 주식일봉(수정주가)',adjusted:true,savedDate:today}):null;},
+    async()=>{if(!configured())return null;const d=await longBars(code);
+      return keepResearch(code,{code,bars:closedBars(d.bars,today,kstTime()).map(b=>({date:b.date,close:b.close})),source:d.source,adjusted:false,cut:d.cut,savedDate:today});},
+  ],saved);
 }
 async function researchKospi(){
   const saved=await savedResearch('KOSPI'), today=kstDate();
   if(saved?.savedDate===today||mock&&saved)return saved;
   if(mock)return keepResearch('KOSPI',{code:'KOSPI',bars:mockResearchBars('KOSPI'),source:'[모의] 가짜 지수',savedDate:today});
-  try{
-    if(kiwoomReady){const bars=await kiwoomQuote.chart('ka20006',{inds_cd:'001',base_dt:today},{since:'20160101',maxPages:8});
-      if(bars.length)return keepResearch('KOSPI',{code:'KOSPI',bars:bars.map(b=>({date:b.date,close:b.close})),source:'키움 ka20006 업종일봉(코스피)',savedDate:today});}
-    if(configured()){const q=await indexCache.KOSPI();const merged=[...new Map([...(saved?.bars||[]),...q.bars].map(b=>[b.date,{date:b.date,close:b.close}])).values()].sort((a,b)=>a.date.localeCompare(b.date));
-      return keepResearch('KOSPI',{code:'KOSPI',bars:merged,source:'나무 지수 기간별 시세(코스피, 최근 30거래일씩 누적)',savedDate:today});}
-  }catch(err){if(!saved)throw err;}
-  if(saved)return saved;
-  throw new Error('코스피 일봉이 없습니다.');
+  return firstSource([
+    async()=>{if(!kiwoomReady)return null;const bars=indexLevel(closedBars(await kiwoomQuote.chart('ka20006',{inds_cd:'001',base_dt:today},{since:'20160101',maxPages:10}),today,kstTime()));
+      return bars.length?keepResearch('KOSPI',{code:'KOSPI',bars:bars.map(b=>({date:b.date,close:b.close})),source:'키움 ka20006 업종일봉(코스피)',savedDate:today}):null;},
+    async()=>{if(!configured())return null;const q=await indexCache.KOSPI();const merged=[...new Map([...(saved?.bars||[]),...closedBars(q.bars,today,kstTime())].map(b=>[b.date,{date:b.date,close:b.close}])).values()].sort((a,b)=>a.date.localeCompare(b.date));
+      return keepResearch('KOSPI',{code:'KOSPI',bars:merged,source:'나무 지수 기간별 시세(코스피, 최근 30거래일씩 누적)',savedDate:today});},
+  ],saved);
 }
 const researchMaster=()=>readFile(join(root,'master.json'),'utf8').then(JSON.parse);
 const researchMeta=()=>readFile(join(root,'master-meta.json'),'utf8').then(JSON.parse).catch(()=>({}));
