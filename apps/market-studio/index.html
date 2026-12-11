@@ -441,6 +441,15 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 .lab-funnel .fb i{display:block;height:100%;background:var(--primary)}
 .lab-funnel b{text-align:right;font-variant-numeric:tabular-nums}
 .lab-funnel small{grid-column:1/-1;color:var(--on-surface-subtle);font-size:var(--text-sm)}
+.lab-check{flex-direction:row!important;align-items:center;gap:6px!important;color:var(--on-surface)!important}
+.lab-check input{width:auto!important}
+.lab-sub{margin:10px 0 2px;font-size:var(--text-sm);color:var(--on-surface-muted)}
+.lab-metrics .lab-bh td{color:var(--on-surface-subtle);font-size:var(--text-sm);border-top:0;padding-top:0}
+.lab-metrics .lab-key td:first-child{font-weight:600}
+.lab-win{color:var(--primary);font-weight:700}
+.lab-lose{color:var(--warn)}
+.lab-batch small{display:block;color:var(--on-surface-subtle);font-size:var(--text-sm)}
+.lab-counts{font-variant-numeric:tabular-nums;white-space:normal}
 .lab-card{border:1px solid var(--outline);border-radius:var(--radius-md);padding:14px 16px;margin-top:12px}
 .lab-card h3{margin:0 0 6px;font-size:var(--text-body)}
 .lab-card.lab-dropped{border-style:dashed;background:var(--surface-low)}
@@ -588,7 +597,9 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 <h2 class="rs-part" id="labGaHead">조건 조합 전략(유전 알고리즘)</h2>
 <section class="card heat"><div class="heat-head"><h2>실행</h2><span class="practice-badge">시뮬레이션, 실제 주문 아님</span></div>
 <form id="labForm" class="lab-form">
-<label class="lab-wide">종목(최대 3개, 묶음이면 자금을 똑같이 나눔) <input id="labStock" list="labStocks" placeholder="삼성전자 또는 005930 입력 후 Enter" autocomplete="off"><span class="lab-chips" id="labChips"></span></label><datalist id="labStocks"></datalist>
+<label class="lab-wide">종목(묶음은 최대 3개, 자금을 똑같이 나눔) <input id="labStock" list="labStocks" placeholder="삼성전자 또는 005930 입력 후 Enter" autocomplete="off"><span class="lab-chips" id="labChips"></span></label><datalist id="labStocks"></datalist>
+<label class="lab-wide lab-check"><input type="checkbox" id="labEach"> 종목마다 따로 실행(최대 10개, 나머지 종목이 서로의 다른 종목 검증에 쓰임)</label>
+<label class="lab-wide">다른 종목 검증(선택, 비슷한 종목. 실행 종목과 합쳐 10개까지) <input id="labPeer" list="labStocks" placeholder="SK하이닉스, KODEX 200 …" autocomplete="off"><span class="lab-chips" id="labPeerChips"></span></label>
 <label>기간 <select id="labPeriod"><option value="all">받은 전체(최대 약 4년)</option><option value="3y">최근 약 3년</option><option value="2y">최근 약 2년</option></select></label>
 <label>적합도 기준 <select id="labFitness"><option value="retDD">낙폭 대비 수익</option><option value="net">순이익</option><option value="sharpe">샤프</option><option value="pf">수익팩터</option></select></label>
 <label>개체군 크기 <input id="labPop" type="number" min="10" max="300" value="60"></label>
@@ -598,12 +609,14 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 <p>구간은 학습 → 검증 → 아웃오브샘플 순서입니다. 아웃오브샘플은 마지막 검사 전까지 쓰지 않습니다. 거래세를 비우면 주식 0.20%, ETF·ETN 0%를 씁니다.</p>
 <div class="lab-form">
 <label>학습 비율(%) <input id="labTrain" type="number" min="30" max="80" value="60"></label><label>검증 비율(%) <input id="labVal" type="number" min="10" max="40" value="20"></label>
-<label>최소 거래 수(학습) <input id="labMinTrades" type="number" min="1" max="100" value="8"></label><label>허용 최대 낙폭(%) <input id="labMaxDD" type="number" min="5" max="90" value="35"></label>
+<label>최소 거래 수(학습) <input id="labMinTrades" type="number" min="1" max="100" value="8"></label><label>연간 최소 거래 수(구간 길이에 비례) <input id="labPerYear" type="number" step="0.5" min="0" max="50" value="6"></label><label>허용 최대 낙폭(%) <input id="labMaxDD" type="number" min="5" max="90" value="35"></label>
 <label>후보 수(상위) <input id="labCand" type="number" min="1" max="100" value="30"></label>
+<label>단순 보유 비교 지표 <select id="labBhMetric"><option value="sharpe">샤프</option><option value="retDD">낙폭 대비 수익</option><option value="off">비교 안 함</option></select></label><label>단순 보유보다 앞설 차이 <input id="labBhMargin" type="number" step="0.1" min="-5" max="5" value="0"></label><label>비교 구간 <select id="labBhScope"><option value="inSample">학습+검증 합쳐서</option><option value="each">학습·검증 각각</option></select></label>
 <label>수수료(%, 매수·매도 각각) <input id="labFee" type="number" step="0.001" min="0" max="1" value="0.015"></label><label>매도 거래세(%) <input id="labTax" type="number" step="0.01" min="0" max="1" placeholder="자동"></label><label>슬리피지(%) <input id="labSlip" type="number" step="0.01" min="0" max="2" value="0.05"></label>
-<label>몬테카를로 섞기 횟수 <input id="labMc" type="number" min="50" max="2000" value="300"></label><label>거래 빼기 확률(%) <input id="labSkip" type="number" min="0" max="50" value="10"></label>
+<label>몬테카를로 부트스트랩 횟수 <input id="labMc" type="number" min="50" max="2000" value="500"></label><label>체결가 흔들기(±%) <input id="labJitter" type="number" step="0.1" min="0" max="5" value="0.5"></label><label>거래마다 추가 비용 최대(%) <input id="labMcCost" type="number" step="0.1" min="0" max="5" value="0.4"></label>
 <label>파라미터·비용 흔들기 횟수 <input id="labPert" type="number" min="10" max="500" value="60"></label><label>흔들기 통과(수익 비율 %) <input id="labPertPass" type="number" min="30" max="100" value="70"></label>
 <label>워크포워드 재최적화 횟수 <input id="labWf" type="number" min="2" max="12" value="5"></label><label>워크포워드 OOS 비율(%) <input id="labWfOos" type="number" min="10" max="50" value="20"></label><label>워크포워드 통과(수익 구간 %) <input id="labWfPass" type="number" min="30" max="100" value="60"></label>
+<label>다른 종목 통과 비율(%) <input id="labPeerPass" type="number" min="0" max="100" value="60"></label><label>다른 종목 기준 <select id="labPeerRule"><option value="profit">수익</option><option value="beatBh">수익 + 단순 보유보다 나음</option></select></label>
 </div></details>
 <div class="lab-wide"><button class="small-btn primary" id="labRun">실행</button></div>
 </form>
@@ -616,7 +629,8 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 <li>신호는 그날 종가까지의 일봉으로만 판단하고, 다음 날 시가에 삽니다(롱 전용, 한 번에 한 포지션, 가진 현금 전부, 정수 주). 손절·익절은 장중 그 가격에, 시가가 이미 넘었으면 시가에 팝니다. 같은 날 둘 다 닿으면 손절로 봅니다.</li>
 <li>재료: 이동평균 교차·위치, RSI 과매도·강세, 볼린저 밴드 아래·위, 직전 최고가 돌파, 거래량 급증, 이동평균 위 추세. 진입은 1~3개를 AND로 묶고, 청산은 손절·익절·보유일·반대 신호 중 고릅니다.</li>
 <li>유전 알고리즘: 무작위 개체군 → 학습 구간 적합도 → 토너먼트 선택, 교배, 돌연변이(상위 2개는 그대로). 같은 시드면 같은 결과입니다.</li>
-<li>거름망(쉬운 것부터, 떨어지면 바로 탈락): ① 학습 거래 수·손익·낙폭, 검증 구간 손익 ② 몬테카를로로 거래 순서를 섞고 일부를 빼서 95% 구간 하단 수익과 상단 낙폭 ③ 파라미터를 이웃 값으로, 수수료를 1~2배·슬리피지를 1~3배로 흔들어 수익 비율 ④ 학습+검증 안에서 워크포워드(구간마다 숫자를 다시 맞추고 다음 구간을 거래) ⑤ 아웃오브샘플 성적(거래 2회 이상, 손익·낙폭).</li>
+<li>거름망(쉬운 것부터, 떨어지면 바로 탈락): ① 기본 기준: 구간마다 최소 거래 수(최소 거래 수와 "연간 최소 거래 수 × 구간 햇수" 중 큰 값), 학습 손익·낙폭, 검증 손익 ② 단순 보유 비교: 같은 종목을 첫날 시가에 사서 마지막 날 종가에 판 성과(같은 비용)보다 샤프 또는 낙폭 대비 수익이 높아야 함 ③ 몬테카를로 부트스트랩: 거래를 복원추출로 다시 뽑고 체결가를 흔들고 비용을 무작위로 더해 95% 하한 수익이 0보다 크고 95% 상한 낙폭이 허용 낙폭 이하 ④ 파라미터를 이웃 값으로, 수수료를 1~2배·슬리피지를 1~3배로 흔들어 수익 비율 ⑤ 학습+검증 안에서 워크포워드(구간마다 숫자를 다시 맞추고 다음 구간을 거래) ⑥ 다른 종목: 같은 규칙을 다른 종목의 같은 기간(아웃오브샘플 시작 전까지)에 돌려 수익(또는 단순 보유보다 나음) 비율 ⑦ 아웃오브샘플 성적(최소 거래 수, 손익·낙폭, 단순 보유 비교).</li>
+<li>1단계의 "거래 순서 섞기"는 최종 손익이 늘 같아 거의 거르지 못했습니다(2026-12-12 실제 8종목 후보 150개 중 0개 탈락). 부트스트랩은 같은 후보 중 37%를 걸렀고, 거래가 적을수록 하한이 낮아져 운 좋은 몇 번의 거래로는 통과하지 못합니다.</li>
 <li>지표: 순이익, 최대 낙폭, 낙폭 대비 수익(순이익 ÷ 최대 낙폭 금액), 수익팩터(이익 합 ÷ 손실 합), 샤프(일간 수익률, 연 252일, 무위험 0), 승률, 거래 수, 정체 기간(새 고점 사이 가장 긴 거래일 수). 휴대폰에서는 표의 "전체" 열을 숨깁니다.</li>
 <li>일봉은 차트 복기와 같은 캐시(종목당 하루 한 번 나무 조회, 최대 1,000봉)를 씁니다. 수정주가가 아니어서 하루 ±30%를 넘는 변동 이전은 뺍니다.</li></ul></section>
 </div>

@@ -2,8 +2,8 @@
 // result, and the out-of-sample bars cannot change anything before the final check.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepare, simulate, evaluate, metrics, rsiOf, priorExtreme, describe, alignSeries } from './backtest.mjs';
-import { runLab, rng, randomStrategy, keyOf, splitRanges, monteCarloTrades } from './strategy-lab.mjs';
+import { prepare, simulate, evaluate, metrics, rsiOf, priorExtreme, describe, alignSeries, buyHoldRun } from './backtest.mjs';
+import { runLab, rng, randomStrategy, keyOf, splitRanges, monteCarloTrades, tradesNeeded, cleanSettings } from './strategy-lab.mjs';
 
 const day = i => { const d = new Date(Date.UTC(2022, 0, 3) + i * 86400000); return d.toISOString().slice(0, 10).replaceAll('-', ''); };
 const bar = (i, close, open = close, extra = {}) => ({date: day(i), open, high: Math.max(open, close) * 1.01, low: Math.min(open, close) * 0.99, close, volume: 1000, ...extra});
@@ -105,7 +105,7 @@ test('the same seed gives the same result; another seed explores differently', a
   const a = await runLab(series, {...quick, seed: 5}), b = await runLab(series, {...quick, seed: 5}), c = await runLab(series, {...quick, seed: 6});
   assert.deepEqual(a, b);
   assert.notDeepEqual(a.generationBest, c.generationBest);
-  assert.equal(a.funnel.map(f => f.stage).join('>'), '생성>후보>기본 기준>몬테카를로 순서·제외>몬테카를로 파라미터·비용>워크포워드>아웃오브샘플');
+  assert.equal(a.funnel.map(f => f.stage).join('>'), '생성>후보>기본 기준>단순 보유 비교>몬테카를로 부트스트랩>몬테카를로 파라미터·비용>워크포워드>다른 종목>아웃오브샘플');
   for (let i = 1; i < a.funnel.length; i++) assert.ok(a.funnel[i].count <= a.funnel[i - 1].count);
 });
 
@@ -113,8 +113,45 @@ test('out-of-sample bars change nothing before the final check', async () => {
   const bars = wave(700), R = splitRanges(bars.length, {train: 0.6, val: 0.2});
   const other = bars.map((b, i) => i >= R.oos[0] ? {...b, open: b.open * 0.5, high: b.high * 0.5, low: b.low * 0.5, close: b.close * 0.5} : b);
   const a = await runLab([{code: 'T', name: 't', bars, costs}], quick), b = await runLab([{code: 'T', name: 't', bars: other, costs}], quick);
-  assert.deepEqual(a.funnel.slice(0, 6), b.funnel.slice(0, 6));
+  assert.deepEqual(a.funnel.slice(0, -1), b.funnel.slice(0, -1));
   assert.deepEqual(a.generationBest, b.generationBest);
+  assert.deepEqual(a.buyHold.inSample, b.buyHold.inSample);
+});
+
+test('peer bars from the OOS start onward change nothing before the final check', async () => {
+  const bars = wave(700), R = splitRanges(bars.length, {train: 0.6, val: 0.2});
+  const peer = wave(700, 9), cut = bars[R.oos[0]].date;
+  const other = peer.map(b => b.date >= cut ? {...b, open: b.open * 2, high: b.high * 2, low: b.low * 0.3, close: b.close * 2} : b);
+  const s = [{code: 'T', name: 't', bars, costs}];
+  const a = await runLab(s, quick, {peers: [{code: 'P', name: 'p', bars: peer, costs}]}), b = await runLab(s, quick, {peers: [{code: 'P', name: 'p', bars: other, costs}]});
+  assert.deepEqual(a.funnel.slice(0, -1), b.funnel.slice(0, -1));
+  assert.ok(a.funnel.find(f => f.stage === '다른 종목').reasons, 'the peer stage ran');
+  const none = await runLab(s, quick);
+  assert.match(none.funnel.find(f => f.stage === '다른 종목').note, /건너뜀/);
+});
+
+test('buy and hold pays the same costs as a strategy and the comparison stage can be strict or off', async () => {
+  const bars = Array.from({length: 10}, (_, i) => bar(i, 100 + i, 100 + i));
+  const c = {fee: 0.001, tax: 0.002, slip: 0.01}, run = buyHoldRun([prepare(bars, {costs: c})], {capital: 1_000_000});
+  const px = 100 * 1.01, qty = Math.floor(1_000_000 / (px * 1.001)), cost = qty * px * 1.001;
+  const end = 1_000_000 - cost + qty * 109 * 0.99 * (1 - 0.001 - 0.002);
+  assert.ok(Math.abs(run.equity.at(-1).value - end) < 1e-6);
+  assert.equal(run.equity.length, 10);
+  const series = [{code: 'T', name: 't', bars: wave(700), costs}];
+  const strict = await runLab(series, {...quick, bhMargin: 100}), off = await runLab(series, {...quick, bhMetric: 'off'});
+  const at = (r, name) => r.funnel.find(f => f.stage === name);
+  assert.equal(at(strict, '단순 보유 비교').count, 0);
+  assert.equal(at(off, '단순 보유 비교').count, at(off, '기본 기준').count);
+  assert.ok(Number.isFinite(strict.buyHold.oos.sharpe) && Number.isFinite(strict.buyHold.train.retDD));
+});
+
+test('minimum trades grow with the segment length', () => {
+  assert.equal(tradesNeeded(600, 6, 8), 14);
+  assert.equal(tradesNeeded(200, 6, 1), 5);
+  assert.equal(tradesNeeded(200, 0, 2), 2); // 0 turns the length rule off
+  assert.equal(cleanSettings({tradesPerYear: 999, bhMetric: 'x', peerRule: 'beatBh'}).tradesPerYear, 50);
+  assert.equal(cleanSettings({bhMetric: 'x'}).bhMetric, 'sharpe');
+  assert.equal(cleanSettings({peerRule: 'beatBh'}).peerRule, 'beatBh');
 });
 
 test('zero survivors still explain why', async () => {
@@ -125,10 +162,18 @@ test('zero survivors still explain why', async () => {
   assert.throws(() => splitRanges(150, {train: 0.6, val: 0.2}), /일봉이 부족합니다/);
 });
 
-test('Monte Carlo resampling is seeded and its 95% bounds bracket the median', () => {
-  const trades = [100, -50, 80, -30, 60, -20, 40, 10].map(pnl => ({pnl}));
-  const a = monteCarloTrades(trades, 1000, rng(1), 200, 0.1), b = monteCarloTrades(trades, 1000, rng(1), 200, 0.1);
+test('Monte Carlo bootstrap is seeded, brackets the median and fails a few lucky trades', () => {
+  const trades = [0.1, -0.05, 0.08, -0.03, 0.06, -0.02, 0.04, 0.01].map(ret => ({ret}));
+  const a = monteCarloTrades(trades, rng(1), 300, {jitter: 0.005, cost: 0.004}), b = monteCarloTrades(trades, rng(1), 300, {jitter: 0.005, cost: 0.004});
   assert.deepEqual(a, b);
-  assert.ok(a.net5 <= a.netMedian);
+  assert.ok(a.ret5 <= a.retMedian);
   assert.ok(a.dd95 >= 0 && a.dd95 < 1);
+  // Three trades, one loser: every order of them ends in profit, but resampling often draws the loser twice.
+  const few = [0.05, 0.04, -0.03].map(ret => ({ret}));
+  assert.ok(monteCarloTrades(few, rng(2), 500).ret5 < 0);
+  // The same edge over 30 trades holds up.
+  assert.ok(monteCarloTrades(Array.from({length: 10}, () => few).flat(), rng(2), 500).ret5 > 0);
+  // In a basket a trade moves only its share of the capital.
+  const half = monteCarloTrades([{ret: 0.1}], rng(3), 10, {weight: 0.5});
+  assert.ok(Math.abs(half.retMedian - 0.05) < 1e-12);
 });

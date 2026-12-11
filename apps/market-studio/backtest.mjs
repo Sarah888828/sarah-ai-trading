@@ -173,6 +173,23 @@ export function evaluate(ctxs, s, opts = {}) {
   return {equity, trades, capital, metrics: metrics(equity, trades, capital)};
 }
 
+// 단순 보유: buy at the first open of the range, hold, sell at the last close, with the same costs and whole shares as a
+// strategy. Several symbols split the capital evenly, like evaluate.
+export function buyHoldRun(ctxs, {from = 0, to = ctxs[0].bars.length - 1, capital = 10_000_000, costs = DEFAULT_COSTS} = {}) {
+  const part = capital / ctxs.length, trades = [];
+  const runs = ctxs.map(ctx => {
+    const {fee, tax, slip} = {...DEFAULT_COSTS, ...(ctx.costs || costs)}, bars = ctx.bars;
+    const px = bars[from].open * (1 + slip), qty = Math.floor(part / (px * (1 + fee))), cost = qty * px * (1 + fee), cash = part - cost;
+    const equity = [];
+    for (let i = from; i <= to; i++) equity.push(i === to ? cash + qty * bars[i].close * (1 - slip) * (1 - fee - tax) : cash + qty * bars[i].close);
+    const pnl = equity.at(-1) - part;
+    trades.push({code: ctx.code, pnl, ret: cost ? pnl / cost : 0});
+    return equity;
+  });
+  const equity = runs[0].map((_, i) => ({date: ctxs[0].bars[from + i].date, value: runs.reduce((a, r) => a + r[i], 0)}));
+  return {equity, trades, capital, metrics: metrics(equity, trades, capital)};
+}
+
 // Keep only the days every symbol traded, so a basket's equity can be summed day by day.
 export function alignSeries(list) {
   const common = list.map(x => new Set(x.bars.map(b => b.date))).reduce((a, b) => new Set([...a].filter(d => b.has(d))));
