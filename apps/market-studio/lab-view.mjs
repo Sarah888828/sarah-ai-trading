@@ -39,7 +39,7 @@ async function run(e) {
   if (picked.length > maxPicked()) { $('labStatus').textContent = '묶음 실행은 3개까지입니다. "종목마다 따로 실행"을 켜거나 종목을 빼세요.'; return; }
   const body = {
     codes: picked.map(m => m.code), peers: peers.map(m => m.code), each: $('labEach').checked, period: v('labPeriod'),
-    settings: {fitness: v('labFitness'), population: +v('labPop'), generations: +v('labGen'), seed: +v('labSeed'), split: {train: frac('labTrain'), val: frac('labVal')},
+    settings: {template: v('labTemplate'), fitness: v('labFitness'), population: +v('labPop'), generations: +v('labGen'), seed: +v('labSeed'), split: {train: frac('labTrain'), val: frac('labVal')},
       minTrades: +v('labMinTrades'), tradesPerYear: +v('labPerYear'), maxDD: frac('labMaxDD'), candidates: +v('labCand'),
       bhMetric: v('labBhMetric'), bhMargin: +v('labBhMargin'), bhScope: v('labBhScope'),
       mcRuns: +v('labMc'), mcJitter: frac('labJitter'), mcCost: frac('labMcCost'),
@@ -95,7 +95,8 @@ function funnel(r) {
   }));
   const g = r.ranges, need = r.need ? ` · 최소 거래 학습 ${r.need.train}·검증 ${r.need.val}·OOS ${r.need.oos}회` : '';
   const peerText = r.peers?.length ? ` · 다른 종목 ${r.peers.map(p => p.name).join(', ')}` : '';
-  $('labRange').textContent = `${r.names.map((n, i) => `${n}(${r.codes[i]})`).join(', ')}${need}${peerText} · 학습 ${md(g.train.from)}~${md(g.train.to)}(${g.train.days}일) · 검증 ${md(g.val.from)}~${md(g.val.to)}(${g.val.days}일) · 아웃오브샘플 ${md(g.oos.from)}~${md(g.oos.to)}(${g.oos.days}일) · 시드 ${r.settings.seed}${r.mock ? ' · MOCK 가짜 데이터' : ''}`;
+  const kind = {bbSqueeze: '볼린저 스퀴즈 돌파', bbTrend: '볼린저 추세 추종', bbW: '볼린저 W 바닥'}[r.settings.template];
+  $('labRange').textContent = `${kind ? `[${kind}] ` : ''}${r.names.map((n, i) => `${n}(${r.codes[i]})`).join(', ')}${need}${peerText} · 학습 ${md(g.train.from)}~${md(g.train.to)}(${g.train.days}일) · 검증 ${md(g.val.from)}~${md(g.val.to)}(${g.val.days}일) · 아웃오브샘플 ${md(g.oos.from)}~${md(g.oos.to)}(${g.oos.days}일) · 시드 ${r.settings.seed}${r.mock ? ' · MOCK 가짜 데이터' : ''}`;
 }
 function equityChart(card, r) {
   const ns = 'http://www.w3.org/2000/svg', w = 760, h = 230, pad = 8, eq = card.equity, cap = r.settings.capital;
@@ -158,6 +159,7 @@ function strategyCard(card, r, i) {
   else if (card.mc) rb.push(`몬테카를로 ${card.mc.runs}회(순서 섞기·${Math.round(r.settings.mcSkip * 100)}% 빼기): 95% 하단 수익 ${won(card.mc.net5)}, 95% 상단 낙폭 ${pct(-card.mc.dd95)}`);
   if (card.perturb) rb.push(`파라미터·비용 흔들기 ${card.perturb.runs}회 중 수익 ${Math.round(card.perturb.share * 100)}%`);
   if (card.wf?.windows?.length) rb.push(`워크포워드 ${card.wf.windows.length}구간 중 수익 ${card.wf.good}구간, OOS 합계 ${won(card.wf.total)}${card.wf.wfe === null ? '' : `, 효율(WFE) ${card.wf.wfe}`}`);
+  for (const [tag, x] of Object.entries(card.tags || {})) rb.push(`${tag} 진입 ${x.trades}회(전체 기간, 그중 수익 ${x.wins}회)`);
   if (rb.length) { const ul = el('ul', 'mk-src'); ul.append(...rb.map(t => el('li', '', t))); box.append(ul); }
   if (card.peers?.length) box.append(el('p', 'lab-sub', `다른 종목 검증(학습+검증 기간, 같은 규칙·같은 숫자): 통과 기준 ${r.settings.peerRule === 'beatBh' ? '수익이 나고 단순 보유보다 나음' : '수익'}, ${Math.round(r.settings.peerPass * 100)}% 이상`), peerTable(card));
   return box;

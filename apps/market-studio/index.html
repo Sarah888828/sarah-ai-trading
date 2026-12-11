@@ -601,6 +601,7 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 <label class="lab-wide lab-check"><input type="checkbox" id="labEach"> 종목마다 따로 실행(최대 10개, 나머지 종목이 서로의 다른 종목 검증에 쓰임)</label>
 <label class="lab-wide">다른 종목 검증(선택, 비슷한 종목. 실행 종목과 합쳐 10개까지) <input id="labPeer" list="labStocks" placeholder="SK하이닉스, KODEX 200 …" autocomplete="off"><span class="lab-chips" id="labPeerChips"></span></label>
 <label>기간 <select id="labPeriod"><option value="all">받은 전체(최대 약 4년)</option><option value="3y">최근 약 3년</option><option value="2y">최근 약 2년</option></select></label>
+<label>전략 종류 <select id="labTemplate"><option value="">조건 조합(유전 알고리즘)</option><option value="bbSqueeze">볼린저 스퀴즈 돌파</option><option value="bbTrend">볼린저 추세 추종(%b·MFI)</option><option value="bbW">볼린저 W 바닥</option></select></label>
 <label>적합도 기준 <select id="labFitness"><option value="retDD">낙폭 대비 수익</option><option value="net">순이익</option><option value="sharpe">샤프</option><option value="pf">수익팩터</option></select></label>
 <label>개체군 크기 <input id="labPop" type="number" min="10" max="300" value="60"></label>
 <label>세대 수 <input id="labGen" type="number" min="2" max="100" value="25"></label>
@@ -631,6 +632,7 @@ button.sc-row{transition:background-color var(--dur-state) var(--ease-out)}
 <li>유전 알고리즘: 무작위 개체군 → 학습 구간 적합도 → 토너먼트 선택, 교배, 돌연변이(상위 2개는 그대로). 같은 시드면 같은 결과입니다.</li>
 <li>거름망(쉬운 것부터, 떨어지면 바로 탈락): ① 기본 기준: 구간마다 최소 거래 수(최소 거래 수와 "연간 최소 거래 수 × 구간 햇수" 중 큰 값), 학습 손익·낙폭, 검증 손익 ② 단순 보유 비교: 같은 종목을 첫날 시가에 사서 마지막 날 종가에 판 성과(같은 비용)보다 샤프 또는 낙폭 대비 수익이 높아야 함 ③ 몬테카를로 부트스트랩: 거래를 복원추출로 다시 뽑고 체결가를 흔들고 비용을 무작위로 더해 95% 하한 수익이 0보다 크고 95% 상한 낙폭이 허용 낙폭 이하 ④ 파라미터를 이웃 값으로, 수수료를 1~2배·슬리피지를 1~3배로 흔들어 수익 비율 ⑤ 학습+검증 안에서 워크포워드(구간마다 숫자를 다시 맞추고 다음 구간을 거래) ⑥ 다른 종목: 같은 규칙을 다른 종목의 같은 기간(아웃오브샘플 시작 전까지)에 돌려 수익(또는 단순 보유보다 나음) 비율 ⑦ 아웃오브샘플 성적(최소 거래 수, 손익·낙폭, 단순 보유 비교).</li>
 <li>1단계의 "거래 순서 섞기"는 최종 손익이 늘 같아 거의 거르지 못했습니다(2026-12-12 실제 8종목 후보 150개 중 0개 탈락). 부트스트랩은 같은 후보 중 37%를 걸렀고, 거래가 적을수록 하한이 낮아져 운 좋은 몇 번의 거래로는 통과하지 못합니다.</li>
+<li>볼린저 밴드 매매법(존 볼린저 「볼린저 밴드 투자기법」, 매수만): ① 스퀴즈 돌파: 밴드폭((위−아래)÷중심선)이 최근 125거래일 중 가장 좁은 날 뒤 20거래일 안에 종가가 위 밴드를 넘으면 매수, 중심선 아래로 내려오면 청산. 그 사이 종가가 먼저 아래 밴드를 깬 경우는 "헤드페이크"로 따로 셉니다. ② 추세 추종: %b &gt; 0.8이고 MFI(14) &gt; 80이면 매수, %b &lt; 0.2이고 MFI &lt; 20이면 청산. ③ W 바닥: 첫 저점(앞뒤 3일 중 최저)이 아래 밴드 밖, 40거래일 안의 두 번째 저점은 더 낮거나 3% 이내로 비슷하지만 %b &gt; 0, 그 뒤 두 저점 사이 최고가를 종가로 넘으면 매수, 위 밴드에 닿거나 중심선을 깨면 청산. 숫자(기간 10·20·30일, 배수 1.5·2·2.5, 스퀴즈 창 60·125·250일 등)만 유전 알고리즘으로 찾고, 같은 거름망(워크포워드는 이 숫자를 다시 맞춤)을 거칩니다.</li>
 <li>지표: 순이익, 최대 낙폭, 낙폭 대비 수익(순이익 ÷ 최대 낙폭 금액), 수익팩터(이익 합 ÷ 손실 합), 샤프(일간 수익률, 연 252일, 무위험 0), 승률, 거래 수, 정체 기간(새 고점 사이 가장 긴 거래일 수). 휴대폰에서는 표의 "전체" 열을 숨깁니다.</li>
 <li>일봉은 차트 복기와 같은 캐시(종목당 하루 한 번 나무 조회, 최대 1,000봉)를 씁니다. 수정주가가 아니어서 하루 ±30%를 넘는 변동 이전은 뺍니다.</li></ul></section>
 </div>

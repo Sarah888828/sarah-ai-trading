@@ -2,8 +2,8 @@
 // result, and the out-of-sample bars cannot change anything before the final check.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepare, simulate, evaluate, metrics, rsiOf, priorExtreme, describe, alignSeries, buyHoldRun } from './backtest.mjs';
-import { runLab, rng, randomStrategy, keyOf, splitRanges, monteCarloTrades, tradesNeeded, cleanSettings } from './strategy-lab.mjs';
+import { prepare, simulate, evaluate, metrics, rsiOf, priorExtreme, describe, alignSeries, buyHoldRun, mfiOf, BLOCKS } from './backtest.mjs';
+import { runLab, rng, randomStrategy, keyOf, splitRanges, monteCarloTrades, tradesNeeded, cleanSettings, TEMPLATES } from './strategy-lab.mjs';
 
 const day = i => { const d = new Date(Date.UTC(2022, 0, 3) + i * 86400000); return d.toISOString().slice(0, 10).replaceAll('-', ''); };
 const bar = (i, close, open = close, extra = {}) => ({date: day(i), open, high: Math.max(open, close) * 1.01, low: Math.min(open, close) * 0.99, close, volume: 1000, ...extra});
@@ -25,8 +25,8 @@ test('indicators at a bar use only that bar and earlier ones', () => {
 
 test('no future leak: bars after day k cannot change equity or trades before k', () => {
   const bars = wave(400), r = rng(11);
-  for (let t = 0; t < 40; t++) {
-    const s = randomStrategy(r), k = 150 + r.int(200);
+  for (let t = 0; t < 70; t++) {
+    const s = t < 40 ? randomStrategy(r) : randomStrategy(r, Object.keys(TEMPLATES)[t % 3]), k = 150 + r.int(200);
     const garbage = bars.map((b, i) => i >= k ? {...b, open: b.open * 3, high: b.high * 3, low: b.low * 0.2, close: b.close * (i % 2 ? 3 : 0.3), volume: 1e9} : b);
     const a = simulate(prepare(bars), s, {costs: NO_COST}), b = simulate(prepare(garbage), s, {costs: NO_COST});
     assert.deepEqual(a.equity.slice(0, k), b.equity.slice(0, k), keyOf(s));
@@ -89,6 +89,35 @@ test('a basket splits the capital and sums equity on shared days', () => {
   const both = evaluate([prepare(x.bars, {code: 'A'}), prepare(y.bars, {code: 'B'})], s, {capital: 2e6, costs: NO_COST});
   const one = simulate(prepare(x.bars), s, {capital: 1e6, costs: NO_COST}), two = simulate(prepare(y.bars), s, {capital: 1e6, costs: NO_COST});
   assert.ok(Math.abs(both.equity.at(-1).value - one.equity.at(-1).value - two.equity.at(-1).value) < 1e-6);
+});
+
+test('볼린저: MFI, a squeeze breakout tagged 헤드페이크, and a W bottom', () => {
+  // MFI: only up days → 100, only down days → 0.
+  assert.equal(mfiOf([2, 3, 4], [1, 2, 3], [1.5, 2.5, 3.5], [1, 1, 1], 2)[2], 100);
+  assert.equal(mfiOf([4, 3, 2], [3, 2, 1], [3.5, 2.5, 1.5], [1, 1, 1], 2)[2], 0);
+  // Squeeze: a calm stretch narrows the band, the close dips under the lower band, then jumps above the upper band.
+  const quiet = i => 100 + (i % 2 ? 1 : -1) * (i < 40 ? 4 : 0.5);
+  const closes = Array.from({length: 70}, (_, i) => i === 62 ? 97 : i === 64 ? 110 : i > 64 ? 111 : quiet(i));
+  const bars = closes.map((c, i) => bar(i, c));
+  const sq = {entries: [{type: 'bbSqueeze', n: 10, k: 2, win: 30, wait: 10}], stop: null, target: null, hold: null, opposite: true};
+  const tr = simulate(prepare(bars), sq, {costs: NO_COST}).trades;
+  assert.equal(tr[0].entryDate, bars[65].date); // signal on the 110 close, fill next open
+  assert.equal(tr[0].tag, '헤드페이크');
+  // W: first low under the lower band, a lower second low inside the band, then a close over the peak between them.
+  const w = [...Array(30).fill(100), 99, 98, 90, 98, 99, 101, 104, 103, 100, 97, 92, 89.5, 92, 95, 98, 100, 103, 106, 108, 108, 108];
+  const wb = w.map((c, i) => ({...bar(i, c), high: c + 0.5, low: c - 0.5}));
+  const ws = {entries: [{type: 'bbW', n: 10, k: 2, m: 2, gap: 20, tol: 0.03}], stop: null, target: null, hold: null, opposite: true};
+  const ctx = prepare(wb), sig = BLOCKS.bbW.entry(ctx, ws.entries[0]);
+  assert.deepEqual(sig.map((x, i) => x ? i : -1).filter(i => i >= 0), [47]); // 106 > 104.5, the high between the lows
+  assert.ok(simulate(ctx, ws, {costs: NO_COST}).trades.length === 1);
+});
+
+test('a 볼린저 template run only searches the numbers of that rule', async () => {
+  const res = await runLab([{code: 'T', name: 't', bars: wave(700), costs}], {...quick, template: 'bbTrend', minTrades: 2, tradesPerYear: 0});
+  const seen = [...res.passed, res.why?.nearest].filter(Boolean);
+  for (const c of seen) { assert.equal(c.strategy.entries.length, 1); assert.equal(c.strategy.entries[0].type, 'bbTrend'); assert.equal(c.strategy.opposite, true); assert.equal(c.strategy.stop, null); }
+  assert.equal(cleanSettings({template: 'bbW'}).template, 'bbW');
+  assert.equal(cleanSettings({template: 'nope'}).template, '');
 });
 
 test('rules read as sentences', () => {

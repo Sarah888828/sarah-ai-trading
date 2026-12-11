@@ -6,7 +6,7 @@
 import { BLOCKS, EXITS, prepare, evaluate, buyHoldRun, describe } from './backtest.mjs';
 
 export const DEFAULTS = {
-  seed: 1, population: 60, generations: 25, fitness: 'retDD', candidates: 30,
+  seed: 1, population: 60, generations: 25, fitness: 'retDD', candidates: 30, template: '',
   split: {train: 0.6, val: 0.2}, minTrades: 8, tradesPerYear: 6, maxDD: 0.35, capital: 10_000_000,
   bhMetric: 'sharpe', bhMargin: 0, bhScope: 'inSample',
   mcRuns: 500, mcJitter: 0.005, mcCost: 0.004, perturbRuns: 60, perturbPass: 0.7, wfRuns: 5, wfOos: 0.2, wfPass: 0.6, peerPass: 0.6, peerRule: 'profit',
@@ -14,6 +14,8 @@ export const DEFAULTS = {
 // 단순 보유 비교 지표. off = 그 단계를 건너뜀.
 export const BH_METRICS = {sharpe: '샤프', retDD: '낙폭 대비 수익', off: '비교 안 함'};
 export const FITNESS = {retDD: '낙폭 대비 수익', net: '순이익', sharpe: '샤프', pf: '수익팩터'};
+// 전략 종류: '' = 조건 조합(유전 알고리즘), otherwise one 볼린저 template whose numbers alone are searched.
+export const TEMPLATES = {bbSqueeze: '볼린저 스퀴즈 돌파', bbTrend: '볼린저 추세 추종(%b·MFI)', bbW: '볼린저 W 바닥'};
 export const STAGES = ['생성', '후보', '기본 기준', '단순 보유 비교', '몬테카를로 부트스트랩', '몬테카를로 파라미터·비용', '워크포워드', '다른 종목', '아웃오브샘플'];
 
 // Settings from the screen, clamped so a typo cannot start a run that takes minutes. Unknown keys are dropped.
@@ -22,7 +24,7 @@ export function cleanSettings(input = {}) {
   const d = DEFAULTS, train = num(input.split?.train, 0.3, 0.8, d.split.train), val = num(input.split?.val, 0.1, 0.4, d.split.val);
   return {
     seed: num(input.seed, 1, 2 ** 31 - 1, d.seed, true), population: num(input.population, 10, 300, d.population, true), generations: num(input.generations, 2, 100, d.generations, true),
-    fitness: Object.hasOwn(FITNESS, input.fitness) ? input.fitness : d.fitness, candidates: num(input.candidates, 1, 100, d.candidates, true),
+    fitness: Object.hasOwn(FITNESS, input.fitness) ? input.fitness : d.fitness, template: Object.hasOwn(TEMPLATES, input.template) ? input.template : '', candidates: num(input.candidates, 1, 100, d.candidates, true),
     split: train + val <= 0.9 ? {train, val} : d.split, minTrades: num(input.minTrades, 1, 100, d.minTrades, true), tradesPerYear: num(input.tradesPerYear, 0, 50, d.tradesPerYear), maxDD: num(input.maxDD, 0.05, 0.9, d.maxDD),
     bhMetric: Object.hasOwn(BH_METRICS, input.bhMetric) ? input.bhMetric : d.bhMetric, bhMargin: num(input.bhMargin, -5, 5, d.bhMargin), bhScope: input.bhScope === 'each' ? 'each' : d.bhScope,
     capital: num(input.capital, 1e6, 1e10, d.capital, true), mcRuns: num(input.mcRuns, 50, 2000, d.mcRuns, true), mcJitter: num(input.mcJitter, 0, 0.05, d.mcJitter), mcCost: num(input.mcCost, 0, 0.05, d.mcCost),
@@ -41,7 +43,7 @@ export function rng(seed) {
 }
 
 // ---------- genome ----------
-const TYPES = Object.keys(BLOCKS);
+const TYPES = Object.keys(BLOCKS).filter(t => !BLOCKS[t].template);
 function randomBlock(r, type = r.pick(TYPES)) {
   const def = BLOCKS[type];
   for (;;) {
@@ -58,7 +60,10 @@ export function normalize(s) {
   return out;
 }
 export const keyOf = s => JSON.stringify(normalize(s));
-export function randomStrategy(r) {
+// A template strategy: that one block, leaving on its own 반대 신호 only.
+const templateOf = b => normalize({entries: [b], stop: null, target: null, hold: null, opposite: true});
+export function randomStrategy(r, template = '') {
+  if (template) return templateOf(randomBlock(r, template));
   const n = 1 + r.int(3), entries = [];
   while (entries.length < n) { const b = randomBlock(r); if (!entries.some(e => e.type === b.type)) entries.push(b); }
   return normalize({entries, stop: r() < 0.6 ? r.pick(EXITS.stop) : null, target: r() < 0.5 ? r.pick(EXITS.target) : null, hold: r() < 0.5 ? r.pick(EXITS.hold) : null, opposite: r() < 0.5});
@@ -70,8 +75,8 @@ function crossover(r, a, b) {
   return normalize({entries, stop: pickFrom('stop'), target: pickFrom('target'), hold: pickFrom('hold'), opposite: pickFrom('opposite')});
 }
 const neighbor = (r, list, v) => { const i = Math.max(0, list.indexOf(v)), j = Math.max(0, Math.min(list.length - 1, i + (r() < 0.5 ? -1 : 1))); return list[j]; };
-function mutate(r, s) {
-  const out = {...s, entries: s.entries.map(b => ({...b}))}, roll = r();
+function mutate(r, s, template = '') {
+  const out = {...s, entries: s.entries.map(b => ({...b}))}, roll = template ? 0 : r();
   if (roll < 0.4) { // one parameter of one block
     const b = r.pick(out.entries), def = BLOCKS[b.type], k = r.pick(Object.keys(def.params)), old = b[k];
     b[k] = r.pick(def.params[k]);
@@ -120,7 +125,7 @@ export async function evolve(ctxs, range, o, r, {tick = async () => {}, progress
     if (!seen.has(k)) { const m = evaluate(ctxs, s, {from: range[0], to: range[1], capital: o.capital}).metrics; seen.set(k, {s, m, fit: fitness(m, o.fitness, o.minTrades)}); }
     return seen.get(k);
   };
-  let pop = Array.from({length: o.population}, () => score(randomStrategy(r)));
+  let pop = Array.from({length: o.population}, () => score(randomStrategy(r, o.template)));
   const best = [];
   for (let g = 0; g < o.generations; g++) {
     pop.sort((a, b) => b.fit - a.fit);
@@ -132,7 +137,7 @@ export async function evolve(ctxs, range, o, r, {tick = async () => {}, progress
     const next = pop.slice(0, 2);
     while (next.length < o.population) {
       let child = r() < 0.7 ? crossover(r, pickOne(), pickOne()) : pickOne();
-      if (r() < 0.6) child = mutate(r, child);
+      if (r() < 0.6) child = mutate(r, child, o.template);
       next.push(score(child));
     }
     pop = next;
@@ -199,6 +204,12 @@ export function walkForward(ctxs, s, range, o, r) {
   return {windows, good, total, wfe: isAnn > 0 ? osAnn / isAnn : null, ok: good / windows.length >= o.wfPass && total > 0};
 }
 
+// Entries a block labelled (e.g. 헤드페이크 for 스퀴즈 돌파), over the whole period: {tags: {label: {trades, wins}}}.
+function tagCount(trades) {
+  const tags = {};
+  for (const t of trades) if (t.tag) { const x = tags[t.tag] ??= {trades: 0, wins: 0}; x.trades++; if (t.pnl > 0) x.wins++; }
+  return Object.keys(tags).length ? {tags} : {};
+}
 const shrink = (equity, n = 260) => { const step = Math.max(1, Math.ceil(equity.length / n)); return equity.filter((_, i) => i % step === 0 || i === equity.length - 1).map(e => ({date: e.date, value: Math.round(e.value)})); };
 const roundM = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Number.isFinite(v) ? +v.toFixed(4) : v]));
 
@@ -317,7 +328,7 @@ export async function runLab(series, settings = {}, {tick = async () => {}, prog
     const ctx = outCtx || fullCtx(), run = evaluate(ctx, c.s, {from: 0, to: n - 1, capital: o.capital});
     return {strategy: c.s, rule: describe(c.s), train: roundM(c.train), val: c.val && roundM(c.val), oos: c.oos && roundM(c.oos), all: roundM(run.metrics),
       mc: c.mc, perturb: c.perturb, peers: c.peers, wf: c.wf && {good: c.wf.good, total: Math.round(c.wf.total || 0), wfe: c.wf.wfe === null || c.wf.wfe === undefined ? null : +c.wf.wfe.toFixed(2), windows: c.wf.windows},
-      equity: shrink(run.equity), trades: run.trades.slice(-30), ...extra};
+      equity: shrink(run.equity), trades: run.trades.slice(-30), ...tagCount(run.trades), ...extra};
   };
   const passed = alive.map(c => card(c));
   // None passed: say where they fell, and show the one that went furthest (marked as eliminated).
