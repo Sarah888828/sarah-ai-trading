@@ -252,9 +252,13 @@ async function longBars(code){
 const labDir=join(root,mock?'data/mock/lab':'data/lab');
 let labJob=null;
 const labPeriods={all:Infinity,'3y':756,'2y':504};
+// each: run every code on its own (up to 10), the other codes of the batch serving as 다른 종목. Otherwise 1~3 codes are
+// one basket. peers: extra 다른 종목 codes. At most 10 distinct codes in all, so one run asks 나무 for at most 10 series.
+const codeList=v=>[...new Set((Array.isArray(v)?v:[]).map(String))];
 async function startLab(input){
-  const codes=[...new Set((Array.isArray(input.codes)?input.codes:[]).map(String))].slice(0,3);
-  if(!codes.length||!codes.every(c=>/^[0-9A-Z]{6}$/.test(c)))throw new Error('종목 코드를 1~3개 고르세요.');
+  const each=input.each===true, codes=codeList(input.codes), peerCodes=codeList(input.peers).filter(c=>!codes.includes(c));
+  if(!codes.length||codes.length>(each?10:3)||![...codes,...peerCodes].every(c=>/^[0-9A-Z]{6}$/.test(c)))throw new Error(each?'종목마다 따로 실행은 종목 코드를 1~10개 고르세요.':'종목 코드를 1~3개 고르세요.');
+  if(codes.length+peerCodes.length>10)throw new Error('실행 종목과 다른 종목을 합쳐 10개까지 고를 수 있습니다.');
   const settings=cleanSettings(input.settings||{}), period=labPeriods[input.period]||Infinity;
   const fee=Number.isFinite(Number(input.costs?.fee))?Math.min(0.01,Math.max(0,Number(input.costs.fee))):DEFAULT_COSTS.fee;
   const slip=Number.isFinite(Number(input.costs?.slip))?Math.min(0.02,Math.max(0,Number(input.costs.slip))):DEFAULT_COSTS.slip;
@@ -265,22 +269,29 @@ async function startLab(input){
   (async()=>{
     try{
       const names=new Map(JSON.parse(await readFile(join(root,'master.json'),'utf8')).map(x=>[x.code,x.name]));
-      const kinds=await instruments, list=[];
-      for(const code of codes){job.progress={stage:'일봉 불러오는 중',code};const d=await longBars(code);list.push({code,name:names.get(code)||code,kind:kinds.get(code),bars:d.bars.slice(-period),cut:d.cut,savedDate:d.savedDate,costs:{fee,slip,tax:taxIn??taxFor(kinds.get(code))}});}
-      const series=alignSeries(list);
-      const result=await runLab(series,settings,{tick:()=>new Promise(r=>setImmediate(r)),progress:p=>{job.progress=p;}});
-      const saved={id,createdAt:new Date().toISOString(),mock,period:job.period,source:'나무 기간별 시세(일봉, 정규장, 수정주가 아님). 하루 ±30%를 넘는 변동 이전은 제외',cuts:series.map(x=>({code:x.code,cut:x.cut,savedDate:x.savedDate,bars:x.bars.length})),...result};
-      await mkdir(labDir,{recursive:true});await writeFileAsync(join(labDir,`${id}.json`),JSON.stringify(saved),'utf8');
+      const kinds=await instruments, all=new Map();
+      for(const code of [...codes,...peerCodes]){job.progress={stage:'일봉 불러오는 중',code};const d=await longBars(code);all.set(code,{code,name:names.get(code)||code,kind:kinds.get(code),bars:d.bars.slice(-period),cut:d.cut,savedDate:d.savedDate,costs:{fee,slip,tax:taxIn??taxFor(kinds.get(code))}});}
+      const groups=each?codes.map(c=>[c]):[codes], rows=[];
+      for(const [k,group] of groups.entries()){
+        const series=alignSeries(group.map(c=>all.get(c))), peers=[...all.values()].filter(x=>!group.includes(x.code));
+        const result=await runLab(series,settings,{peers,tick:()=>new Promise(r=>setImmediate(r)),progress:p=>{job.progress={...p,...(each?{batch:k+1,of:groups.length,code:group[0]}:{})};}});
+        const rid=each?`${id}-${String(k+1).padStart(2,'0')}`:id;
+        const saved={id:rid,...(each?{batchId:id}:{}),createdAt:new Date().toISOString(),mock,period:job.period,source:'나무 기간별 시세(일봉, 정규장, 수정주가 아님). 하루 ±30%를 넘는 변동 이전은 제외',cuts:series.map(x=>({code:x.code,cut:x.cut,savedDate:x.savedDate,bars:x.bars.length})),...result};
+        await mkdir(labDir,{recursive:true});await writeFileAsync(join(labDir,`${rid}.json`),JSON.stringify(saved),'utf8');
+        rows.push(saved);
+      }
       const files=(await readdir(labDir)).filter(f=>f.endsWith('.json')).sort();
-      for(const f of files.slice(0,-20))await unlink(join(labDir,f)).catch(()=>{});
-      Object.assign(job,{status:'done',result:saved,progress:{stage:'완료'}});
+      for(const f of files.slice(0,-30))await unlink(join(labDir,f)).catch(()=>{});
+      // A batch answers with a summary per code; each full result is opened from the list.
+      const result=each?{batch:true,id,rows:rows.map(x=>({id:x.id,codes:x.codes,names:x.names,funnel:x.funnel.map(f=>({stage:f.stage,count:f.count,reasons:f.reasons})),passed:x.passed.length,buyHold:x.buyHold,best:x.passed[0]?.oos||null}))}:rows[0];
+      Object.assign(job,{status:'done',result,progress:{stage:'완료'}});
     }catch(err){Object.assign(job,{status:'error',error:/^(나무|종목마스터|API 키|일봉이 부족)/.test(err.message)?err.message:'실행하지 못했습니다.'});}
   })();
   return job;
 }
 async function labList(){
   try{const files=(await readdir(labDir)).filter(f=>f.endsWith('.json')).sort().reverse();
-    return await Promise.all(files.map(async f=>{const d=JSON.parse(await readFile(join(labDir,f),'utf8'));return {id:d.id,createdAt:d.createdAt,names:d.names,codes:d.codes,passed:d.passed.length,seed:d.settings.seed};}));}
+    return await Promise.all(files.map(async f=>{const d=JSON.parse(await readFile(join(labDir,f),'utf8'));return {id:d.id,batchId:d.batchId,createdAt:d.createdAt,names:d.names,codes:d.codes,passed:d.passed.length,seed:d.settings.seed};}));}
   catch{return [];}
 }
 // --- 리서치 (리서치 포트폴리오·수출 모멘텀). Prices: 키움 수정주가 일봉 when a Kiwoom key is set, else 나무 longBars,
@@ -490,7 +501,7 @@ async function handle(req,res) {
     if (url.pathname === '/api/lab/job') { send(200,labJob?{id:labJob.id,status:labJob.status,progress:labJob.progress,error:labJob.error,codes:labJob.codes,result:labJob.status==='done'?labJob.result:undefined}:{status:'idle'}); return; }
     if (url.pathname === '/api/lab/results') { send(200,{rows:await labList(),mock}); return; }
     const id=url.searchParams.get('id')||'';
-    if (!/^\d{8}-[0-9a-z]{4,12}$/.test(id)) { send(400,{error:'잘못된 결과 번호입니다.'}); return; }
+    if (!/^\d{8}-[0-9a-z]{4,12}(-\d{2})?$/.test(id)) { send(400,{error:'잘못된 결과 번호입니다.'}); return; }
     try { send(200,JSON.parse(await readFile(join(labDir,`${id}.json`),'utf8'))); } catch { send(404,{error:'결과를 찾지 못했습니다.'}); }
     return;
   }

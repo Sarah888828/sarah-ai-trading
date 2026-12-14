@@ -51,6 +51,72 @@ const rsi = (ctx, n) => ctx.ind(`rsi:${n}`, () => rsiOf(ctx.close, n));
 const sd = (ctx, n) => ctx.ind(`sd:${n}`, () => stdevOf(ctx.close, n));
 const hh = (ctx, n) => ctx.ind(`hh:${n}`, () => priorExtreme(ctx.high, n, Math.max));
 const ll = (ctx, n) => ctx.ind(`ll:${n}`, () => priorExtreme(ctx.low, n, Math.min));
+// Bollinger band (n days, k standard deviations), %b = where the close sits in the band (0 = lower, 1 = upper),
+// bandwidth = (upper − lower) ÷ middle.
+const band = (ctx, n, k) => ctx.ind(`bb:${n}:${k}`, () => {
+  const m = sma(ctx, 'close', n), s = sd(ctx, n);
+  const up = m.map((v, i) => ok(v) ? v + k * s[i] : null), lo = m.map((v, i) => ok(v) ? v - k * s[i] : null);
+  return {mid: m, up, lo, pb: ctx.close.map((c, i) => ok(m[i]) && up[i] > lo[i] ? (c - lo[i]) / (up[i] - lo[i]) : null), bw: m.map((v, i) => ok(v) && v > 0 ? (up[i] - lo[i]) / v : null)};
+});
+// Money Flow Index: typical price × volume, split into up and down days, over n days (bars up to i only).
+export function mfiOf(high, low, close, volume, n) {
+  const tp = close.map((c, i) => (high[i] + low[i] + c) / 3), out = close.map(() => null);
+  for (let i = n; i < close.length; i++) {
+    let pos = 0, neg = 0;
+    for (let j = i - n + 1; j <= i; j++) { const f = tp[j] * volume[j]; if (tp[j] > tp[j - 1]) pos += f; else if (tp[j] < tp[j - 1]) neg += f; }
+    out[i] = neg === 0 ? (pos === 0 ? 50 : 100) : 100 - 100 / (1 + pos / neg);
+  }
+  return out;
+}
+const mfi = (ctx, n) => ctx.ind(`mfi:${n}`, () => mfiOf(ctx.high, ctx.low, ctx.close, ctx.volume, n));
+
+// 스퀴즈 돌파 scan. A squeeze day is a day whose bandwidth is the lowest of the last `win` days (today included). For
+// `wait` days after the latest squeeze day, a close above the upper band is a buy. If a close fell below the lower band
+// between the squeeze and that buy, the buy is tagged 헤드페이크 (the first break went the other way).
+function squeezeScan(ctx, p) {
+  return ctx.ind(`sq:${p.n}:${p.k}:${p.win}:${p.wait}`, () => {
+    const b = band(ctx, p.n, p.k), low = priorExtreme(b.bw.map(v => v ?? Infinity), p.win - 1, Math.min);
+    const entry = [], tag = [];
+    let sq = -Infinity, broke = false;
+    for (let i = 0; i < ctx.close.length; i++) {
+      if (ok(b.bw[i]) && ok(low[i]) && b.bw[i] <= low[i]) { sq = i; broke = false; }
+      const armed = i - sq <= p.wait;
+      if (armed && ok(b.lo[i]) && ctx.close[i] < b.lo[i]) broke = true;
+      entry.push(armed && ok(b.up[i]) && ctx.close[i] > b.up[i]); tag.push(entry[i] && broke ? '헤드페이크' : null);
+    }
+    return {entry, tag};
+  });
+}
+// W 바닥 scan, without looking ahead:
+// - A swing low at bar a is a low that is the lowest of bars a−m..a+m; it is only known at bar a+m.
+// - First low (a): outside the lower band, i.e. low[a] < lower band or the close's %b < 0.
+// - Second low (b, a < b ≤ a + gap, the next confirmed swing low): low[b] ≤ low[a] × (1 + tol) (lower or about the
+//   same) while the close's %b at b is above 0 (inside the band).
+// - Trigger: from bar b+m, the first close above the highest high between a and b is a buy. The W is dropped if a
+//   close falls below low[b] first, or after `gap` days without a breakout.
+function wScan(ctx, p) {
+  return ctx.ind(`w:${p.n}:${p.k}:${p.m}:${p.gap}:${p.tol}`, () => {
+    const b = band(ctx, p.n, p.k), {low, high, close} = ctx, entry = close.map(() => false);
+    let first = null, w = null;
+    for (let i = 2 * p.m; i < close.length; i++) {
+      const a = i - p.m; // candidate swing low, confirmed today
+      let swing = ok(b.lo[a]);
+      for (let j = a - p.m; j <= i && swing; j++) if (j !== a && low[j] < low[a]) swing = false;
+      if (swing) {
+        const outside = low[a] < b.lo[a] || b.pb[a] < 0;
+        if (first && a - first.i <= p.gap && low[a] <= first.low * (1 + p.tol) && b.pb[a] > 0) {
+          let top = -Infinity; for (let j = first.i; j <= a; j++) top = Math.max(top, high[j]);
+          w = {top, floor: low[a], until: i + p.gap}; first = null;
+        } else if (outside) first = {i: a, low: low[a]};
+        else if (first && a - first.i > p.gap) first = null;
+      }
+      if (w && (close[i] < w.floor || i > w.until)) w = null;
+      if (w && close[i] > w.top) { entry[i] = true; w = null; }
+    }
+    return entry;
+  });
+}
+
 const avgVolBefore = (ctx, n) => ctx.ind(`vb:${n}`, () => { const a = smaOf(ctx.volume, n); return a.map((_, i) => i < n ? null : a[i - 1]); });
 const ok = v => v !== null && v !== undefined;
 const pctText = v => `${+(v * 100).toFixed(1)}%`;
@@ -108,6 +174,30 @@ export const BLOCKS = {
     exit: null,
     text: p => `거래량이 직전 20일 평균의 ${p.m}배를 넘을 때`,
   },
+  // 볼린저 밴드 매매법 세 가지 (존 볼린저 「볼린저 밴드 투자기법」). template: true keeps them out of the general
+  // condition pool; the lab tests each one alone with its own exit (반대 신호), searching only its numbers.
+  bbSqueeze: {
+    template: true, params: {n: [10, 20, 30], k: [1.5, 2, 2.5], win: [60, 125, 250], wait: [10, 20, 40]}, book: {n: 20, k: 2, win: 125, wait: 20},
+    entry(ctx, p) { return squeezeScan(ctx, p).entry; },
+    tag(ctx, p) { return squeezeScan(ctx, p).tag; },
+    exit(ctx, p) { const b = band(ctx, p.n, p.k); return ctx.close.map((c, i) => ok(b.mid[i]) && c < b.mid[i]); },
+    text: p => `밴드폭(${p.n}일, ${p.k}표준편차)이 최근 ${p.win}거래일 중 가장 좁아진 뒤 ${p.wait}거래일 안에 종가가 위 밴드를 넘을 때(스퀴즈 돌파)`,
+    exitText: p => `종가가 ${p.n}일 이동평균(중심선) 아래로 내려가면`,
+  },
+  bbTrend: {
+    template: true, params: {n: [10, 20, 30], k: [1.5, 2, 2.5], pb: [0.7, 0.8, 0.9], mfiN: [10, 14, 20], mfi: [70, 80, 90]}, book: {n: 20, k: 2, pb: 0.8, mfiN: 14, mfi: 80},
+    entry(ctx, p) { const b = band(ctx, p.n, p.k), f = mfi(ctx, p.mfiN); return b.pb.map((v, i) => ok(v) && ok(f[i]) && v > p.pb && f[i] > p.mfi); },
+    exit(ctx, p) { const b = band(ctx, p.n, p.k), f = mfi(ctx, p.mfiN); return b.pb.map((v, i) => ok(v) && ok(f[i]) && v < 1 - p.pb && f[i] < 100 - p.mfi); },
+    text: p => `%b(${p.n}일, ${p.k}표준편차)가 ${p.pb} 위이고 MFI(${p.mfiN})가 ${p.mfi} 위일 때(추세 추종)`,
+    exitText: p => `%b가 ${+(1 - p.pb).toFixed(2)} 아래이고 MFI가 ${100 - p.mfi} 아래로 내려가면`,
+  },
+  bbW: {
+    template: true, params: {n: [10, 20, 30], k: [1.5, 2, 2.5], m: [2, 3, 5], gap: [20, 40, 60], tol: [0.01, 0.03]}, book: {n: 20, k: 2, m: 3, gap: 40, tol: 0.03},
+    entry(ctx, p) { return wScan(ctx, p); },
+    exit(ctx, p) { const b = band(ctx, p.n, p.k); return ctx.close.map((c, i) => ok(b.mid[i]) && (ctx.high[i] >= b.up[i] || c < b.mid[i])); },
+    text: p => `W 바닥: 첫 저점은 밴드(${p.n}일, ${p.k}표준편차) 밖, ${p.gap}거래일 안의 두 번째 저점은 더 낮거나 비슷(+${p.tol * 100}% 이내)하지만 밴드 안, 그 뒤 두 저점 사이 고점을 종가로 넘을 때(저점은 앞뒤 ${p.m}일 중 최저)`,
+    exitText: p => `고가가 위 밴드에 닿거나 종가가 ${p.n}일 이동평균(중심선) 아래로 내려가면`,
+  },
   trend: {
     params: {n: [20, 60, 120]},
     entry(ctx, p) { const m = sma(ctx, 'close', p.n); return ctx.close.map((c, i) => ok(m[i]) && c > m[i]); },
@@ -124,6 +214,8 @@ const signalOf = (ctx, s) => ctx.ind(`sig:${s.entries.map(blockKey).join('&')}`,
   const parts = s.entries.map(b => ctx.ind(`e:${blockKey(b)}`, () => BLOCKS[b.type].entry(ctx, b)));
   return ctx.close.map((_, i) => parts.every(p => p[i]));
 });
+// A block's per-bar label for an entry (e.g. 헤드페이크), kept on the trade it opens.
+const tagOf = (ctx, s) => s.entries.length === 1 && BLOCKS[s.entries[0].type].tag ? ctx.ind(`t:${blockKey(s.entries[0])}`, () => BLOCKS[s.entries[0].type].tag(ctx, s.entries[0])) : null;
 // 반대 신호 = the first entry block that has one.
 const oppositeBlock = s => s.entries.find(b => BLOCKS[b.type].exit);
 const oppositeOf = (ctx, s) => { const b = oppositeBlock(s); return b ? ctx.ind(`x:${blockKey(b)}`, () => BLOCKS[b.type].exit(ctx, b)) : null; };
@@ -134,20 +226,20 @@ const oppositeOf = (ctx, s) => { const b = oppositeBlock(s); return b ? ctx.ind(
 // is sold at that close (with costs) and marked open: true.
 export function simulate(ctx, s, {from = 0, to = ctx.bars.length - 1, capital = 10_000_000, costs = DEFAULT_COSTS} = {}) {
   const {bars} = ctx, {fee, tax, slip} = {...DEFAULT_COSTS, ...costs};
-  const signal = signalOf(ctx, s), opposite = s.opposite ? oppositeOf(ctx, s) : null;
+  const signal = signalOf(ctx, s), opposite = s.opposite ? oppositeOf(ctx, s) : null, tags = tagOf(ctx, s);
   let cash = capital, qty = 0, pos = null, buy = false, sell = null;
   const trades = [], equity = [];
   const close = (i, px, reason, open = false) => {
     const gross = qty * px, net = gross - gross * fee - gross * tax;
     cash += net;
-    trades.push({code: ctx.code, entryDate: pos.date, exitDate: bars[i].date, entryPrice: pos.price, exitPrice: px, qty, pnl: net - pos.cost, ret: (net - pos.cost) / pos.cost, bars: i - pos.i + 1, reason, ...(open ? {open} : {})});
+    trades.push({code: ctx.code, entryDate: pos.date, exitDate: bars[i].date, entryPrice: pos.price, exitPrice: px, qty, pnl: net - pos.cost, ret: (net - pos.cost) / pos.cost, bars: i - pos.i + 1, reason, ...(open ? {open} : {}), ...(pos.tag ? {tag: pos.tag} : {})});
     qty = 0; pos = null;
   };
   for (let i = from; i <= to; i++) {
     const b = bars[i];
     if (buy) {
       const px = b.open * (1 + slip), n = Math.floor(cash / (px * (1 + fee)));
-      if (n > 0) { const cost = n * px * (1 + fee); cash -= cost; qty = n; pos = {date: b.date, price: px, cost, i}; }
+      if (n > 0) { const cost = n * px * (1 + fee); cash -= cost; qty = n; pos = {date: b.date, price: px, cost, i, tag: tags?.[i - 1] || null}; }
       buy = false;
     } else if (sell && qty) { close(i, b.open * (1 - slip), sell); }
     sell = null;
@@ -170,6 +262,23 @@ export function evaluate(ctxs, s, opts = {}) {
   const runs = ctxs.map(ctx => simulate(ctx, s, {...opts, capital: part, costs: ctx.costs || opts.costs}));
   const equity = runs[0].equity.map((e, i) => ({date: e.date, value: runs.reduce((sum, r) => sum + r.equity[i].value, 0)}));
   const trades = runs.flatMap(r => r.trades).sort((a, b) => a.exitDate.localeCompare(b.exitDate) || a.code?.localeCompare(b.code));
+  return {equity, trades, capital, metrics: metrics(equity, trades, capital)};
+}
+
+// 단순 보유: buy at the first open of the range, hold, sell at the last close, with the same costs and whole shares as a
+// strategy. Several symbols split the capital evenly, like evaluate.
+export function buyHoldRun(ctxs, {from = 0, to = ctxs[0].bars.length - 1, capital = 10_000_000, costs = DEFAULT_COSTS} = {}) {
+  const part = capital / ctxs.length, trades = [];
+  const runs = ctxs.map(ctx => {
+    const {fee, tax, slip} = {...DEFAULT_COSTS, ...(ctx.costs || costs)}, bars = ctx.bars;
+    const px = bars[from].open * (1 + slip), qty = Math.floor(part / (px * (1 + fee))), cost = qty * px * (1 + fee), cash = part - cost;
+    const equity = [];
+    for (let i = from; i <= to; i++) equity.push(i === to ? cash + qty * bars[i].close * (1 - slip) * (1 - fee - tax) : cash + qty * bars[i].close);
+    const pnl = equity.at(-1) - part;
+    trades.push({code: ctx.code, pnl, ret: cost ? pnl / cost : 0});
+    return equity;
+  });
+  const equity = runs[0].map((_, i) => ({date: ctxs[0].bars[from + i].date, value: runs.reduce((a, r) => a + r[i], 0)}));
   return {equity, trades, capital, metrics: metrics(equity, trades, capital)};
 }
 
