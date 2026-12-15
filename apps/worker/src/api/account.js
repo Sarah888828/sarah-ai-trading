@@ -12,7 +12,7 @@ export async function handleApiAccount(request, env, ctx) {
     console.error('Account database query failed:', e);
     return new Response(JSON.stringify({ error: 'Account database query failed' }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' },
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
     });
   }
 
@@ -22,6 +22,6 @@ export async function handleApiAccount(request, env, ctx) {
     available: 10000000 - invested,
     total_profit_rate: 0,
   }), {
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }

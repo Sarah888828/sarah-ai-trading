@@ -8,6 +8,12 @@ import { handleApiLogs } from './api/logs.js';
 import { handleApiSectorAnalysis } from './api/sector-analysis.js';
 import { isAuthorized } from './auth.js';
 
+const PRIVATE_READS = new Map([
+  ['/api/account', handleApiAccount],
+  ['/api/positions', handleApiPositions],
+  ['/api/trades', handleApiTrades],
+]);
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -28,11 +34,17 @@ export default {
       }
     }
 
+    // The owner's holdings, trades and invested total: same token as the writes, and no CORS header,
+    // so another site cannot read them from a visitor's browser.
+    if (method === 'GET' && PRIVATE_READS.has(path)) {
+      if (!isAuthorized(request, env)) return jsonResponse({ error: 'Forbidden' }, 403);
+      const res = await PRIVATE_READS.get(path)(request, env, ctx);
+      res.headers.delete('Access-Control-Allow-Origin');
+      return res;
+    }
+
     // API Routes
     if (path === '/api/status' && method === 'GET') return handleApiStatus(request, env, ctx);
-    if (path === '/api/account' && method === 'GET') return handleApiAccount(request, env, ctx);
-    if (path === '/api/positions' && method === 'GET') return handleApiPositions(request, env, ctx);
-    if (path === '/api/trades' && method === 'GET') return handleApiTrades(request, env, ctx);
     if (path === '/api/strategies' && method === 'GET') return handleApiStrategies(request, env, ctx);
     if (path === '/api/sector-analysis' && method === 'GET') return handleApiSectorAnalysis(request, env, ctx);
     if (path === '/api/backtest/run' && method === 'GET') return handleApiBacktestRun(request, env, ctx);
@@ -55,6 +67,7 @@ function jsonResponse(data, status) {
 
 function corsHeaders() {
   return {
+    // Public sample routes only (status, strategies, backtest, sectors, logs); private reads send no CORS header.
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',

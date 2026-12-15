@@ -13,7 +13,7 @@ const arg = (k, d) => { const a = process.argv.find(x => x.startsWith(`--${k}=`)
 const from = arg('from', 'http://127.0.0.1:8766').replace(/\/$/, '');
 const dir = join(root, 'data', 'research', 'bars');
 await mkdir(dir, {recursive: true});
-const get = async path => { const r = await fetch(from + path, {signal: AbortSignal.timeout(180000)}); const d = await r.json().catch(() => ({})); return {ok: r.ok, status: r.status, d}; };
+const get = async path => { const r = await fetch(from + path, {headers: {'x-market-studio': '1'}, signal: AbortSignal.timeout(180000)}); const d = await r.json().catch(() => ({})); return {ok: r.ok, status: r.status, d}; };
 const save = (name, data) => writeFile(join(dir, `${name}.json`), JSON.stringify(data), 'utf8');
 // today's bar before the close is an intraday value, not a close
 const kst = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false}).formatToParts(new Date());

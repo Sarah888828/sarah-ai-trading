@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { getCompanyFilings } from './openproxy.mjs';
+import { dartCompanyClient } from './dart-company.mjs';
 import { createKiwoomClient } from './kiwoom.mjs';
 import { loadPortfolio, cacheFor } from './portfolio.mjs';
 import { retryRateLimited, createPacer } from './ratelimit.mjs';
@@ -12,7 +12,7 @@ import { mockCall, mockSectors, mockFundamentals, mockTreasuryCsv, mockKiwoom } 
 import { futureCandidates, parseFuture, pickFront, parseGold, parseTreasuryCsv, investorTotals, netBuyTop, usTradeValueTop } from './macro.mjs';
 import { stockMetrics } from './metrics.mjs';
 import { createSnapshotStore, kstDate } from './snapshot.mjs';
-import { accessAllowed, ownOrigin } from './access.mjs';
+import { accessAllowed, ownOrigin, SIDE_EFFECT_GETS, sideEffectGetAllowed } from './access.mjs';
 import { parseRss, mergeNews, newsFor, parseFomc, fomcEvents, beaEvents, parseBokMeetings, bokEvents, upcoming, dartRows, listedOnly, irNotices } from './news.mjs';
 import { buildBriefing } from './briefing.mjs';
 import { cutAtBreak } from './replay.mjs';
@@ -187,6 +187,7 @@ const calendar=cacheFor(6*3600000,async()=>{
   if(!mock&&!list.some(e=>e.country==='KR'))notes.unshift('한국은행 기준금리 결정: 앞으로 60일 안의 회의 날짜가 한국은행 페이지에 아직 없습니다(새해 일정 미게시).');
   return {today,events:list,sources,notes,receivedAt:new Date().toISOString(),mock};
 });
+const companyFilings=dartCompanyClient();
 async function dartList(params,maxPages=1){
   const key=process.env.OPENDART_API_KEY;
   if(!key)throw new Error('OpenDART 키가 없습니다.');
@@ -415,6 +416,7 @@ async function handle(req,res) {
   const host = req.headers.host || '';
   if (!accessAllowed(req.headers, access) || req.headers['sec-fetch-site'] === 'cross-site') { res.writeHead(403); res.end(); return; }
   const url = new URL(req.url, `http://127.0.0.1:${port}`);
+  if (SIDE_EFFECT_GETS.has(url.pathname) && !sideEffectGetAllowed(req.headers, ownOrigin(host, access.tsHost))) { res.writeHead(403); res.end(); return; }
   if (url.pathname === '/api/setup' && req.method === 'POST') {
     if (req.headers.origin !== ownOrigin(host, access.tsHost) || req.headers['content-type'] !== 'application/json') { res.writeHead(403); res.end(); return; }
     let body = ''; for await (const part of req) { body += part; if (body.length > 4096) { res.writeHead(413); res.end(); return; } }
@@ -458,8 +460,8 @@ async function handle(req,res) {
     const code=url.searchParams.get('code')||'';
     if(!/^[0-9A-Z]{6}$/.test(code) || !(await instruments).has(code)){res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'종목마스터의 유효한 코드를 입력하세요.'}));return;}
     if(!process.env.OPENDART_API_KEY){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'OpenDART 키 설정이 필요합니다.'}));return;}
-    try{const data=await getCompanyFilings(code,process.env.OPENDART_API_KEY);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}
-    catch{res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'OpenProxy 공시 조회에 실패했습니다. 키와 서비스 상태를 확인하세요.'}));}return;
+    try{const data=await companyFilings(code,process.env.OPENDART_API_KEY);res.writeHead(200,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}
+    catch{res.writeHead(502,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'OpenDART 공시 조회에 실패했습니다. 키와 OpenDART 상태를 확인하세요.'}));}return;
   }
   if (url.pathname === '/api/kosdaq') {
     if(!kiwoomReady){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:'키움 API 키 설정이 필요합니다.'}));return;}

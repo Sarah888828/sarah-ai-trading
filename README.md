@@ -1,13 +1,12 @@
 # sarah-ai-trading
 
-세 부분과 Market Studio용 기록 저장소가 한 저장소에 있습니다. Market Studio만 기록 저장소(`apps/store`)를 호출하고, 나머지는 서로 호출하지 않습니다.
+두 부분과 Market Studio용 기록 저장소가 한 저장소에 있습니다. Market Studio만 기록 저장소(`apps/store`)를 호출하고, 나머지는 서로 호출하지 않습니다.
 
 | 폴더 | 무엇인가 | 상태 (2026-11-29) |
 | --- | --- | --- |
 | [`apps/market-studio`](apps/market-studio/README.md) | 나무 PLUG·키움 REST 시세와 나무 잔고를 **조회만** 하는 로컬 대시보드 (Node, 127.0.0.1:8766, 주문 기능 없음) | 지금 실제로 쓰는 부분 |
 | [`apps/store`](#기록-저장소-appsstore) | Market Studio의 일별 기록(시세 지표, 재무, 업종, 총자산·종목별 평가)을 받는 Cloudflare Worker + D1 (`market-studio-store`, `market-studio-db`). API만 있음 | 코드 완료, 배포 전 |
 | [`apps/worker`](apps/worker/local/README.md) | Cloudflare Worker + D1 대시보드 (`sarah-ai-v2`) | 화면은 동작. 잔고·현재가·백테스트는 샘플 값 |
-| [`legacy/python-trader`](legacy/python-trader/README.md) | 키움 OpenAPI+ Python 자동매매 (실제 주문 경로 있음) | 실행 불가. 보관만 함 |
 
 결정 근거와 삭제 목록은 [`docs/audit-2026-11-29.md`](docs/audit-2026-11-29.md)에 있습니다.
 
@@ -18,8 +17,6 @@ apps/
   market-studio/   server.mjs, app.js, index.html, master.json ...
   store/           src/, migrations/, test/, wrangler.toml (market-studio-store)
   worker/          src/, static/, migrations/, local/, wrangler.toml, wrangler.local.toml
-legacy/
-  python-trader/   main.py, kiwoom/, trader/, data/, db/, utils/, backtest/
 docs/              감사 보고서
 .env.example       루트 .env 키 이름 (Market Studio가 읽음)
 package.json       npm workspaces (apps/*)
@@ -62,9 +59,9 @@ npm run dev         # http://127.0.0.1:8787/
 
 로컬 D1은 `apps/worker/.wrangler/`에 생깁니다. 예전 루트의 `.wrangler/`는 더 이상 쓰지 않으므로 위 명령을 다시 실행해야 합니다.
 
-**쓰기 API 토큰**: `POST/DELETE /api/positions`, `POST /api/trades`는 `Authorization: Bearer <API_TOKEN>` 헤더가 맞을 때만 받습니다. `API_TOKEN`이 없으면 항상 403입니다. 배포 환경은 `apps/worker`에서 `npx wrangler secret put API_TOKEN`, 로컬은 `apps/worker/.dev.vars`에 `API_TOKEN=...`을 사용자가 직접 넣습니다(둘 다 Git에 올리지 않음).
+**API 토큰**: `POST/DELETE /api/positions`, `POST /api/trades`와 보유종목·거래내역·투자금 조회(`GET /api/positions`, `/api/trades`, `/api/account`)는 `Authorization: Bearer <API_TOKEN>` 헤더가 맞을 때만 받고, 이 조회 응답에는 CORS 헤더가 없어 다른 사이트가 읽지 못합니다(2026-12-16). 대시보드는 이 화면을 열 때 토큰을 한 번 묻고 그 탭의 sessionStorage에만 둡니다. `API_TOKEN`이 없으면 항상 403입니다. 배포 환경은 `apps/worker`에서 `npx wrangler secret put API_TOKEN`, 로컬은 `apps/worker/.dev.vars`에 `API_TOKEN=...`을 사용자가 직접 넣습니다(둘 다 Git에 올리지 않음).
 
-**테스트**: 루트에서 `npm test` (Market Studio 모의 테스트, Tailscale 접속 판정, 기록 저장소 인증·업서트·계좌번호 미저장, Worker 쓰기 인증).
+**테스트**: 루트에서 `npm test` (Market Studio 모의 테스트, Tailscale 접속 판정, 기록 저장소 인증·업서트·계좌번호 미저장, Worker 쓰기·조회 인증, 공시가 OpenDART로만 가는지, 부수효과 GET 차단).
 
 ## 기록 저장소 (apps/store)
 
@@ -105,5 +102,5 @@ npx wrangler dev --local --var STORE_TOKEN:local-test-only   # http://127.0.0.1:
 
 - Worker의 잔고(10,000,000원 고정), 현재가(매수가와 같음), 수익률(0)은 실제 값이 아닙니다.
 - Worker의 백테스트는 내장 30개 봉 샘플에 모든 전략을 같은 파라미터로 돌린 결과입니다. API는 `sample: true`를, 화면은 "샘플·미구현"을 표시합니다. 랜덤 값을 저장하던 야간 cron은 지웠습니다. 다음 배포 때 cron trigger도 사라집니다.
-- Python 자동매매는 `config.py`가 없고 코드 오류도 있어 실행되지 않습니다. [legacy README](legacy/python-trader/README.md)에 이유가 있습니다.
+- 예전 Python 자동매매(`legacy/python-trader`, 키움 실주문 경로와 계좌번호를 가리지 않는 로그가 있었음)는 2026-12-16 보안 점검 후 저장소에서 삭제했습니다. git 기록에만 남아 있고 되살리지 않습니다.
 - 인증키·토큰·계좌 값은 Git, 로그, 문서에 남기지 않습니다. 시세와 잔고는 조회만 하고 주문 API는 만들지 않습니다(`AGENTS.md`).
