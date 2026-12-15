@@ -69,11 +69,15 @@ node .\start.mjs
 
 인증정보는 Git·채팅에 넣지 마세요. `.env` 방식은 키를 로컬 파일에 평문으로 저장하므로 신뢰할 수 있는 기기에만 보관하고 공유·업로드하지 마세요. 서버는 키와 토큰을 프로세스 메모리에 보관합니다. 웹 연결 방식에서는 브라우저 입력란과 로컬 요청을 거칩니다. 토큰은 재시작 시 재발급되므로 불필요한 재시작을 피하세요. 로컬 서버는 loopback에만 바인딩되며 신뢰할 수 있는 PC에서 사용하세요.
 
-## OpenProxy 공시 조회
+## 종목 공시 조회
 
-프로젝트 루트 `.env`에 `OPENDART_API_KEY`를 사용자가 직접 추가하고 서버를 재시작하세요. 키를 채팅이나 Git에 넣지 마세요. 대시보드에서 종목을 선택하고 **선택 종목 공시 조회**를 누르면 OpenProxy MCP의 읽기 전용 `company` 도구로 최근 공시를 조회합니다. ETF·ETN은 기업 공시가 없을 수 있습니다.
+프로젝트 루트 `.env`에 `OPENDART_API_KEY`를 사용자가 직접 추가하고 서버를 재시작하세요. 키를 채팅이나 Git에 넣지 마세요. 대시보드에서 종목을 선택하고 **선택 종목 공시 조회**를 누르면 OpenDART 공시검색(`list.json`)에서 그 회사의 최근 1년 공시(최대 50건)를 직접 조회합니다(`dart-company.mjs`). 종목코드→고유번호 표(`corpCode.xml`)는 하루 한 번 받아 메모리에만 둡니다. ETF·ETN은 기업 공시가 없습니다.
 
-이 기능은 [OpenProxy](https://github.com/MarcoYou/open-proxy-mcp)가 운영하는 제3자 서버에 선택한 종목 코드와 OpenDART 키를 HTTPS 요청으로 전송합니다. 키는 서버 프로세스에서만 읽고 브라우저로 보내지 않으며 키가 없으면 조회하지 않습니다. OpenProxy는 비상업용 라이선스를 사용하므로 상업적 사용 전에 제공자의 라이선스를 확인하세요. OpenProxy의 공시 결과와 나무 시세는 별도 출처이며 투자 판단 전 원문을 확인하세요. 2026-11-29 실제 키로 삼성전자 공시 응답을 확인했습니다.
+키는 `opendart.fss.or.kr`에만 보내고 제3자 서버에는 보내지 않습니다(2026-12-16 보안 점검 후 OpenProxy 경유 경로 삭제). 키는 서버 프로세스에서만 읽고 브라우저로 보내지 않으며, 응답은 크기 상한(공시 목록 1 MB) 안에서만 읽습니다.
+
+## 다른 사이트에서 오는 요청
+
+전 종목 수집(`/api/snap`), 잔고(`/api/portfolio`), 수출 모멘텀(`/api/research/export-momentum`), 일봉(`/api/research/bars`, `/api/replay-bars`)은 나무·키움 호출 한도를 쓰거나 파일·기록을 남깁니다. 이 GET은 브라우저가 `Sec-Fetch-Site: same-origin`(이 화면) 또는 `none`(주소창 입력)을 보낼 때만 받습니다(`access.mjs`). 그 헤더가 없으면 `Origin`이 이 서버 주소와 같아야 하고, `Origin`도 없으면 `x-market-studio: 1` 헤더가 있어야 합니다(`update-research-prices.mjs`가 보냄). 다른 사이트는 이 헤더를 붙일 수 없습니다.
 
 ## 데이터와 DB
 
@@ -105,7 +109,7 @@ node --env-file=../../.env update-sectors.mjs
 
 공식 공개 종목마스터의 변경을 확인하려면 이 폴더에서 `node update-master.mjs`를 실행합니다. 공식 구조체와 레코드 형식을 검사하고 기존 목록과 추가·삭제 건수만 보여주며 인증정보는 필요하지 않습니다. 적용하려면 `node update-master.mjs --apply`를 실행하고 서버와 브라우저를 다시 시작하세요. 시가총액은 마스터의 전일 값이며, 화면의 생성일은 `--apply`가 쓰는 `master-meta.json`에서 읽습니다. 구조체가 변경됐거나 입력이 잘못됐을 때는 기존 파일을 보존합니다.
 
-같은 저장소의 `legacy/python-trader`(SQLite `data/trading.db`)와 `apps/worker`(Cloudflare D1 `sarah-ai-db`)는 Market Studio와 연결되어 있지 않습니다. 2026-11-22 읽기 전용 확인 결과 원격 D1의 stocks와 price_history는 각각 0행이었습니다. 당시 기록한 `0003_kiwoom_market_data.sql` 마이그레이션은 이 저장소에 없습니다(마이그레이션은 `0001`, `0002`뿐). 별도 주차장 D1과 혼동하지 마세요.
+같은 저장소의 `apps/worker`(Cloudflare D1 `sarah-ai-db`)는 Market Studio와 연결되어 있지 않습니다. 2026-11-22 읽기 전용 확인 결과 원격 D1의 stocks와 price_history는 각각 0행이었습니다. 당시 기록한 `0003_kiwoom_market_data.sql` 마이그레이션은 이 저장소에 없습니다(마이그레이션은 `0001`, `0002`뿐). 별도 주차장 D1과 혼동하지 마세요.
 
 ## 자동 갱신 (2026-12-06 추가)
 
